@@ -97,3 +97,6 @@ Owner asked for no external server. Native phone app replaces browser-first as i
 
 ## CON-01c: temporary pinned TLS identity diagnostic
 TV and phone opt-in diagnostic with manual address/port/pin, dedicated Keystore identity, strict local subnet and short lifetime. No actual remote commands or pairing. Unit tests for address policy and rejection of invalid trust. Device compatibility pending. See CONNECT.md.
+
+## CON-01d: NSD publication and selection
+Temporary TV discovery advertisement, phone selection/resolution, manual out-of-band pin remains required. Fixed previous compile error. No background listener or control. See CONNECT.md.

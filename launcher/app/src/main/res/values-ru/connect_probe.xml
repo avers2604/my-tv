@@ -3,4 +3,6 @@
     <string name="connect_probe_starting">Подготовка локального TLS-сертификата…</string>
     <string name="connect_probe_details">Введите эти данные в My TV Connect в течение двух минут.\n\nАдрес: %1$s\nПорт: %2$d\nОтпечаток SHA-256:\n%3$s\n\nТолько проверка соединения. Без управления.</string>
     <string name="connect_probe_error">Не удалось начать проверку. Проверьте Wi-Fi или Ethernet и настройки VPN.</string>
+    <string name="connect_discovery_name">Имя для поиска: %1$s</string>
+    <string name="connect_discovery_unavailable">Автоматический поиск недоступен. Используйте ручной ввод.</string>
 </resources>

@@ -13,18 +13,21 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import java.util.LinkedHashSet;
-import java.util.Set;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /** Foreground discovery only; candidate names are untrusted. No command connection yet. */
 public final class ConnectActivity extends Activity {
     private static final String TYPE = "_mytvconnect._tcp.";
     private static final int LIMIT = 32;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Set<String> names = new LinkedHashSet<>();
+    private final Map<String, NsdServiceInfo> names = new LinkedHashMap<>();
+    private NsdManager.ResolveListener resolving;
+    private Runnable resolveDeadline;
     private NsdManager nsd;
     private NsdManager.DiscoveryListener discovery;
-    private TextView status, devices;
+    private TextView status;
+    private LinearLayout devices;
     private Button scan;
     private boolean started;
     private final Runnable timeout = () -> stopDiscovery(R.string.scan_finished);
@@ -52,25 +55,27 @@ public final class ConnectActivity extends Activity {
         layout.addView(scan);
         Button probe=new Button(this);
         probe.setText(R.string.probe_title);
-        probe.setOnClickListener(v->showProbe());
+        probe.setOnClickListener(v->showProbe("", 0));
         layout.addView(probe);
         status = label(16, 0xffcbd9e8);
         status.setText(R.string.ready);
         layout.addView(status);
-        devices = label(18, Color.WHITE);
-        devices.setGravity(Gravity.START);
+        devices = new LinearLayout(this);
+        devices.setOrientation(LinearLayout.VERTICAL);
         layout.addView(devices);
         setContentView(scroll);
     }
 
     private ConnectProbe activeProbe;
-    private void showProbe(){
+    private void showProbe(String selectedAddress, int selectedPort){
         LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(20),dp(8),dp(20),dp(8));
         android.widget.EditText address=new android.widget.EditText(this),port=new android.widget.EditText(this),pin=new android.widget.EditText(this);
         address.setHint(R.string.probe_address);address.setSingleLine(true);
         port.setHint(R.string.probe_port);port.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         pin.setHint(R.string.probe_pin);pin.setSingleLine(true);
+        address.setText(selectedAddress);
+        if (selectedPort > 0) port.setText(Integer.toString(selectedPort));
         form.addView(address);form.addView(port);form.addView(pin);
         new android.app.AlertDialog.Builder(this).setTitle(R.string.probe_title)
             .setMessage(R.string.probe_help).setView(form).setNegativeButton(android.R.string.cancel,null)
@@ -104,6 +109,7 @@ public final class ConnectActivity extends Activity {
     @Override protected void onStop() {
         started = false;
         if(activeProbe!=null){activeProbe.close();activeProbe=null;}
+        cancelResolve();
         stopDiscovery(R.string.ready);
         names.clear(); render();
         super.onStop();
@@ -111,6 +117,7 @@ public final class ConnectActivity extends Activity {
 
     private void startDiscovery() {
         if (!started || nsd == null) { status.setText(R.string.scan_error); return; }
+        if (resolving != null) return;
         names.clear(); render();
         NsdManager.DiscoveryListener listener = new NsdManager.DiscoveryListener() {
             @Override public void onDiscoveryStarted(String type) { }
@@ -128,12 +135,12 @@ public final class ConnectActivity extends Activity {
                 main.post(() -> {
                     if (discovery != this || !started || !TYPE.equalsIgnoreCase(type) || raw == null
                             || raw.isEmpty() || raw.length() > 128 || names.size() >= LIMIT) return;
-                    names.add(raw); render();
+                    names.put(raw, service); render();
                 });
             }
             @Override public void onServiceLost(NsdServiceInfo service) {
                 String raw = service.getServiceName();
-                main.post(() -> { if (discovery == this && names.remove(raw)) render(); });
+                main.post(() -> { if (discovery == this && names.remove(raw) != null) render(); });
             }
         };
         discovery = listener;
@@ -157,11 +164,53 @@ public final class ConnectActivity extends Activity {
     }
 
     private void render() {
-        StringBuilder text = new StringBuilder();
-        for (String raw : names) {
-            String safe = raw.replaceAll("[\\p{C}\\p{Zl}\\p{Zp}]", " ");
-            text.append(getString(R.string.unverified_device, safe)).append("\n\n");
+        devices.removeAllViews();
+        for (Map.Entry<String, NsdServiceInfo> entry : names.entrySet()) {
+            String safe = entry.getKey().replaceAll("[\\p{C}\\p{Zl}\\p{Zp}]", " ");
+            NsdServiceInfo candidate = entry.getValue();
+            Button row = new Button(this);
+            row.setAllCaps(false);
+            row.setText(getString(R.string.unverified_device, safe));
+            row.setOnClickListener(v -> resolve(candidate));
+            devices.addView(row);
         }
-        devices.setText(text.toString());
+    }
+
+    private void cancelResolve() {
+        // Old API has no public cancellation method on API 26; discard stale callbacks.
+        resolving = null;
+        if (resolveDeadline != null) main.removeCallbacks(resolveDeadline);
+        resolveDeadline = null;
+    }
+
+    @SuppressWarnings("deprecation")
+    private void resolve(NsdServiceInfo candidate) {
+        if (!started || nsd == null || resolving != null) return;
+        stopDiscovery(R.string.resolving);
+        NsdManager.ResolveListener listener = new NsdManager.ResolveListener() {
+            @Override public void onResolveFailed(NsdServiceInfo service, int error) {
+                main.post(() -> {
+                    if (resolving != this) return;
+                    cancelResolve(); status.setText(R.string.resolve_error);
+                });
+            }
+            @Override public void onServiceResolved(NsdServiceInfo service) {
+                main.post(() -> {
+                    if (resolving != this || !started) return;
+                    cancelResolve();
+                    String ip = ConnectEndpoint.address(service.getHost(), service.getPort());
+                    if (ip == null) { status.setText(R.string.resolve_error); return; }
+                    status.setText(R.string.resolved_unverified);
+                    showProbe(ip, service.getPort()); // pin remains empty; never trust discovery data
+                });
+            }
+        };
+        resolving = listener;
+        resolveDeadline = () -> {
+            if (resolving == listener) { cancelResolve(); status.setText(R.string.resolve_error); }
+        };
+        main.postDelayed(resolveDeadline, 10000);
+        try { nsd.resolveService(candidate, listener); }
+        catch (RuntimeException unavailable) { cancelResolve(); status.setText(R.string.resolve_error); }
     }
 }

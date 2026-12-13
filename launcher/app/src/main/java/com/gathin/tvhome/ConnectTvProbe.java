@@ -18,6 +18,7 @@ final class ConnectTvProbe implements AutoCloseable {
     private SSLServerSocket listener;
     private SSLSocket client;
     private AlertDialog dialog;
+    private ConnectAdvertisement advertisement;
     private final Runnable timeout=this::close;
     private ConnectTvProbe(Activity a){activity=a;cm=a.getSystemService(ConnectivityManager.class);}
     static ConnectTvProbe show(Activity a){
@@ -63,7 +64,19 @@ final class ConnectTvProbe implements AutoCloseable {
                 server.setEnabledProtocols(protocols.toArray(new String[0]));server.setEnabledCipherSuites(suites.toArray(new String[0]));
                 server.bind(new InetSocketAddress(local,0),2);server.setSoTimeout(750);
                 int port=server.getLocalPort();
-                main.post(()->{if(!closed&&dialog.isShowing())dialog.setMessage(activity.getString(R.string.connect_probe_details,local.getHostAddress(),port,id.fingerprint));});
+                main.post(() -> {
+                    if (closed || !dialog.isShowing()) return;
+                    String details = activity.getString(R.string.connect_probe_details,
+                            local.getHostAddress(), port, id.fingerprint);
+                    dialog.setMessage(details);
+                    advertisement = new ConnectAdvertisement(activity);
+                    advertisement.start(port, name -> {
+                        if (!closed && dialog.isShowing())
+                            dialog.setMessage(details + "\n\n" + (name == null
+                                    ? activity.getString(R.string.connect_discovery_unavailable)
+                                    : activity.getString(R.string.connect_discovery_name, name)));
+                    });
+                });
                 long end=SystemClock.elapsedRealtime()+120000;int attempts=0;
                 while(!closed&&attempts<8&&SystemClock.elapsedRealtime()<end&&valid(network,local,prefix)){
                     try(SSLSocket socket=(SSLSocket)server.accept()){
@@ -80,7 +93,7 @@ final class ConnectTvProbe implements AutoCloseable {
                 }
             }
         }catch(Exception e){
-            main.post(()->{if(!closed&&dialog.isShowing())dialog.setMessage(R.string.connect_probe_error);});
+            main.post(()->{if(!closed&&dialog.isShowing())dialog.setMessage(activity.getString(R.string.connect_probe_error));});
             return;
         }
         main.post(this::close);
@@ -92,6 +105,7 @@ final class ConnectTvProbe implements AutoCloseable {
             try{if(listener!=null)listener.close();}catch(IOException ignored){}
         }
         main.removeCallbacks(timeout);
+        if (advertisement != null) { advertisement.close(); advertisement = null; }
         if(dialog!=null&&dialog.isShowing())dialog.dismiss();
     }
 }

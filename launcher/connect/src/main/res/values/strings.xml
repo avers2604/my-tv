@@ -16,4 +16,7 @@
     <string name="probe_running">Verifying identity…</string>
     <string name="probe_ok">TV identity verified. Control is not enabled yet.</string>
     <string name="probe_error">Verification failed. Check the TV values and local network.</string>
+    <string name="resolving">Resolving local TV address…</string>
+    <string name="resolve_error">Could not resolve a private IPv4 TV address. Use manual entry.</string>
+    <string name="resolved_unverified">Address found. Enter the exact fingerprint shown on the TV.</string>
 </resources>

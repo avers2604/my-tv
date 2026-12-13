@@ -16,4 +16,7 @@
     <string name="probe_running">Проверка подлинности ТВ…</string>
     <string name="probe_ok">Подлинность ТВ проверена. Управление пока не подключено.</string>
     <string name="probe_error">Проверка не пройдена. Проверьте данные на ТВ и сеть.</string>
+    <string name="resolving">Определение локального адреса ТВ…</string>
+    <string name="resolve_error">Не удалось определить локальный IPv4-адрес. Используйте ручной ввод.</string>
+    <string name="resolved_unverified">Адрес найден. Введите точный отпечаток с экрана ТВ.</string>
 </resources>

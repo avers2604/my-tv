@@ -351,6 +351,7 @@ public class HomeKeyService extends AccessibilityService {
             return true;
         }
         if (TclRemote.handle(this, event) || SourceRemote.handle(this, event, true)) return true;
+        if (RemoteEditor.handle(this, event)) return true;
         // home_long_press_home: Android never sees the Home key, so a held press cannot turn into ALL_APPS.
         if (homeLongPressHome && event.getKeyCode() == KeyEvent.KEYCODE_HOME) {
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) openHome();

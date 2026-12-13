@@ -204,6 +204,12 @@
             android:text="@string/source_remote" />
 
         <TextView
+            android:id="@+id/remoteEditorChoice"
+            style="@style/SettingsRow"
+            android:layout_marginTop="10dp"
+            android:text="@string/remote_edit_title" />
+
+        <TextView
             android:id="@+id/remoteHelperChoice"
             style="@style/SettingsRow"
             android:layout_marginTop="10dp"

@@ -1,0 +1,17 @@
+<resources>
+    <string name="remote_edit_title">Конструктор пульта</string>
+    <string name="remote_edit_add">Добавить кнопку</string>
+    <string name="remote_edit_prompt">Нажмите цветную кнопку или F1–F12. Штатные кнопки телевизора и геймпада защищены.</string>
+    <string name="remote_edit_conflict">Кнопка уже занята существующим назначением.</string>
+    <string name="remote_edit_limit">Не более 16 назначений.</string>
+    <string name="remote_edit_quick">Быстрые настройки</string>
+    <string name="remote_edit_rutube">Открыть RUTUBE</string>
+    <string name="remote_edit_vpn">Открыть v2RayTun</string>
+    <string name="remote_edit_none">Нет действия</string>
+    <string name="remote_edit_tap">Короткое: %1$s</string>
+    <string name="remote_edit_hold">Долгое: %1$s</string>
+    <string name="remote_edit_save">Сохранить назначение</string>
+    <string name="remote_edit_remove">Удалить назначение</string>
+    <string name="remote_edit_hold_title">Долгое нажатие</string>
+    <string name="remote_edit_tap_title">Короткое нажатие</string>
+</resources>

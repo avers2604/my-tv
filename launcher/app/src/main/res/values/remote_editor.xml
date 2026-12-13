@@ -1,0 +1,17 @@
+<resources>
+    <string name="remote_edit_title">Remote button editor</string>
+    <string name="remote_edit_add">Learn a spare button</string>
+    <string name="remote_edit_prompt">Press a colored button or F1–F12. Standard TV and gamepad buttons remain protected.</string>
+    <string name="remote_edit_conflict">This button is reserved by an existing assignment.</string>
+    <string name="remote_edit_limit">Maximum 16 assignments.</string>
+    <string name="remote_edit_quick">Quick Control</string>
+    <string name="remote_edit_rutube">Open RUTUBE</string>
+    <string name="remote_edit_vpn">Open v2RayTun</string>
+    <string name="remote_edit_none">No action</string>
+    <string name="remote_edit_tap">Tap: %1$s</string>
+    <string name="remote_edit_hold">Hold: %1$s</string>
+    <string name="remote_edit_save">Save assignment</string>
+    <string name="remote_edit_remove">Remove assignment</string>
+    <string name="remote_edit_hold_title">Long press</string>
+    <string name="remote_edit_tap_title">Short press</string>
+</resources>

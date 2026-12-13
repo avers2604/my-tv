@@ -230,6 +230,7 @@ public final class LauncherSettingsActivity extends Activity {
         });
         findViewById(R.id.sourceRemoteChoice).setOnClickListener(v -> showSourceRemotePicker());
         findViewById(R.id.remoteHelperChoice).setOnClickListener(v -> showRemoteHelper());
+        findViewById(R.id.remoteEditorChoice).setOnClickListener(v -> RemoteEditor.show(this, this::changed));
         findViewById(R.id.defaultHomeChoice).setOnClickListener(v ->
                 open(new Intent(this, HomeSettingsActivity.class)));
         findViewById(R.id.tvSettingsChoice).setOnClickListener(v ->

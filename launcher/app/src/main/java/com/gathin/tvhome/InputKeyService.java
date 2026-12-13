@@ -84,6 +84,7 @@ public class InputKeyService extends AccessibilityService {
                 frontAppKeys.get(event.getKeyCode())),
                 holdAppKeys.get(event.getKeyCode()))) return true;
         if (TclRemote.handle(this, event) || SourceRemote.handle(this, event, false)) return true;
+        if (!isInputKey(event.getKeyCode()) && RemoteEditor.handle(this, event)) return true;
         if (!isInputKey(event.getKeyCode())) return false;
         if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
             try {

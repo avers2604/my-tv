@@ -1615,6 +1615,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (handleSettingsKey(event)) return true;
         if (resumed && !reordering && (TclRemote.handle(this, event)
                 || SourceRemote.handle(this, event, true))) return true;
+        if (resumed && !reordering && hasWindowFocus() && RemoteEditor.handle(this, event)) return true;
         if (holdOk(event)) return true;
         if (tileMenuEnabled && !reordering && openPopup == null && cardPrompt == null
                 && event.getKeyCode() == KeyEvent.KEYCODE_MENU) {

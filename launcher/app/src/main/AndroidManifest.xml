@@ -34,12 +34,17 @@
         <package android:name="com.v2ray.ang" />
         <package android:name="io.github.tylerbuza.wintercabin" />
         <package android:name="com.v2raytun.android" />
+        <package android:name="ru.rutube.app.tv" />
+        <package android:name="ru.rutube.app" />
         <intent>
             <action android:name="android.settings.VPN_SETTINGS" />
         </intent>
         <!-- Fire TV: the Appstore advertises only a LAUNCHER activity, so it is added to the grid separately. -->
         <package android:name="com.amazon.venezia" />
         <!-- The standard settings handlers, so package visibility doesn't hide them and send the pills to a vendor fallback by mistake. -->
+        <intent>
+            <action android:name="android.settings.ACCESSIBILITY_SETTINGS" />
+        </intent>
         <intent>
             <action android:name="android.settings.SETTINGS" />
         </intent>

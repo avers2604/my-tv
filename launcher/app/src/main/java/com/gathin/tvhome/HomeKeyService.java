@@ -92,6 +92,7 @@ public class HomeKeyService extends AccessibilityService {
     private boolean powerOnAlways;
     /** power_on_home: re-arms after the screen turns on; null unless the key is on. */
     private BroadcastReceiver screenOnReceiver;
+    private BroadcastReceiver hdmiWakeReceiver;
     /** Stops key filtering while a game controller is connected or after a volume change; null unless gamepad_passthrough or volume_pauses_filter, and key_filter, or before the unlock. */
     private GamepadPassthrough gamepads;
     /** Screen-off receiver while guard_off_in_standby is set; null otherwise. */
@@ -152,6 +153,7 @@ public class HomeKeyService extends AccessibilityService {
         RemoteKeys.release(this);
         stopWaitingForUnlock();
         if (screenOnReceiver != null) unregisterReceiver(screenOnReceiver);
+        if (hdmiWakeReceiver != null) unregisterReceiver(hdmiWakeReceiver);
         if (standbyExit != null) {
             try {
                 unregisterReceiver(standbyExit);
@@ -258,6 +260,7 @@ public class HomeKeyService extends AccessibilityService {
             setServiceInfo(info);
         }
         if (!stockHome.isEmpty() || !powerOnLiveTv.isEmpty()) probeAtBoot();
+        armHdmiStartup(config);
         armStandbyExit();
         holdAppKeys = RemoteKeys.parseHoldAppKeys(config.appKeys);
         holdAppScancodes = RemoteKeys.parseHoldAppScancodes(config.appKeys);
@@ -275,6 +278,31 @@ public class HomeKeyService extends AccessibilityService {
         return false;
     }
 
+    static boolean handlesHdmiWake() {
+        return running != null && running.hdmiWakeReceiver != null;
+    }
+
+    private void armHdmiStartup(Config config) {
+        if (!config.openOnStartChoice || config.bootToLiveTv || hdmiWakeReceiver != null) return;
+        InputPlayback playback = new InputPlayback(this, config);
+        if (SystemClock.elapsedRealtime() < BOOT_WINDOW_MS) {
+            HdmiStart.afterBoot(this, playback, () -> running == this);
+        }
+        hdmiWakeReceiver = new BroadcastReceiver() {
+            @Override public void onReceive(Context context, Intent intent) {
+                if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
+                    HdmiStart.afterWake(HomeKeyService.this, playback, () -> running == HomeKeyService.this);
+                }
+            }
+        };
+        IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_ON);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(hdmiWakeReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(hdmiWakeReceiver, filter);
+        }
+    }
+
     private boolean isSettingsKey(KeyEvent event) {
         if (event.getKeyCode() == KeyEvent.KEYCODE_SETTINGS) return true;
         if (isSettingsScancode(event)) return true;
@@ -284,6 +312,8 @@ public class HomeKeyService extends AccessibilityService {
 
     @Override
     protected boolean onKeyEvent(KeyEvent event) {
+        if (TclRemote.isDiagnosing()) return false;
+        HdmiStart.userKey(this, event);
         // power_on_home: the first key after power-on hands the TV to the user (power and wake keys don't count).
         if (powerOnUntil != 0 && event.getAction() == KeyEvent.ACTION_DOWN
                 && event.getKeyCode() != KeyEvent.KEYCODE_POWER && event.getKeyCode() != KeyEvent.KEYCODE_WAKEUP) {
@@ -320,6 +350,7 @@ public class HomeKeyService extends AccessibilityService {
             }
             return true;
         }
+        if (TclRemote.handle(this, event) || SourceRemote.handle(this, event, true)) return true;
         // home_long_press_home: Android never sees the Home key, so a held press cannot turn into ALL_APPS.
         if (homeLongPressHome && event.getKeyCode() == KeyEvent.KEYCODE_HOME) {
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) openHome();

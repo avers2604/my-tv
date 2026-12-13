@@ -305,7 +305,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean openOnStartOnWake;
     private boolean hdmiOnWake;
     private boolean hdmiSleepSeen;
-    private long hdmiWakeDeadline;
     private volatile Intent startPending;
     private long startDeadline;
     /** Opens the boot's app once the network is validated (networkCallback posts this) or the wait is over. */
@@ -328,11 +327,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 openStartAppOnWake();
             } else if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
                 hdmiSleepSeen = true;
-                hdmiWakeDeadline = 0;
             } else if (hdmiSleepSeen) {
                 hdmiSleepSeen = false;
-                hdmiWakeDeadline = SystemClock.elapsedRealtime() + 8_000;
-                openHdmiAfterWake();
+                if (!HomeKeyService.handlesHdmiWake()) {
+                    HdmiStart.afterWake(MainActivity.this, inputPlayback,
+                            MainActivity.this::canOpenStartupInput);
+                }
             }
         }
     };
@@ -1102,14 +1102,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /**
      * VIEW_INPUTS, forwarded by InputsRequestActivity while handle_view_inputs is on: open the Inputs menu once
      * the pill is on screen. The intent is replaced so a later recreate() does not
-     * open it again. Nothing to do when the TV has no inputs to list (the pill is hidden then).
-     * top_menu hides the pill, so the list hangs under the gear there, as in showInputs().
+     * open it again. When the theme hides the Inputs pill, anchor the physical button's menu under Settings.
      */
     private boolean openInputsIfAsked(Intent intent) {
         if (intent == null || !ACTION_VIEW_INPUTS.equals(intent.getAction())) return false;
         setIntent(new Intent(Intent.ACTION_MAIN));
-        View anchor = topMenu ? findViewById(R.id.btnSettings) : btnInputs;
-        if (anchor.getVisibility() != View.VISIBLE) return true;
+        View anchor = inputMenuAnchor();
         if (anchor.isLaidOut()) {
             // Android 9 delivers a new intent to a paused activity with a brief resume and pause around it, and
             // onPause() closes popups, so open the menu once that has run (HiSmartTV A4, Android TV 9).
@@ -1230,11 +1228,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             default:
                 break;
         }
-        if (openLiveTvAfterBoot()) {
-            hdmiWakeDeadline = 0;
-            return;
-        }
-        if (openHdmiAfterWake()) return;
+        if (openLiveTvAfterBoot()) return;
         watchingStrip.refresh();
         refreshWeather();
         handler.postDelayed(updateCheck, 2000);
@@ -1586,6 +1580,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     public boolean dispatchKeyEvent(KeyEvent event) {
         // A real key, not onUserInteraction: that also runs when the firmware starts Live TV over Home at power-on.
         if (event.getAction() == KeyEvent.ACTION_DOWN) HomeKeyService.keyOnHome();
+        HdmiStart.userKey(this, event);
         if (resumed && !reordering && hasWindowFocus() && !tricolorInputId.isEmpty()
                 && TricolorRemote.matches(tricolorRemoteKey, tricolorRemoteScan, event.getKeyCode(), event.getScanCode())) {
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) openTricolorInput(true);
@@ -1598,6 +1593,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (resumed && event.getKeyCode() >= 1000 && RemoteKeys.handle(this, event, homeAppKeys.get(event.getKeyCode()),
                 homeHoldAppKeys.get(event.getKeyCode()))) return true;
         if (handleSettingsKey(event)) return true;
+        if (resumed && !reordering && (TclRemote.handle(this, event)
+                || SourceRemote.handle(this, event, true))) return true;
         if (holdOk(event)) return true;
         if (tileMenuEnabled && !reordering && openPopup == null && cardPrompt == null
                 && event.getKeyCode() == KeyEvent.KEYCODE_MENU) {
@@ -3621,6 +3618,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         String app = openOnStartChoice ? getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE)
                 .getString(OpenOnStart.KEY, "") : "";
         if (!bootToLiveTv && app.isEmpty()) return false;
+        if (!bootToLiveTv && TricolorInput.START_TARGET.equals(app)) {
+            HdmiStart.afterBoot(this, inputPlayback, this::canOpenStartupInput);
+            return false;
+        }
         int boot = OpenOnStart.boot(this);
         SharedPreferences prefs = getSharedPreferences(OpenOnStart.BOOT_PREFS, MODE_PRIVATE);
         String target = bootToLiveTv ? liveTvPkg : app;
@@ -3629,9 +3630,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (bootToLiveTv && bootInputId != null) {
             openInput(bootInputId);
             return true;
-        }
-        if (!bootToLiveTv && TricolorInput.START_TARGET.equals(app)) {
-            return openTricolorInput(false);
         }
         Intent i = bootToLiveTv ? liveTvIntent() : OpenOnStart.intent(getPackageManager(), app);
         if (i == null) return false;
@@ -3642,21 +3640,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      *  openLiveTvAfterBoot to catch. */
     private void openStartAppOnWake() {
         String app = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE).getString(OpenOnStart.KEY, "");
-        if (app.isEmpty() || app.equals(getPackageName())) return;
-        if (TricolorInput.START_TARGET.equals(app)) {
-            openTricolorInput(false);
-            return;
-        }
+        if (app.isEmpty() || app.equals(getPackageName()) || TricolorInput.START_TARGET.equals(app)) return;
         Intent i = OpenOnStart.intent(getPackageManager(), app);
         if (i != null) openWhenReady(i);
     }
 
-    /** A recent wake can switch inputs from Home without launching over another app. */
-    private boolean openHdmiAfterWake() {
-        if (!resumed || hdmiWakeDeadline == 0) return false;
-        long deadline = hdmiWakeDeadline;
-        hdmiWakeDeadline = 0;
-        return SystemClock.elapsedRealtime() <= deadline && openTricolorInput(false);
+    private boolean canOpenStartupInput() {
+        return resumed && !isDestroyed() && hasWindowFocus();
     }
 
     private boolean openTricolorInput(boolean showMissingMessage) {
@@ -3740,6 +3730,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (!inputPlayback.open(inputId)) Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
     }
 
+    private View inputMenuAnchor() {
+        return topMenu || btnInputs.getVisibility() != View.VISIBLE ? findViewById(R.id.btnSettings) : btnInputs;
+    }
+
     /** Dropdown menu under the Inputs pill: HDMI ports (with connection state), AV and Live TV. */
     private void showInputs() {
         // A configured source panel and no Live TV row to offer next to it: the panel is the whole menu.
@@ -3749,11 +3743,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             openSourcePanel();
             return;
         }
-        // top_menu: the pill is gone, so the list hangs under the gear, growing inward from the right.
-        // Read the switch, not the pill: show_inputs_pill=false hides the pill too, and there the list
-        // keeps its usual place.
-        boolean underGear = topMenu;
-        View anchor = findViewById(underGear ? R.id.btnSettings : R.id.btnInputs);
+        View anchor = inputMenuAnchor();
+        boolean underGear = anchor.getId() == R.id.btnSettings;
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
 

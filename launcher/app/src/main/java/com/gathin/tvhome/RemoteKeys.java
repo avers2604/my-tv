@@ -359,6 +359,7 @@ final class RemoteKeys {
         switch (target) {
             case "back": case "home": case "recents": case "mute": case "sleep":
             case "screensaver": case "settings": case "wifi": case "library": case "ignore":
+            case TclRemote.QUICK_SETTINGS: case TclRemote.V2RAY_TUN: case TclRemote.RUTUBE:
                 return true;
             default:
                 return false;
@@ -398,6 +399,16 @@ final class RemoteKeys {
             case "settings":
                 start(ctx, SystemSettings.intent(ctx, Settings.ACTION_SETTINGS));
                 break;
+            case TclRemote.QUICK_SETTINGS:
+                start(ctx, new Intent(ctx, QuickSettingsActivity.class));
+                break;
+            case TclRemote.V2RAY_TUN:
+                launchRemoteApp(ctx, VpnClient.V2RAY_TUN, null, R.string.remote_install_v2raytun);
+                break;
+            case TclRemote.RUTUBE:
+                launchRemoteApp(ctx, TclRemote.RUTUBE_TV_PACKAGE, TclRemote.RUTUBE_PACKAGE,
+                        R.string.remote_install_rutube);
+                break;
             case "wifi":
                 start(ctx, SystemSettings.intent(ctx, Settings.ACTION_WIFI_SETTINGS));
                 break;
@@ -409,6 +420,14 @@ final class RemoteKeys {
                 break;   // "ignore", or "sleep" below Android 9: consumed, nothing to do
         }
         return true;
+    }
+
+    private static void launchRemoteApp(Context context, String packageName, String fallback, int message) {
+        Intent launch = OpenOnStart.intent(context.getPackageManager(), packageName);
+        if (launch == null && fallback != null) launch = OpenOnStart.intent(context.getPackageManager(), fallback);
+        if (launch == null || !start(context, launch)) {
+            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show();
+        }
     }
 
     private static boolean start(Context ctx, Intent intent) {

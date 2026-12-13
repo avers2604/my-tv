@@ -210,4 +210,20 @@
     <string name="update_auto_notice">My TV %1$s is available. Open Launcher settings to install.</string>
     <string name="update_wrong_apk">The update APK has the wrong version, package, or signing certificate.</string>
     <string name="update_download_error">Could not download or open the update. Check that the APK is available on Yandex Disk.</string>
+    <string name="remote_install_v2raytun">Install or enable v2RayTun on the TV.</string>
+    <string name="remote_install_rutube">Install or enable RUTUBE on the TV.</string>
+    <string name="source_remote">Sources button</string>
+    <string name="source_remote_prompt">Press the Sources button on your remote.</string>
+    <string name="source_remote_standard">Standard</string>
+    <string name="source_remote_state">Sources button · %1$s</string>
+    <string name="remote_helper">Remote and HDMI helper</string>
+    <string name="remote_helper_state">Remote and HDMI helper · %1$s</string>
+    <string name="remote_helper_help">Enable the Home button service in Accessibility to let My TV handle remote shortcuts and switch to HDMI when the TV wakes while another app is open.</string>
+    <string name="hdmi_last_status">Last HDMI startup · %1$s</string>
+    <string name="hdmi_status_none">No attempts yet</string>
+    <string name="hdmi_status_waiting">Waiting for the TV input</string>
+    <string name="hdmi_status_sent">Input switch requested</string>
+    <string name="hdmi_status_unavailable">Input did not become available</string>
+    <string name="hdmi_status_cancelled">Cancelled</string>
+    <string name="hdmi_status_no_boot">TV did not report a reboot counter</string>
 </resources>

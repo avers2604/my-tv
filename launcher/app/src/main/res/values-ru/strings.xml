@@ -207,4 +207,20 @@
     <string name="update_auto_notice">Доступен My TV %1$s. Открой настройки главного экрана, чтобы обновиться.</string>
     <string name="update_wrong_apk">У APK не совпадает версия, имя пакета или подпись.</string>
     <string name="update_download_error">Не удалось скачать или открыть обновление. Проверь доступ к APK на Яндекс Диске.</string>
+    <string name="remote_install_v2raytun">Установи или включи v2RayTun на телевизоре.</string>
+    <string name="remote_install_rutube">Установи или включи RUTUBE на телевизоре.</string>
+    <string name="source_remote">Кнопка «Источники»</string>
+    <string name="source_remote_prompt">Нажми кнопку «Источник» на пульте.</string>
+    <string name="source_remote_standard">Стандартная</string>
+    <string name="source_remote_state">Кнопка «Источники» · %1$s</string>
+    <string name="remote_helper">Помощник пульта и запуска HDMI</string>
+    <string name="remote_helper_state">Помощник пульта и запуска HDMI · %1$s</string>
+    <string name="remote_helper_help">Включи службу «Кнопка „Домой“» в специальных возможностях. Тогда My TV сможет принимать кнопки пульта и переключать HDMI после сна, даже если на экране было другое приложение.</string>
+    <string name="hdmi_last_status">Последний старт с HDMI · %1$s</string>
+    <string name="hdmi_status_none">Попыток ещё не было</string>
+    <string name="hdmi_status_waiting">Ожидание входа ТВ</string>
+    <string name="hdmi_status_sent">Команда переключения отправлена</string>
+    <string name="hdmi_status_unavailable">Вход не открылся за время ожидания</string>
+    <string name="hdmi_status_cancelled">Отменён</string>
+    <string name="hdmi_status_no_boot">ТВ не передал счётчик перезагрузок</string>
 </resources>

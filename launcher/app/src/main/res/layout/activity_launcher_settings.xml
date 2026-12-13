@@ -179,6 +179,18 @@
             android:visibility="gone" />
 
         <TextView
+            android:id="@+id/sourceRemoteChoice"
+            style="@style/SettingsRow"
+            android:layout_marginTop="10dp"
+            android:text="@string/source_remote" />
+
+        <TextView
+            android:id="@+id/remoteHelperChoice"
+            style="@style/SettingsRow"
+            android:layout_marginTop="10dp"
+            android:text="@string/remote_helper" />
+
+        <TextView
             android:id="@+id/openOnStartChoice"
             style="@style/SettingsRow"
             android:layout_marginTop="18dp"

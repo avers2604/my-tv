@@ -194,6 +194,8 @@ public final class LauncherSettingsActivity extends Activity {
             if (TvUpdates.configured(this)) TvUpdates.check(this);
             else TvUpdates.editFolder(this, this::refresh);
         });
+        findViewById(R.id.sourceRemoteChoice).setOnClickListener(v -> showSourceRemotePicker());
+        findViewById(R.id.remoteHelperChoice).setOnClickListener(v -> showRemoteHelper());
         findViewById(R.id.defaultHomeChoice).setOnClickListener(v ->
                 open(new Intent(this, HomeSettingsActivity.class)));
         findViewById(R.id.tvSettingsChoice).setOnClickListener(v ->
@@ -207,6 +209,7 @@ public final class LauncherSettingsActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refreshTricolorControls();
+        refreshRemoteControls();
     }
 
     private void reverseRow(TextView[] views) {
@@ -352,7 +355,53 @@ public final class LauncherSettingsActivity extends Activity {
                 refreshTricolorControls();
             });
         }
-        picker.show();
+        showRemoteCapture(picker);
+    }
+
+    private void showSourceRemotePicker() {
+        AlertDialog.Builder picker = new AlertDialog.Builder(this).setTitle(R.string.source_remote)
+                .setMessage(R.string.source_remote_prompt)
+                .setOnKeyListener((dialog, key, event) -> {
+                    int scan = event.getScanCode();
+                    if (!SourceRemote.canAssign(key, scan)) return false;
+                    if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+                        choices.edit().putInt(SourceRemote.KEY, key).putInt(SourceRemote.SCAN, scan).apply();
+                        refreshRemoteControls();
+                        dialog.dismiss();
+                    }
+                    return true;
+                })
+                .setNegativeButton(android.R.string.cancel, null);
+        if (choices.contains(SourceRemote.KEY)) {
+            picker.setNeutralButton(R.string.tricolor_remote_clear, (dialog, button) -> {
+                choices.edit().remove(SourceRemote.KEY).remove(SourceRemote.SCAN).apply();
+                refreshRemoteControls();
+            });
+        }
+        showRemoteCapture(picker);
+    }
+
+    private static void showRemoteCapture(AlertDialog.Builder picker) {
+        AlertDialog dialog = picker.create();
+        dialog.show();
+        TclRemote.captureKeys(dialog);
+    }
+
+    private void showRemoteHelper() {
+        new AlertDialog.Builder(this).setTitle(R.string.remote_helper)
+                .setMessage(R.string.remote_helper_help)
+                .setPositiveButton(R.string.settings, (dialog, button) ->
+                        open(SystemSettings.intent(this, Settings.ACTION_ACCESSIBILITY_SETTINGS)))
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void refreshRemoteControls() {
+        int key = choices.getInt(SourceRemote.KEY, TricolorRemote.UNASSIGNED);
+        String label = key == TricolorRemote.UNASSIGNED ? getString(R.string.source_remote_standard)
+                : getString(R.string.quick_key_codes, key, choices.getInt(SourceRemote.SCAN, 0));
+        ((TextView) findViewById(R.id.sourceRemoteChoice)).setText(getString(R.string.source_remote_state, label));
+        ((TextView) findViewById(R.id.remoteHelperChoice)).setText(getString(R.string.remote_helper_state,
+                getString(HomeKeyService.running != null ? R.string.on : R.string.off)));
     }
 
     private boolean hasTricolorRemote() {

@@ -105,6 +105,11 @@ public final class QuickSettingsActivity extends Activity {
         rows.getChildAt(0).requestFocus();
     }
 
+    @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        return TclRemote.handle(this, event) || SourceRemote.handle(this, event, true)
+                || super.dispatchKeyEvent(event);
+    }
+
     /** Settings pressed again while the panel is up. */
     @Override
     protected void onNewIntent(Intent intent) {
@@ -232,17 +237,22 @@ public final class QuickSettingsActivity extends Activity {
         String button = TricolorRemote.canAssign(key, scan) ? getString(R.string.quick_key_codes, key, scan)
                 : getString(R.string.tricolor_remote_unassigned);
         String summary = getString(R.string.quick_diagnostics_summary, Build.MODEL, Build.VERSION.RELEASE,
-                portLabel, receiverLabel, button);
+                portLabel, receiverLabel, button)
+                + "\n" + getString(R.string.hdmi_last_status, getString(HdmiStart.lastStatus(this)))
+                + "\n" + getString(R.string.remote_helper_state,
+                        getString(HomeKeyService.running != null ? R.string.on : R.string.off));
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.quick_diagnostics)
                 .setMessage(summary + "\n\n" + getString(R.string.quick_diagnostics_prompt))
                 .setPositiveButton(android.R.string.ok, null).create();
         dialog.setOnKeyListener((d, keyCode, event) -> {
-            if (!TricolorRemote.canAssign(keyCode, event.getScanCode())) return false;
+            if (!TricolorRemote.canAssign(keyCode, event.getScanCode())
+                    && !SourceRemote.canAssign(keyCode, event.getScanCode())) return false;
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
                 dialog.setMessage(summary + "\n\n" + getString(R.string.quick_last_key, keyCode, event.getScanCode()));
             }
             return true;
         });
         dialog.show();
+        TclRemote.captureKeys(dialog);
     }
 }

@@ -155,3 +155,6 @@ Per-TV favorites, native APP_LINK package launch, editable shortcuts incl VK Vid
 
 ## CON-02h: TV-side actual app catalog
 Optional explicit service-start consent, bounded authenticated catalog, connection-local selection and normal Leanback launch only while My TV Home focused. No arbitrary package launch, no background bypass. Native favorites preserved. Next: unified native/custom shortcuts and keyboard/IME. No APK requested.
+
+## CON-02i: unified native/custom catalog
+Native remote includes linked My TV app catalog via explicit two-certificate association, fresh local discovery and pinned grant resume. No implicit routing by IP or resend. Ordinary buttons stay native, app catalog uses custom channel. Remaining unified shortcuts and IME next. No APK requested.

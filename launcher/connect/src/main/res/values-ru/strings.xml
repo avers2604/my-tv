@@ -129,4 +129,15 @@
     <string name="tv_catalog_ready">Выберите приложение. Главный экран My TV должен быть открыт.</string>
     <string name="tv_catalog_home">Сначала откройте главный экран My TV на телевизоре, затем выберите приложение снова.</string>
     <string name="tv_catalog_sent">Запрос открытия приложения отправлен. Фактический запуск не подтверждён.</string>
+    <string name="unified_title">My TV · установленные приложения</string>
+    <string name="unified_choose">Привязать доверенный My TV</string>
+    <string name="unified_pair_first">Сначала сопрягите и запомните телевизор через My TV Connect, затем включите фоновую службу с доступом к приложениям.</string>
+    <string name="unified_linked">Привязан My TV: %1$s. Штатный пульт и служба My TV используют разные проверенные сертификаты.</string>
+    <string name="unified_open">Открыть каталог</string>
+    <string name="unified_change">Изменить привязку</string>
+    <string name="unified_confirm">Привязать штатный пульт к %1$s? Убедитесь, что обе записи относятся к одному физическому телевизору. Сетевые имена и адреса этого не доказывают.</string>
+    <string name="unified_search">Поиск привязанной службы My TV…</string>
+    <string name="unified_failed">Привязанная служба недоступна. Проверьте службу ТВ, сеть и сохранённый доступ. Команды не повторялись.</string>
+    <string name="unified_catalog_for">Установленные приложения · %1$s</string>
+    <string name="unified_opening">Отправка запроса запуска приложения…</string>
 </resources>

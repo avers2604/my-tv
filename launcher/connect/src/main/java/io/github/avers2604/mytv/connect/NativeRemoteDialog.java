@@ -16,6 +16,9 @@ final class NativeRemoteDialog implements AutoCloseable {
     private TextView status;
     private NativeTouchpad touchpad;
     private NativeAppFavorites favorites;
+    private UnifiedCatalogDialog unifiedCatalog;
+    private Button unifiedButton;
+    private String nativePin;
     private LinearLayout appRows;
     private final List<Button> appButtons=new ArrayList<>();
     private boolean closed,busy,ready;
@@ -56,9 +59,17 @@ final class NativeRemoteDialog implements AutoCloseable {
         LinearLayout layout=new LinearLayout(activity);layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(12,8,12,8);scroll.addView(layout);
         status=new TextView(activity);status.setText(R.string.native_control_connecting);layout.addView(status);
+        nativePin=pin;
         favorites=new NativeAppFavorites(activity,pin);
         Button apps=new Button(activity);apps.setText(R.string.native_apps_title);
         layout.addView(apps);
+        unifiedButton=new Button(activity);unifiedButton.setText(R.string.unified_title);
+        unifiedButton.setEnabled(false);unifiedButton.setOnClickListener(v->{
+            if(closed||!ready||busy)return;
+            if(unifiedCatalog!=null)unifiedCatalog.close();
+            unifiedCatalog=UnifiedCatalogDialog.show(activity,nativePin);
+        });
+        layout.addView(unifiedButton);
         appRows=new LinearLayout(activity);appRows.setOrientation(LinearLayout.VERTICAL);appRows.setVisibility(View.GONE);
         layout.addView(appRows);renderApps();
         apps.setOnClickListener(v->appRows.setVisibility(appRows.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE));
@@ -186,6 +197,7 @@ final class NativeRemoteDialog implements AutoCloseable {
             entry.getKey().setEnabled(ready&&!busy&&session!=null&&session.supports(entry.getValue()));
         if(touchpad!=null)touchpad.setEnabled(ready&&!busy&&session!=null&&session.supports(RemoteKeyCode.KEYCODE_DPAD_CENTER));
         for(Button app:appButtons)app.setEnabled(ready&&!busy&&session!=null&&session.supportsApps());
+        if(unifiedButton!=null)unifiedButton.setEnabled(ready&&!busy&&session!=null);
     }
     private void send(RemoteKeyCode key){send(key,false);}
     private void send(RemoteKeyCode key,boolean hold){
@@ -208,6 +220,7 @@ final class NativeRemoteDialog implements AutoCloseable {
     }
     private void fail(int message){
         main.removeCallbacks(connectDeadline);ready=false;busy=false;
+        if(unifiedCatalog!=null){unifiedCatalog.close();unifiedCatalog=null;}
         if(session!=null){session.close();session=null;}
         if(status!=null){status.setText(message);update();}
         else replace(new AlertDialog.Builder(activity).setTitle(R.string.native_control_title)
@@ -215,6 +228,7 @@ final class NativeRemoteDialog implements AutoCloseable {
     }
     @Override public void close(){
         if(closed)return;closed=true;main.removeCallbacks(connectDeadline);
+        if(unifiedCatalog!=null){unifiedCatalog.close();unifiedCatalog=null;}
         if(session!=null){session.close();session=null;}
         if(dialog!=null&&dialog.isShowing()){dialog.setOnDismissListener(null);dialog.dismiss();}
     }

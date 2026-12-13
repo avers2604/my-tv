@@ -129,4 +129,15 @@
     <string name="tv_catalog_ready">Select an app. My TV Home must be in front.</string>
     <string name="tv_catalog_home">Open My TV Home on the television first, then select the app again.</string>
     <string name="tv_catalog_sent">App opening requested. Actual launch is not confirmed.</string>
+    <string name="unified_title">My TV · installed apps</string>
+    <string name="unified_choose">Link a trusted My TV</string>
+    <string name="unified_pair_first">First pair and remember this TV through My TV Connect and enable its background service with app access.</string>
+    <string name="unified_linked">Linked My TV: %1$s. The native remote and My TV service use separate verified certificates.</string>
+    <string name="unified_open">Open catalog</string>
+    <string name="unified_change">Change linked TV</string>
+    <string name="unified_confirm">Link this native remote to %1$s? Confirm both identities belong to the same physical television. Network names and addresses do not prove this.</string>
+    <string name="unified_search">Finding the linked My TV service…</string>
+    <string name="unified_failed">Linked service unavailable. Check TV service, network and saved access. No command was replayed.</string>
+    <string name="unified_catalog_for">Installed apps · %1$s</string>
+    <string name="unified_opening">Sending the selected app request…</string>
 </resources>

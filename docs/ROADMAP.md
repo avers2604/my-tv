@@ -287,3 +287,6 @@ Owner decision: all three My TV Android modules move from API 26 to API 30. Andr
 
 ## LIB-04 — extended library research
 Added 19 candidate groups with specific tasks, priorities, and integration gates in docs/DEPENDENCY_EXPANSION.md; JankStats stable 1.0.0 replaces provisional beta candidate. Prioritize test/diagnostic tooling, local photo support, focused TV grid prototype. Optional Filament/libGDX research only in isolated prototype; no production game engine, no unused runtime dependencies. Android 11 minimum remains, compile/target 34 compatibility still to verify. No APK or code dependencies changed in this research step.
+
+## LIB-05 — focus, native shaders and dependency governance
+17 additional candidate/tool groups, including DpadRecyclerView, native GLES shader backend before heavyweight engines, local search, logging, SBOM/SCA and cryptographic review. See docs/DEPENDENCY_EXPANSION.md. No new Gradle dependencies in research-only commit. HDMI/ARC cannot be made universally controllable by a library; system permissions remain binding. Do not adopt deprecated Security Crypto as new foundation. Next actual integration starts with compatible pinned version catalog and graph/tooling, then focus or photo feature prototype. No APK.

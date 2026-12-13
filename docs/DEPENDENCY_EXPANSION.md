@@ -84,3 +84,56 @@ These are candidates, not activated Gradle dependencies. Keep API 30, Java/XML, 
 - https://libgdx.com/features/
 
 No artifact versions pinned for new LIB-04 candidates yet; upstream docs confirm capabilities, not current project compatibility, security, or hardware performance. No build/permission/manifest changes in this research step.
+
+## LIB-05 — deeper search: focus, shaders, security and build quality
+Research only. The following additions are candidates or platform APIs, not resolved Gradle dependencies. Keep Android 11 minimum; compare with current Java/XML code and check compileSdk 34 metadata before selecting versions.
+
+| Library / technology | Task in My TV | Decision |
+|---|---|---|
+| DpadRecyclerView (+ dpadrecyclerview-testing) | Compare D-pad focus retention, row scrolling and focus recovery with existing RecyclerView and Leanback Grid | P1, one screen prototype; select only one grid engine; check Java interoperability |
+| FastAdapter | Reduce boilerplate in catalog RecyclerView adapters | P2, only if not redundant with chosen grid |
+| FlexboxLayout | Flexible small controls and labels | P2, avoid on hot Home grid without measurements |
+| Material Components | Selective dialogs and settings widgets | P2, check theme/size/focus, no global redesign |
+| Android ICU APIs / ICU4J | Russian/English normalization and transliteration for app search | P1 use platform ICU where supported; no full ICU4J until needed |
+| FuzzyWuzzy Java | Tolerant local app search | P2, compare tiny bounded edit-distance implementation and licensing |
+| GLSurfaceView + EGL + GLSL (platform) | Optional fullscreen shader backend for API 30–32 and compatible newer devices | P1 prototype, one renderer, no background GL; query ES/driver capabilities and test surface lifecycle |
+| ShaderEditor (markusfisch) | Reference implementation of Android GLSL live wallpaper | Research source, review license before reuse; no external shader code downloads |
+| GPUImage | Offline transforms for own wallpaper assets | P2; not external HDMI/third-party video filtering; check maintenance and compare native API |
+| Tink Android | Review misuse-resistant crypto for new data formats | P2, keep existing Android Keystore and protocol, no migration without compatibility tests |
+| Conscrypt | Optional scoped TLS compatibility experiment on affected devices | P2, not global provider replacement or trust bypass; platform TLS preferred |
+| Moshi | Typed JSON adapters for weather and local command data | P2, explicit size limits and validation; no parallel JSON stacks without benefit |
+| Timber | Local structured diagnostic logging | P1, redact URLs, credentials, pairing data and private identifiers; no cloud log upload |
+| AOSP apksig / apksigner | CI update package signature verification | P1 tooling; already apksigner in release; evaluate host verifier in test fixtures, no in-app dependency required |
+| CycloneDX Gradle plugin | Generate SBOM from resolved dependencies | P1 build-only; choose Gradle/JDK-compatible release |
+| OWASP Dependency-Check Gradle | Published vulnerability checks | P1 separate CI job, advisory freshness/false-positive review, no runtime dependency |
+| NullAway / Error Prone | Prevent Java null bugs | P2, isolated Java modules first; latest Gradle Error Prone plugin 3+ no longer supports Android directly; don't enable blindly |
+
+### Restrictions and alternatives
+- HDMI-CEC privileged AOSP interfaces remain vendor/system restricted; do not claim libCEC/MediaRouter can bypass access on a normal installed launcher. Preserve vendor settings/known intents, user-consented native remote and actual ARC routing. No root/ADB workaround.
+- androidx.security:security-crypto deprecated APIs in favor of platform Keystore; don't add as new storage foundation.
+- Platform ICU first to avoid bundling large data tables. GL shaders are procedural rendering, not videos or filtering content from other apps/HDMI.
+- Use native APIs where appropriate rather than dependency inflation. For prototypes, compare same scene or screen with existing implementation. CI-only libraries must not appear in APK.
+- LIB-04 graphics engines still optional; native GLSL prototype is the first experiment before Filament/libGDX.
+
+### Source references
+https://github.com/rubensousa/DpadRecyclerView
+https://github.com/mikepenz/FastAdapter
+https://github.com/google/flexbox-layout
+https://developer.android.com/guide/topics/resources/internationalization
+https://github.com/xdrop/fuzzywuzzy
+https://developer.android.com/develop/ui/views/graphics/opengl/environment
+https://developer.android.com/reference/android/opengl/GLSurfaceView
+https://github.com/markusfisch/ShaderEditor
+https://github.com/wasabeef/android-gpuimage
+https://github.com/tink-crypto/tink-java
+https://github.com/google/conscrypt
+https://developer.android.com/jetpack/androidx/releases/security
+https://github.com/square/moshi
+https://github.com/JakeWharton/timber
+https://android.googlesource.com/platform/tools/apksig/
+https://github.com/CycloneDX/cyclonedx-gradle-plugin
+https://github.com/dependency-check/dependency-check-gradle
+https://github.com/uber/NullAway
+https://source.android.com/docs/devices/tv/hdmi-cec
+
+Source capabilities checked; no resolved dependency graph, security clearance, version pin or measured performance established for this batch.

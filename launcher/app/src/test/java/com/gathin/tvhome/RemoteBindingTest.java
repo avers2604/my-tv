@@ -43,6 +43,23 @@ public class RemoteBindingTest {
         assertEquals(TvAction.SOUND.id, RemoteBinding.decode(next.encode()).twice);
         assertNull(RemoteBinding.decode("183|0|mytv:picture_settings|||mytv:unknown"));
     }
+    @Test public void applicationTargetsRoundTripForAllGestures() {
+        String app = "app:com.example.video";
+        RemoteBinding b = new RemoteBinding(183, 398, app, app, "", app);
+        RemoteBinding restored = RemoteBinding.decode(b.encode());
+        assertNotNull(restored);
+        assertEquals(app, restored.tap);
+        assertEquals(app, restored.twice);
+        assertEquals(app, restored.hold);
+    }
+    @Test public void applicationTargetsCannotEncodeComponentsOrIntents() {
+        for (String invalid : new String[]{"app:", "app:com.example/.Activity",
+                "app:action:android.settings.SETTINGS", "app:com.example?x=1",
+                "app:com..example", "app:com.example ", "com.example.video"})
+            assertFalse(RemoteBinding.allowed(invalid));
+        assertEquals("com.example.video", RemoteAppTarget.packageName("app:com.example.video"));
+        assertNull(RemoteAppTarget.packageName(null));
+    }
     @Test public void rejectsUnknownTargetsAndProtectedKeys() {
         assertNull(RemoteBinding.decode("3|0|mytv:volume_up|"));
         assertNull(RemoteBinding.decode("183|0|action:android.settings.SETTINGS|"));

@@ -104,6 +104,7 @@ final class RemoteEditor {
         return KeyEvent.keyCodeToString(key).replace("KEYCODE_", "") + " (" + scan + ")";
     }
     private static String label(Activity a, String target) {
+        if (RemoteAppTarget.reserved(target)) return RemoteApps.label(a, target);
         for (int i = 0; i < TARGETS.length; i++) if (TARGETS[i].equals(target)) return a.getString(LABELS[i]);
         return a.getString(R.string.remote_edit_none);
     }
@@ -166,16 +167,26 @@ final class RemoteEditor {
     }
 
     private static void choose(Activity a, Runnable changed, RemoteBinding b, int gesture) {
-        String[] names = new String[TARGETS.length + (gesture != 0 ? 1 : 0)];
+        String[] names = new String[TARGETS.length + 1 + (gesture != 0 ? 1 : 0)];
         for (int i = 0; i < TARGETS.length; i++) names[i] = a.getString(LABELS[i]);
-        if (gesture != 0) names[TARGETS.length] = a.getString(R.string.remote_edit_none);
+        names[TARGETS.length] = a.getString(R.string.remote_edit_apps);
+        if (gesture != 0) names[TARGETS.length + 1] = a.getString(R.string.remote_edit_none);
         new AlertDialog.Builder(a).setTitle(gesture == 0 ? R.string.remote_edit_tap_title
                 : gesture == 1 ? R.string.remote_edit_double_title : R.string.remote_edit_hold_title)
                 .setItems(names, (d, which) -> {
-                    String target = which == TARGETS.length ? null : TARGETS[which];
-                    edit(a, changed, new RemoteBinding(b.key, b.scan, gesture == 0 ? target : b.tap,
-                            gesture == 2 ? target : b.hold, b.physical, gesture == 1 ? target : b.twice));
+                    if (which == TARGETS.length) {
+                        RemoteApps.pick(a, target -> edit(a, changed, assign(b, gesture, target)),
+                                () -> choose(a, changed, b, gesture));
+                    } else {
+                        String target = which > TARGETS.length ? null : TARGETS[which];
+                        edit(a, changed, assign(b, gesture, target));
+                    }
                 }).setNegativeButton(android.R.string.cancel, (d, w) -> edit(a, changed, b)).show();
+    }
+
+    private static RemoteBinding assign(RemoteBinding b, int gesture, String target) {
+        return new RemoteBinding(b.key, b.scan, gesture == 0 ? target : b.tap,
+                gesture == 2 ? target : b.hold, b.physical, gesture == 1 ? target : b.twice);
     }
 
     private static void save(Context c, RemoteBinding binding, boolean remove) {

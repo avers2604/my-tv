@@ -46,7 +46,7 @@ final class RemoteBinding {
     }
 
     static boolean allowed(String target) {
-        return TvAction.parse(target) != null || "screensaver".equals(target)
+        return RemoteAppTarget.packageName(target) != null || TvAction.parse(target) != null || "screensaver".equals(target)
                 || "rutube_tv".equals(target) || "v2raytun".equals(target) || "inputs".equals(target);
     }
 
@@ -58,7 +58,7 @@ final class RemoteBinding {
     }
 
     static RemoteBinding decode(String raw) {
-        if (raw == null || raw.length() > 200) return null;
+        if (raw == null || raw.length() > 1024) return null;
         String[] parts = raw.split("\\|", -1);
         if (parts.length < 4 || parts.length > 6) return null;
         String physical = parts.length >= 5 ? parts[4] : "";

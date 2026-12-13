@@ -18,4 +18,8 @@
     <string name="remote_edit_brand_prompt">Press only the physical %1$s shortcut. Existing assignments are protected.</string>
     <string name="remote_edit_double">Double press: %1$s</string>
     <string name="remote_edit_double_title">Double press (adds a 300 ms tap window)</string>
+    <string name="remote_edit_apps">Installed applications</string>
+    <string name="remote_edit_phone_app">Phone app</string>
+    <string name="remote_edit_no_apps">No visible launchable applications.</string>
+    <string name="remote_edit_missing_app">Unavailable: %1$s</string>
 </resources>

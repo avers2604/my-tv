@@ -18,4 +18,8 @@
     <string name="remote_edit_brand_prompt">Нажмите только физическую кнопку %1$s. Существующие назначения защищены.</string>
     <string name="remote_edit_double">Двойное: %1$s</string>
     <string name="remote_edit_double_title">Двойное нажатие (ожидание 300 мс)</string>
+    <string name="remote_edit_apps">Установленные приложения</string>
+    <string name="remote_edit_phone_app">Мобильное приложение</string>
+    <string name="remote_edit_no_apps">Нет доступных приложений для запуска.</string>
+    <string name="remote_edit_missing_app">Недоступно: %1$s</string>
 </resources>

@@ -69,4 +69,10 @@
     <string name="av_cap_none">Not reported</string>
     <string name="av_cap_unknown">Unavailable</string>
     <string name="av_cap_limit">Read-only Android report. Listed effects are not proven usable for HDMI or other apps. Display modes may differ from physical panel or HDMI input. No device addresses, serial numbers or audio are collected.</string>
+    <string name="av_cap_native_routes">Native settings entry points</string>
+    <string name="av_cap_tcl_service">TCL side panel service (discovery only)</string>
+    <string name="av_cap_route_accessible">Accessible by manifest</string>
+    <string name="av_cap_route_restricted">Restricted or disabled</string>
+    <string name="av_cap_route_missing">Not resolved</string>
+    <string name="av_cap_route_note">A resolved component does not prove that the correct menu opens, that HDMI remains active or that a hardware setting can be changed.</string>
 </resources>

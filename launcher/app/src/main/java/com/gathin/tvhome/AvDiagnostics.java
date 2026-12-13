@@ -111,6 +111,10 @@ final class AvDiagnostics {
                 }
             }
         } catch (RuntimeException | LinkageError e) { unavailable(c, out); }
+        out.append('\n').append(c.getString(R.string.av_cap_native_routes)).append('\n');
+        try {
+            TclAvAdapter.appendReport(c, out);
+        } catch (RuntimeException e) { unavailable(c, out); }
         out.append('\n').append(c.getString(R.string.av_cap_limit));
         return out.toString();
     }

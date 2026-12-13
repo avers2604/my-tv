@@ -69,4 +69,10 @@
     <string name="av_cap_none">Не заявлен</string>
     <string name="av_cap_unknown">Нет данных</string>
     <string name="av_cap_limit">Отчёт Android только для чтения. Наличие эффекта не подтверждает работу с HDMI или другими приложениями. Режимы дисплея могут отличаться от матрицы и входного HDMI. Адреса устройств, серийные номера и звук не собираются.</string>
+    <string name="av_cap_native_routes">Системные интерфейсы настроек</string>
+    <string name="av_cap_tcl_service">Боковая панель TCL (только обнаружение)</string>
+    <string name="av_cap_route_accessible">Доступен по манифесту</string>
+    <string name="av_cap_route_restricted">Ограничен или отключён</string>
+    <string name="av_cap_route_missing">Не найден</string>
+    <string name="av_cap_route_note">Наличие компонента не подтверждает открытие нужного меню, сохранение HDMI или возможность изменения аппаратных параметров.</string>
 </resources>

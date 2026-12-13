@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="10dp" android:background="@drawable/remote_widget_bg">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/widget_title" android:textColor="#F0F3F8" android:textStyle="bold" android:textSize="16sp" />
+    <TextView android:id="@+id/widget_target" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/widget_setup_required" android:textColor="#B5C3D4" android:singleLine="true" android:ellipsize="end" android:textSize="12sp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+        <Button android:id="@+id/widget_down" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+            android:minWidth="0dp" android:text="@string/widget_down" android:contentDescription="@string/pair_volume_down" />
+        <Button android:id="@+id/widget_mute" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+            android:minWidth="0dp" android:text="@string/widget_mute" android:contentDescription="@string/pair_mute" />
+        <Button android:id="@+id/widget_up" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+            android:minWidth="0dp" android:text="@string/widget_up" android:contentDescription="@string/pair_volume_up" />
+    </LinearLayout>
+    <Button android:id="@+id/widget_remote" android:layout_width="match_parent" android:layout_height="48dp"
+        android:text="@string/widget_remote" />
+</LinearLayout>

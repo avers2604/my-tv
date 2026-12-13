@@ -167,3 +167,6 @@ Owner explicitly asked to skip voice control. Do not implement native voice stre
 
 ## CON-02k: Bluetooth fallback (experimental)
 Independent public Android HID API implementation, paired-device selection, keyboard/consumer reports, foreground lifecycle, runtime Bluetooth connection permission. Android 9+ for HID only, no Wi-Fi or TV companion required. New-device discoverability/bonding flow and physical phone/TV compatibility pending; voice excluded. Next: widgets and quick settings tile. No APK requested.
+
+## CON-02l: smartphone widget
+Per-widget native TV selection, volume +/-/mute and open remote through visible short-lived verified session. Standard RemoteViews, no periodic work, no microphone or additional permissions. Next: Android Quick Settings tile and remote profiles. No APK requested.

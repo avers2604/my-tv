@@ -160,4 +160,12 @@
     <string name="hid_report_only">This host requested boot protocol; the current remote supports report mode only.</string>
     <string name="hid_unsupported">Bluetooth HID remote requires Android 9 or later.</string>
     <string name="hid_permission">Bluetooth connection permission is required only for this mode.</string>
+    <string name="widget_title">My TV remote</string>
+    <string name="widget_choose">Choose a paired TV for this widget</string>
+    <string name="widget_setup_required">Configure or pair TV again</string>
+    <string name="widget_down">VOL −</string>
+    <string name="widget_up">VOL +</string>
+    <string name="widget_mute">Mute</string>
+    <string name="widget_remote">Open remote</string>
+    <string name="widget_failed">TV unavailable or connection interrupted. The last command will not be retried.</string>
 </resources>

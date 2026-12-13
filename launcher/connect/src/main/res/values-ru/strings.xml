@@ -160,4 +160,12 @@
     <string name="hid_report_only">Устройство запросило загрузочный протокол. Пока поддерживается только режим отчётов HID.</string>
     <string name="hid_unsupported">Для Bluetooth-пульта необходим Android 9 или новее.</string>
     <string name="hid_permission">Разрешение Bluetooth требуется только для этого режима.</string>
+    <string name="widget_title">Пульт My TV</string>
+    <string name="widget_choose">Выберите сопряжённый ТВ для виджета</string>
+    <string name="widget_setup_required">Настройте виджет или сопрягите ТВ заново</string>
+    <string name="widget_down">VOL −</string>
+    <string name="widget_up">VOL +</string>
+    <string name="widget_mute">Без звука</string>
+    <string name="widget_remote">Открыть пульт</string>
+    <string name="widget_failed">Телевизор недоступен или связь прервана. Команда не будет повторена.</string>
 </resources>

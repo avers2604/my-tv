@@ -1,0 +1,57 @@
+//! Experimental C ABI only. The underlying compute crate remains entirely safe Rust.
+#![deny(unsafe_op_in_unsafe_fn)]
+use mytv_compute_prototype::{dimensions,half_box_rgba};
+use std::{panic::{catch_unwind,AssertUnwindSafe},slice};
+
+/// 0 = success, 1 = invalid dimensions/buffers, 2 = caught panic.
+///
+/// # Safety
+/// Caller must supply initialized, live, nonoverlapping allocations for the exact lengths,
+/// with exclusive write access to output and no concurrent access during this call.
+/// No pointers are retained; range checks cannot establish allocation provenance.
+#[no_mangle]
+pub unsafe extern "C" fn mytv_half_box(input:*const u8,input_len:usize,width:u32,height:u32,
+    output:*mut u8,output_len:usize)->i32{
+    let Ok((_,_,src,dst))=dimensions(width as usize,height as usize) else{return 1};
+    if input.is_null()||output.is_null()||input_len!=src||output_len!=dst{return 1;}
+    let a=input as usize;let b=output as usize;
+    let Some(a_end)=a.checked_add(src) else{return 1};
+    let Some(b_end)=b.checked_add(dst) else{return 1};
+    if a<b_end&&b<a_end{return 1;}
+    match catch_unwind(AssertUnwindSafe(||{
+        // SAFETY: caller guarantees allocation validity/exclusivity; exact bounded lengths
+        // and nonoverlap checked above. u8 has no additional alignment requirement.
+        let source=unsafe{slice::from_raw_parts(input,src)};
+        let target=unsafe{slice::from_raw_parts_mut(output,dst)};
+        half_box_rgba(source,width as usize,height as usize,target)
+    })){
+        Ok(Ok(()))=>0,
+        Ok(Err(_))=>1,
+        Err(_)=>2,
+    }
+}
+
+#[cfg(test)]
+mod tests{
+    use super::*;
+    #[test] fn valid_and_invalid_length(){
+        let input=[0u8,0,0,0,40,20,10,40,100,60,30,100,200,100,50,200];
+        let mut out=[7u8;4];
+        // SAFETY: owned distinct arrays, valid allocations.
+        unsafe{
+            assert_eq!(1,mytv_half_box(input.as_ptr(),15,2,2,out.as_mut_ptr(),4));
+            assert_eq!([7;4],out);
+            assert_eq!(0,mytv_half_box(input.as_ptr(),16,2,2,out.as_mut_ptr(),4));
+        }
+        assert_eq!([85,45,23,85],out);
+    }
+    #[test] fn rejects_alias_and_null_before_creating_slices(){
+        let mut bytes=[7u8;16];let p=bytes.as_mut_ptr();
+        // Intentional invalid argument tests; validation returns before any dereference.
+        unsafe{
+            assert_eq!(1,mytv_half_box(p,16,2,2,p.add(4),4));
+            assert_eq!(1,mytv_half_box(std::ptr::null(),16,2,2,p,4));
+        }
+        assert_eq!([7;16],bytes);
+    }
+}

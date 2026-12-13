@@ -57,3 +57,18 @@ jobs:
             ${{ runner.temp }}/mytv-compute/*-timing.csv
             ${{ runner.temp }}/mytv-compute/timing-summary.json
           if-no-files-found: error
+      - name: JNI host boundary and copy-inclusive timing
+        working-directory: experiments/compute
+        run: |
+          set -euo pipefail
+          cargo test --manifest-path jni/Cargo.toml --locked --offline
+          cargo build --manifest-path jni/Cargo.toml --release --locked --offline
+          output="$RUNNER_TEMP/mytv-compute"
+          mkdir -p "$output/native" "$output/empty"
+          cc -shared -fPIC -fvisibility=hidden -Wall -Wextra -Werror \
+            -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" jni/bridge.c \
+            jni/target/release/libmytv_compute_ffi.a -Wl,--exclude-libs,ALL \
+            -ldl -lpthread -lm -lrt -lutil -o "$output/native/libmytv_compute_jni.so"
+          javac -cp "$output" -d "$output" jni/java/*.java
+          java -Xcheck:jni -Djava.library.path="$output/empty" -cp "$output" NativeHalfBoxTest fallback
+          java -Xcheck:jni -Djava.library.path="$output/native" -cp "$output" NativeHalfBoxTest native

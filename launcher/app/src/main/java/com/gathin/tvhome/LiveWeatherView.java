@@ -79,7 +79,17 @@ final class LiveWeatherView extends View {
     @Override protected void onVisibilityChanged(View changed,int visibility){super.onVisibilityChanged(changed,visibility);sync();}
     private void readWeather(){
         android.content.SharedPreferences prefs=getContext().getSharedPreferences(Config.SETTINGS_NAME,Context.MODE_PRIVATE);
-        selectedScene=explicitScene!=null?explicitScene:LiveSceneOptions.scene(prefs.getString(LiveSceneOptions.SCENE,null));
+        LiveSceneOptions.Scene fallback=explicitScene!=null?explicitScene:LiveSceneOptions.scene(prefs.getString(LiveSceneOptions.SCENE,null));
+        boolean automatic=explicitScene==null&&prefs.getBoolean(LiveSceneOptions.AUTO,false);
+        boolean weather=prefs.getBoolean(LiveSceneOptions.WEATHER,true);
+        HomeWeather.Reading r=null;
+        if(!fallback.artistic()||(automatic&&weather)){
+            String city=HomeWeather.city(getContext());
+            r=city.isEmpty()?null:HomeWeather.cached(getContext(),city);
+            if(r!=null&&!city.equals(r.city))r=null;
+        }
+        boolean fresh=r!=null&&LiveWeatherPolicy.fresh(r.timestamp,System.currentTimeMillis());
+        selectedScene=WeatherSceneSelection.choose(fallback,automatic,weather,fresh,fresh?r.weatherCode:-1);
         if(selectedScene==LiveSceneOptions.Scene.FIREPLACE||selectedScene==LiveSceneOptions.Scene.AQUARIUM||selectedScene==LiveSceneOptions.Scene.WINDOW){
             if(indoor==null)indoor=new IndoorScenes(weak);
         }
@@ -87,18 +97,15 @@ final class LiveWeatherView extends View {
             if(artistic==null&&selectedScene!=LiveSceneOptions.Scene.FIREPLACE&&selectedScene!=LiveSceneOptions.Scene.AQUARIUM)artistic=new ArtisticScenes(weak);
             return;
         }
-        String city=HomeWeather.city(getContext());
-        HomeWeather.Reading r=city.isEmpty()?null:HomeWeather.cached(getContext(),city);
-        boolean fresh=r!=null&&city.equals(r.city)&&LiveWeatherPolicy.fresh(r.timestamp,System.currentTimeMillis());
         int hour=LocalTime.now().getHour();
         // Latitude belongs to the selected city even when its weather data is stale.
-        season=LandscapeSeason.at(r!=null&&city.equals(r.city)?r.latitude:Double.NaN,
+        season=LandscapeSeason.at(r!=null?r.latitude:Double.NaN,
             LandscapeSeason.month(Instant.now(),r==null?null:r.timezone,ZoneId.systemDefault()));
         if(!prefs.getBoolean(LiveSceneOptions.SEASON,true))season=LandscapeSeason.NEUTRAL;
         target=WeatherMotion.target(fresh?r.weatherCode:-1,fresh?r.isDay:-1,
             fresh?r.cloudCover:Double.NaN,fresh?r.windSpeed:Double.NaN,fresh?r.windDirection:Double.NaN,
             fresh?r.rain:Double.NaN,fresh?r.snowfall:Double.NaN,fresh?r.showers:Double.NaN,hour<7||hour>=19);
-        target=LiveSceneOptions.effects(target,prefs.getBoolean(LiveSceneOptions.WEATHER,true),
+        target=LiveSceneOptions.effects(target,weather,
             prefs.getBoolean(LiveSceneOptions.DAYLIGHT,true),prefs.getBoolean(LiveSceneOptions.WIND,true));
         if(!initialized||!motionEnabled){
             cloud=target.cloud;rain=target.rain;snow=target.snow;fog=target.fog;night=target.night;wind=target.wind;

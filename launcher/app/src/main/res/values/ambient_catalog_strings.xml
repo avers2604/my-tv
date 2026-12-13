@@ -22,4 +22,8 @@
     <string name="ambient_scene_fireplace">Fireplace</string>
     <string name="ambient_scene_aquarium">Aquarium</string>
     <string name="ambient_scene_window">Window · live weather</string>
+    <string name="ambient_scene_auto">Automatic scene · weather</string>
+    <string name="ambient_preview">Full-screen preview</string>
+    <string name="ambient_apply">Set wallpaper</string>
+    <string name="ambient_preview_hint">Preview without interface. Press OK during preview to set this Home wallpaper, or Back to leave without changes.</string>
 </resources>

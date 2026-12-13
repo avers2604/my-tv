@@ -51,3 +51,5 @@ Artistic live scenes use original procedural gradients and geometry, independent
 Indoor scenes: stylized procedural fireplace and aquarium, plus a weather-aware window view with glass drops only during rain. No sound, video or network changes. Home and manual Ambient share scene IDs and hardware budgets; real device frame pacing remains to be validated.
 
 Owner correction: full-screen firebox close-up only, and edge-to-edge window with exterior view only; no clock overlay on these two explicit manual scenes. Static actual-renderer thumbnails in native list, no moving gallery backgrounds. Home controls remain above wallpaper; hardware validation pending.
+
+Home gallery adds explicit full-screen UI-free preview and apply/Back semantics; auto scene selection is opt-in and only maps fresh weather to existing weather-aware landscapes. Manual choice remains a fallback and is not overwritten by auto; no background scene changes while HDMI is active. Preview retains pure fireplace and window compositions.

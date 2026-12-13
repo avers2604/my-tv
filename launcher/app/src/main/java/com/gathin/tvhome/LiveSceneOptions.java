@@ -2,7 +2,7 @@ package com.gathin.tvhome;
 
 /** Stable scene IDs shared by Home, Ambient and local preferences. */
 final class LiveSceneOptions {
-    static final String SCENE="live_scene", WEATHER="live_scene_weather",
+    static final String SCENE="live_scene", AUTO="live_scene_auto", WEATHER="live_scene_weather",
         DAYLIGHT="live_scene_daylight", SEASON="live_scene_season", WIND="live_scene_wind";
     enum Scene {
         LAKE("live_weather"),CITY("live_city"),COAST("live_coast"),AURORA("live_aurora"),SPACE("live_space"),ABSTRACT("live_abstract"),FIREPLACE("live_fireplace"),AQUARIUM("live_aquarium"),WINDOW("live_window");

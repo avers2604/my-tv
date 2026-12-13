@@ -20,7 +20,9 @@ public class ClockActivity extends Activity {
 
     private ClockScene scene;
     private LiveWeatherView liveWeather;
-    private boolean sceneOnly;
+    private boolean sceneOnly,preview,previewOkDown;
+    private String selectedScene;
+    static final String EXTRA_PREVIEW="com.gathin.tvhome.live_preview";
 
     @Override
     @SuppressWarnings("deprecation")
@@ -32,7 +34,9 @@ public class ClockActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE);
         scene = new ClockScene(getWindow().getDecorView());
         String selected=getIntent().getStringExtra(AmbientCatalog.EXTRA_SCENE);
-        sceneOnly=LiveSceneOptions.sceneOnly(selected);
+        selectedScene=selected;
+        preview=getIntent().getBooleanExtra(EXTRA_PREVIEW,false)&&LiveSceneOptions.isScene(selected);
+        sceneOnly=preview||LiveSceneOptions.sceneOnly(selected);
         if(sceneOnly)findViewById(R.id.dreamContent).setVisibility(View.GONE);
         if(LiveSceneOptions.isScene(selected)){
             scene.useBlackBackground();
@@ -55,6 +59,7 @@ public class ClockActivity extends Activity {
 
     @Override
     protected void onPause() {
+        previewOkDown=false;
         if(liveWeather!=null)liveWeather.setActive(false);
         scene.stop();
         super.onPause();
@@ -63,6 +68,18 @@ public class ClockActivity extends Activity {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        // A preview applies only after a new deliberate OK down/up pair in this Activity.
+        if(preview){
+            int code=event.getKeyCode();
+            boolean ok=code==KeyEvent.KEYCODE_DPAD_CENTER||code==KeyEvent.KEYCODE_ENTER||code==KeyEvent.KEYCODE_NUMPAD_ENTER;
+            if(event.getAction()==KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0)previewOkDown=ok;
+            if(event.getAction()==KeyEvent.ACTION_UP){
+                if(ok&&previewOkDown&&!event.isCanceled())QuickSettingsActivity.applyHomeScene(
+                    getSharedPreferences(Config.SETTINGS_NAME,MODE_PRIVATE),selectedScene);
+                previewOkDown=false;finish();
+            }
+            return true;
+        }
         // The key that wakes the clock should not also act on Home, so it is consumed here.
         if (event.getAction() == KeyEvent.ACTION_UP) finish();
         return true;

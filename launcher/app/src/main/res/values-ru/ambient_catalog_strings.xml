@@ -22,4 +22,8 @@
     <string name="ambient_scene_fireplace">Камин</string>
     <string name="ambient_scene_aquarium">Аквариум</string>
     <string name="ambient_scene_window">Погода за окном</string>
+    <string name="ambient_scene_auto">Автовыбор сцены по погоде</string>
+    <string name="ambient_preview">Полноэкранный просмотр</string>
+    <string name="ambient_apply">Установить обои</string>
+    <string name="ambient_preview_hint">Просмотр без интерфейса. Нажмите OK для установки этих обоев главного экрана или Назад для выхода без изменений.</string>
 </resources>

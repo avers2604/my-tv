@@ -179,21 +179,48 @@ public final class QuickSettingsActivity extends Activity {
 
     private void showHomeWallpaperChoice(SharedPreferences choices){
         boolean enabled=HomeLiveWallpaper.enabled(choices.getString(HomeLiveWallpaper.KEY,HomeLiveWallpaper.STATIC));
+        boolean automatic=choices.getBoolean(LiveSceneOptions.AUTO,false);
         LiveSceneOptions.Scene current=LiveSceneOptions.scene(choices.getString(LiveSceneOptions.SCENE,null));
         LiveSceneOptions.Scene[] scenes=LiveSceneOptions.Scene.values();
-        CharSequence[] labels=new CharSequence[scenes.length+1];
+        CharSequence[] labels=new CharSequence[scenes.length+2];
         labels[0]=getString(R.string.ambient_home_static);
+        labels[1]=getString(R.string.ambient_scene_auto);
         String[] ids=new String[labels.length];
-        for(int i=0;i<scenes.length;i++){labels[i+1]=getString(sceneLabel(scenes[i]));ids[i+1]=scenes[i].id;}
+        for(int i=0;i<scenes.length;i++){labels[i+2]=getString(sceneLabel(scenes[i]));ids[i+2]=scenes[i].id;}
         new AlertDialog.Builder(this).setTitle(R.string.ambient_home_wallpaper)
-            .setAdapter(new SceneGalleryAdapter(this,labels,ids,enabled?current.ordinal()+1:0),(dialog,index)->{
+            .setAdapter(new SceneGalleryAdapter(this,labels,ids,!enabled?0:automatic?1:current.ordinal()+2),(dialog,index)->{
                 dialog.dismiss();
-                if(index<0||index>=labels.length)return;
-                SharedPreferences.Editor edit=choices.edit().putString(HomeLiveWallpaper.KEY,index==0?HomeLiveWallpaper.STATIC:HomeLiveWallpaper.WEATHER);
-                if(index>0)edit.putString(LiveSceneOptions.SCENE,scenes[index-1].id);
-                edit.putLong(Config.SETTINGS_REVISION_KEY,choices.getLong(Config.SETTINGS_REVISION_KEY,0)+1).apply();
-                finish();
+                if(isFinishing()||index<0||index>=labels.length)return;
+                if(index<2){
+                    choices.edit().putString(HomeLiveWallpaper.KEY,index==0?HomeLiveWallpaper.STATIC:HomeLiveWallpaper.WEATHER)
+                        .putBoolean(LiveSceneOptions.AUTO,index==1)
+                        .putLong(Config.SETTINGS_REVISION_KEY,choices.getLong(Config.SETTINGS_REVISION_KEY,0)+1).apply();
+                    finish();return;
+                }
+                LiveSceneOptions.Scene chosen=scenes[index-2];
+                new AlertDialog.Builder(this).setTitle(sceneLabel(chosen))
+                    .setMessage(R.string.ambient_preview_hint)
+                    .setPositiveButton(R.string.ambient_apply,(d,w)->{
+                        applyHomeScene(choices,chosen.id);finish();
+                    })
+                    .setNeutralButton(R.string.ambient_preview,(d,w)->{
+                        Intent target=new Intent(this,ClockActivity.class)
+                            .putExtra(AmbientCatalog.EXTRA_SCENE,chosen.id)
+                            .putExtra(ClockActivity.EXTRA_PREVIEW,true);
+                        try{startActivity(target);finish();}
+                        catch(ActivityNotFoundException|SecurityException e){
+                            Toast.makeText(this,R.string.not_available,Toast.LENGTH_SHORT).show();
+                        }
+                    })
+                    .setNegativeButton(android.R.string.cancel,null).show();
             }).setNegativeButton(android.R.string.cancel,null).show();
+    }
+
+    static void applyHomeScene(SharedPreferences choices,String id){
+        if(!LiveSceneOptions.isScene(id))return;
+        choices.edit().putString(HomeLiveWallpaper.KEY,HomeLiveWallpaper.WEATHER)
+            .putString(LiveSceneOptions.SCENE,id).putBoolean(LiveSceneOptions.AUTO,false)
+            .putLong(Config.SETTINGS_REVISION_KEY,choices.getLong(Config.SETTINGS_REVISION_KEY,0)+1).apply();
     }
 
     private static int sceneLabel(LiveSceneOptions.Scene scene){

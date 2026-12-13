@@ -19,4 +19,12 @@
     <string name="connect_trust_revoke">Отозвать доступ смартфона? Потребуется новое сопряжение.</string>
     <string name="connect_trust_peer">Устройство с адресом %1$s запрашивает постоянный доступ к громкости. Разрешите один раз или явно запомните смартфон.</string>
     <string name="connect_trust_allow">Запомнить смартфон</string>
+    <string name="connect_service_title">Connect: фоновое управление</string>
+    <string name="connect_service_notice">Только доверенные смартфоны · локальное управление звуком</string>
+    <string name="connect_service_start">Включить</string>
+    <string name="connect_service_stop">Остановить</string>
+    <string name="connect_service_running">Локальный модуль активен. Подключаться могут только доверенные смартфоны. Остановите его перед сменой сети или сопряжением.</string>
+    <string name="connect_service_starting">Подготовка локального модуля.</string>
+    <string name="connect_service_no_phones">Сначала выполните сопряжение и запомните смартфон в режиме проверки соединения.</string>
+    <string name="connect_service_confirm">Разрешить доверенным смартфонам управлять громкостью при просмотре HDMI и других приложений? Сервис остановится при изменении сети или по вашей команде. Новое сопряжение в этом режиме запрещено.</string>
 </resources>

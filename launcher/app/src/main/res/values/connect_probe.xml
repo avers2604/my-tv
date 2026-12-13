@@ -19,4 +19,12 @@
     <string name="connect_trust_revoke">Revoke this phone grant? It will require a new pairing.</string>
     <string name="connect_trust_peer">Device at %1$s requests persistent volume control. Allow once or explicitly remember this phone.</string>
     <string name="connect_trust_allow">Remember phone</string>
+    <string name="connect_service_title">Connect: background control</string>
+    <string name="connect_service_notice">Trusted phones only · local volume control</string>
+    <string name="connect_service_start">Start</string>
+    <string name="connect_service_stop">Stop</string>
+    <string name="connect_service_running">Local listener active. Only trusted phones may connect. Stop before changing network or pairing.</string>
+    <string name="connect_service_starting">Preparing the local listener.</string>
+    <string name="connect_service_no_phones">Pair and remember a phone in the TV identity test first.</string>
+    <string name="connect_service_confirm">Enable trusted phone volume control while other apps or HDMI are open? Service stops on network changes or when you stop it. No new pairing in this mode.</string>
 </resources>

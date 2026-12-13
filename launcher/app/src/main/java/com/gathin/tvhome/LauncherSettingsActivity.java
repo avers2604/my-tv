@@ -25,6 +25,24 @@ import java.util.List;
 public final class LauncherSettingsActivity extends Activity {
     private ConnectTvProbe connectProbe;
 
+    private void showConnectService() {
+        boolean active=ConnectService.active();
+        AlertDialog.Builder menu=new AlertDialog.Builder(this).setTitle(R.string.connect_service_title);
+        if(active){
+            menu.setMessage(ConnectService.ready()?R.string.connect_service_running:R.string.connect_service_starting)
+                .setPositiveButton(R.string.connect_service_stop,(d,w)->ConnectService.stop(this));
+        }else if(new ConnectTrustedPhones(this).list().isEmpty()){
+            menu.setMessage(R.string.connect_service_no_phones).setPositiveButton(android.R.string.ok,null);
+        }else{
+            menu.setMessage(R.string.connect_service_confirm).setPositiveButton(R.string.connect_service_start,(d,w)->{
+                if(connectProbe!=null){connectProbe.close();connectProbe=null;}
+                try{startForegroundService(new Intent(this,ConnectService.class));}
+                catch(RuntimeException failure){Toast.makeText(this,R.string.not_available,Toast.LENGTH_SHORT).show();}
+            });
+        }
+        menu.setNegativeButton(android.R.string.cancel,null).show();
+    }
+
     private void showTrustedPhones() {
         ConnectTrustedPhones phones=new ConnectTrustedPhones(this);
         java.util.List<String> records=phones.list();
@@ -254,11 +272,14 @@ public final class LauncherSettingsActivity extends Activity {
         findViewById(R.id.sourceRemoteChoice).setOnClickListener(v -> showSourceRemotePicker());
         findViewById(R.id.remoteHelperChoice).setOnClickListener(v -> showRemoteHelper());
         findViewById(R.id.remoteEditorChoice).setOnClickListener(v -> RemoteEditor.show(this, this::changed));
+        findViewById(R.id.connectServiceChoice).setOnClickListener(v -> showConnectService());
         findViewById(R.id.connectTrustedChoice).setOnClickListener(v -> {
+            ConnectService.stop(this);
             if (connectProbe != null) { connectProbe.close(); connectProbe = null; }
             showTrustedPhones();
         });
         findViewById(R.id.connectProbeChoice).setOnClickListener(v -> {
+            ConnectService.stop(this);
             if (connectProbe != null) connectProbe.close();
             connectProbe = ConnectTvProbe.show(this);
         });

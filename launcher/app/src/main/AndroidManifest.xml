@@ -8,6 +8,10 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Owner-started local phone connection; connectedDevice prerequisites for target 34. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- User-invoked TV volume commands only; no audio capture or global DSP. -->
@@ -253,6 +257,8 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths" />
         </provider>
 
+        <service android:name=".ConnectService" android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
         <receiver android:name=".SleepTimer" android:exported="false" />
 
         <!-- tools/theme.sh writes the theme through this where the shell can't reach Android/data;

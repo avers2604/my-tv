@@ -115,3 +115,6 @@ Phone-local identity catalog, stable discovery hint, rediscovery after address c
 
 ## CON-01h: trusted phone grant
 Explicit persistent approval, hashed TV grant registry, Android Keystore encrypted phone vault, PIN-less explicit resume on pinned channel, TV-side individual revoke. Still foreground-only volume trial; service and reconnect automation remain separate. No APK requested. See CONNECT.md.
+
+## CON-01i: foreground Connect Service
+Explicit start/stop, trusted-only resume, volume commands, network callback, bounded admission and no idle polling. Does not launch apps or support fresh pairing in background. Requires foreground service permissions for target 34; no boot start or auto recovery. Actual HDMI operation and device performance unverified. No APK requested.

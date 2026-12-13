@@ -14,4 +14,6 @@
     <string name="remote_edit_remove">Remove assignment</string>
     <string name="remote_edit_hold_title">Long press</string>
     <string name="remote_edit_tap_title">Short press</string>
+    <string name="remote_edit_brand">Learn a branded app button</string>
+    <string name="remote_edit_brand_prompt">Press only the physical %1$s shortcut. Existing assignments are protected.</string>
 </resources>

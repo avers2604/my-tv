@@ -14,4 +14,6 @@
     <string name="remote_edit_remove">Удалить назначение</string>
     <string name="remote_edit_hold_title">Долгое нажатие</string>
     <string name="remote_edit_tap_title">Короткое нажатие</string>
+    <string name="remote_edit_brand">Добавить фирменную кнопку</string>
+    <string name="remote_edit_brand_prompt">Нажмите только физическую кнопку %1$s. Существующие назначения защищены.</string>
 </resources>

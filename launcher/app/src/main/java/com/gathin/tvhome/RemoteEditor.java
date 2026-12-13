@@ -56,7 +56,7 @@ final class RemoteEditor {
     }
 
     private static boolean conflict(Context c, int key, int scan) {
-        if (reserved(c, key, scan)) return true;
+        if (reserved(c, key, scan) || TclRemote.target(key, scan) != null) return true;
         Config cfg = Config.load(c);
         for (int code : cfg.settingsKeycodes) if (code == key) return true;
         for (int code : cfg.inputKeycodes) if (code == key) return true;
@@ -70,7 +70,8 @@ final class RemoteEditor {
 
     static boolean handle(Context c, KeyEvent event) {
         int key = event.getKeyCode(), scan = event.getScanCode();
-        if (!RemoteBinding.eligible(key) || TclRemote.isDiagnosing() || reserved(c, key, scan)) return false;
+        if (!RemoteBinding.candidate(key) || TclRemote.isDiagnosing()
+                || TclRemote.target(key, scan) != null || reserved(c, key, scan)) return false;
         for (RemoteBinding b : bindings(c)) {
             if (b.matches(key, scan)) return RemoteKeys.handle(c, event, b.tap, b.hold);
         }
@@ -79,16 +80,21 @@ final class RemoteEditor {
 
     static void show(Activity a, Runnable changed) {
         List<RemoteBinding> current = bindings(a);
-        String[] rows = new String[current.size() + 1];
+        String[] rows = new String[current.size() + 2];
         rows[0] = a.getString(R.string.remote_edit_add);
+        rows[1] = a.getString(R.string.remote_edit_brand);
         for (int i = 0; i < current.size(); i++) {
             RemoteBinding b = current.get(i);
-            rows[i + 1] = keyLabel(b.key, b.scan) + " · " + label(a, b.tap)
+            rows[i + 2] = bindingLabel(b) + " · " + label(a, b.tap)
                     + (b.hold == null ? "" : " / " + label(a, b.hold));
         }
         new AlertDialog.Builder(a).setTitle(R.string.remote_edit_title).setItems(rows, (d, which) -> {
-            if (which == 0) capture(a, changed);
-            else edit(a, changed, current.get(which - 1));
+            if (which == 0) capture(a, changed, "");
+            else if (which == 1) new AlertDialog.Builder(a).setTitle(R.string.remote_edit_brand)
+                    .setItems(RemoteBinding.PHYSICAL, (choice, index) ->
+                            capture(a, changed, RemoteBinding.PHYSICAL[index]))
+                    .setNegativeButton(android.R.string.cancel, null).show();
+            else edit(a, changed, current.get(which - 2));
         }).setNegativeButton(android.R.string.cancel, null).show();
     }
 
@@ -99,12 +105,18 @@ final class RemoteEditor {
         for (int i = 0; i < TARGETS.length; i++) if (TARGETS[i].equals(target)) return a.getString(LABELS[i]);
         return a.getString(R.string.remote_edit_none);
     }
-    private static void capture(Activity a, Runnable changed) {
+    private static String bindingLabel(RemoteBinding b) {
+        return b.physical.isEmpty() ? keyLabel(b.key, b.scan)
+                : b.physical + " · " + keyLabel(b.key, b.scan);
+    }
+
+    private static void capture(Activity a, Runnable changed, String physical) {
         AlertDialog dialog = new AlertDialog.Builder(a).setTitle(R.string.remote_edit_add)
-                .setMessage(R.string.remote_edit_prompt)
+                .setMessage(physical.isEmpty() ? a.getString(R.string.remote_edit_prompt)
+                        : a.getString(R.string.remote_edit_brand_prompt, physical))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setOnKeyListener((d, key, event) -> {
-                    if (!RemoteBinding.eligible(key)) return false;
+                    if (!RemoteBinding.eligible(key, event.getScanCode(), physical)) return false;
                     if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
                         int scan = event.getScanCode();
                         if (conflict(a, key, scan)) {
@@ -120,7 +132,7 @@ final class RemoteEditor {
                         }
                         d.dismiss();
                         edit(a, changed, selected != null ? selected :
-                                new RemoteBinding(key, scan, TvAction.PICTURE.id, null));
+                                new RemoteBinding(key, scan, TvAction.PICTURE.id, null, physical));
                     }
                     return true;
                 }).create();
@@ -132,7 +144,7 @@ final class RemoteEditor {
         String[] items = {a.getString(R.string.remote_edit_tap, label(a, b.tap)),
                 a.getString(R.string.remote_edit_hold, label(a, b.hold)),
                 a.getString(R.string.remote_edit_save), a.getString(R.string.remote_edit_remove)};
-        new AlertDialog.Builder(a).setTitle(keyLabel(b.key, b.scan)).setItems(items, (d, which) -> {
+        new AlertDialog.Builder(a).setTitle(bindingLabel(b)).setItems(items, (d, which) -> {
             if (which < 2) choose(a, changed, b, which == 1);
             else if (which == 2) {
                 if (conflict(a, b.key, b.scan)) {
@@ -157,7 +169,7 @@ final class RemoteEditor {
         new AlertDialog.Builder(a).setTitle(hold ? R.string.remote_edit_hold_title : R.string.remote_edit_tap_title)
                 .setItems(names, (d, which) -> {
                     String target = which == TARGETS.length ? null : TARGETS[which];
-                    edit(a, changed, new RemoteBinding(b.key, b.scan, hold ? b.tap : target, hold ? target : b.hold));
+                    edit(a, changed, new RemoteBinding(b.key, b.scan, hold ? b.tap : target, hold ? target : b.hold, b.physical));
                 }).setNegativeButton(android.R.string.cancel, (d, w) -> edit(a, changed, b)).show();
     }
 

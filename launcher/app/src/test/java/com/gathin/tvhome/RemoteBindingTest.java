@@ -24,6 +24,18 @@ public class RemoteBindingTest {
         assertFalse(restored.matches(KeyEvent.KEYCODE_PROG_RED, 399));
         assertEquals(TvAction.SOUND.id, restored.hold);
     }
+    @Test public void brandedButtonsRequireExplicitLabelAndCapturedScan() {
+        assertFalse(RemoteBinding.eligible(4062, 0, "IVI"));
+        assertFalse(RemoteBinding.eligible(4062, 233, ""));
+        assertTrue(RemoteBinding.eligible(4062, 233, "IVI"));
+        assertFalse(RemoteBinding.eligible(KeyEvent.KEYCODE_POWER, 233, "IVI"));
+        assertFalse(RemoteBinding.eligible(KeyEvent.KEYCODE_BUTTON_1, 233, "Media"));
+        RemoteBinding b = RemoteBinding.decode("4062|233|mytv:picture_settings||IVI");
+        assertNotNull(b);
+        assertEquals("IVI", RemoteBinding.decode(b.encode()).physical);
+        assertNull(RemoteBinding.decode("4062|233|mytv:picture_settings||unknown"));
+        assertNotNull(RemoteBinding.decode("183|0|mytv:picture_settings|"));
+    }
     @Test public void rejectsUnknownTargetsAndProtectedKeys() {
         assertNull(RemoteBinding.decode("3|0|mytv:volume_up|"));
         assertNull(RemoteBinding.decode("183|0|action:android.settings.SETTINGS|"));

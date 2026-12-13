@@ -130,3 +130,6 @@ Google TV explicit target for My TV and Connect; independent phone-side native R
 
 ## CON-02b: native protocol foundation
 Pinned upstream Protobuf schemas, Java Lite generation, bounded frame codec, RSA-bound hexadecimal PIN and ordered pairing exchange. No socket or native control UI yet; existing Connect unchanged. No APK requested.
+
+## CON-02c: native TLS pairing
+RSA Android Keystore identity, explicit native pairing on 6467, six hex code, local saved certificate after ACK, cancellation/deadlines, separate local forget. Native controls on 6466 and integration with discovery selection pending. No APK requested.

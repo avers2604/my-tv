@@ -58,5 +58,18 @@
     <string name="native_searching">Поиск штатной службы Remote v2…</string>
     <string name="native_finished">Поиск завершён. Ниже сетевые объявления, а не проверенные телевизоры.</string>
     <string name="native_error">Не удалось выполнить поиск штатной службы пульта.</string>
-    <string name="native_unverified">Штатное сопряжение и управление пока не подключены. Поиск My TV Connect остаётся отдельным.</string>
+    <string name="native_unverified">Штатное сопряжение доступно по ручному адресу. Отправка команд пока не подключена.</string>
+    <string name="native_pair_title">Сопряжение Android TV / Google TV</string>
+    <string name="native_pair_help">Введите локальный IPv4-адрес телевизора. Телевизор должен показать штатный код сопряжения. Подключайте только своё устройство.</string>
+    <string name="native_pair_forget">Забыть адрес</string>
+    <string name="native_pair_forget_confirm">Удалить локально сохранённый сертификат этого адреса? Доступ смартфона на ТВ не отзывается. Делайте это только для осознанного повторного сопряжения.</string>
+    <string name="native_pair_forgot">Локальная запись удалена.</string>
+    <string name="native_pair_invalid">Введите локальный IPv4-адрес.</string>
+    <string name="native_pair_start">Подключение к штатной службе сопряжения…</string>
+    <string name="native_pair_code">Шесть шестнадцатеричных символов</string>
+    <string name="native_pair_code_help">Введите шесть символов с экрана ТВ (0–9, A–F).</string>
+    <string name="native_pair_check">Проверка кода и подтверждения ТВ…</string>
+    <string name="native_pair_success">Штатное сопряжение завершено. Сертификат ТВ сохранён локально. Отправка команд штатного пульта пока не подключена.</string>
+    <string name="native_pair_failed">Не удалось выполнить сопряжение. Проверьте код ТВ, сеть и сертификат. Сохранённое доверие автоматически не заменяется.</string>
+    <string name="native_pair_timeout">Время сопряжения истекло. Начните заново.</string>
 </resources>

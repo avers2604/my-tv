@@ -58,5 +58,18 @@
     <string name="native_searching">Looking for the built-in Remote v2 service…</string>
     <string name="native_finished">Search finished. Names below are service advertisements, not verified TVs.</string>
     <string name="native_error">Built-in remote discovery unavailable.</string>
-    <string name="native_unverified">Native pairing and control are not connected in this build. My TV Connect discovery remains separate.</string>
+    <string name="native_unverified">Native pairing is available by manual address. Native command control is not connected yet.</string>
+    <string name="native_pair_title">Pair Android TV / Google TV</string>
+    <string name="native_pair_help">Enter the private IPv4 address of your TV. The TV must show its own native pairing code. Only pair your own device.</string>
+    <string name="native_pair_forget">Forget address</string>
+    <string name="native_pair_forget_confirm">Remove the locally saved certificate for this address? This does not revoke the phone on the TV. Only do this before deliberately pairing again.</string>
+    <string name="native_pair_forgot">Local native identity removed.</string>
+    <string name="native_pair_invalid">Enter a private IPv4 address.</string>
+    <string name="native_pair_start">Opening the native pairing service…</string>
+    <string name="native_pair_code">Six hexadecimal characters</string>
+    <string name="native_pair_code_help">Enter the six characters displayed by your TV (0–9, A–F).</string>
+    <string name="native_pair_check">Checking code and TV acknowledgement…</string>
+    <string name="native_pair_success">Native pairing completed. TV certificate saved locally. Native command control is not available in this build yet.</string>
+    <string name="native_pair_failed">Native pairing failed. Check the TV code, network and certificate. Saved trust is not replaced automatically.</string>
+    <string name="native_pair_timeout">Pairing timed out. Start a new attempt.</string>
 </resources>

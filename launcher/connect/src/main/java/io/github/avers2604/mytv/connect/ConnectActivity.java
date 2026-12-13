@@ -30,6 +30,7 @@ public final class ConnectActivity extends Activity {
     private Runnable resolveDeadline;
     private NsdManager nsd;
     private NativeRemoteDiscovery nativeDiscovery;
+    private NativePairingDialog nativePairing;
     private NsdManager.DiscoveryListener discovery;
     private TextView status;
     private LinearLayout devices, savedDevices;
@@ -71,6 +72,15 @@ public final class ConnectActivity extends Activity {
             nativeDiscovery = NativeRemoteDiscovery.show(this);
         });
         layout.addView(nativeScan);
+        Button nativePair=new Button(this);
+        nativePair.setText(R.string.native_pair_title);
+        nativePair.setOnClickListener(v->{
+            cancelResolve();stopDiscovery(R.string.ready);disconnect();
+            if(nativeDiscovery!=null){nativeDiscovery.close();nativeDiscovery=null;}
+            if(nativePairing!=null)nativePairing.close();
+            nativePairing=NativePairingDialog.show(this);
+        });
+        layout.addView(nativePair);
         Button probe=new Button(this);
         probe.setText(R.string.probe_title);
         probe.setOnClickListener(v->showProbe("", 0));
@@ -349,6 +359,7 @@ public final class ConnectActivity extends Activity {
     @Override protected void onStop() {
         started = false;
         if (nativeDiscovery != null) { nativeDiscovery.close(); nativeDiscovery = null; }
+        if (nativePairing != null) { nativePairing.close(); nativePairing = null; }
         disconnect();
         cancelResolve();
         stopDiscovery(R.string.ready);

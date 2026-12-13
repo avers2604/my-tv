@@ -149,6 +149,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private String pendingCameraInset;
     private android.app.AlertDialog cameraInsetChooser;
     private WallpaperPlayer wallpaperPlayer;
+    private DockBackdrop dockBackdrop;
     private LiveWeatherView homeLiveWeather;
     private GlassView glass;
     private View ambient;
@@ -754,8 +755,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             public void onChildViewDetachedFromWindow(@NonNull View v) {
             }
         });
-        if (dockRow) grid.addItemDecoration(new DockDecoration(COLUMNS, density, cinematic, cfg.alwaysShowNames, cfg.dockOpacity, cfg.dockGlass, cfg.dockEvenPadding, cfg.dockBand,
-                singleRow, cfg.dockBandAll));
+        if (dockRow) {
+            DockDecoration decoration=new DockDecoration(COLUMNS, density, cinematic, cfg.alwaysShowNames,
+                    cfg.dockOpacity, cfg.dockGlass, cfg.dockEvenPadding, cfg.dockBand, singleRow, cfg.dockBandAll);
+            if(cfg.dockBand){
+                if(!liveHome&&!PerformanceMode.isLite(this)&&cfg.skyIntensity==0){
+                    dockBackdrop=new DockBackdrop(root,(ImageView)homeBackdrop,findViewById(R.id.featuredBackdrop),
+                            wallpaperPlayer,cfg.backgroundColor);
+                }
+                decoration.setFrostedBackdrop(dockBackdrop,cfg.dockOpacity);
+            }
+            grid.addItemDecoration(decoration);
+        }
         if (cfg.fadeRows) TopFade.attach(grid, 48 * density);
         // Reduced motion: the tiles are simply there, with no entrance (reloadApps skips it there too).
         if (animations && !reducedMotion) {
@@ -998,6 +1009,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         btnWeather = findViewById(R.id.btnWeather);
         View homeTab = pureAmbient ? configurePureAmbientHeader() : configureHomeHeader(cfg);
+        applyHomeTypography(pureAmbient);
         // Both LTR Home styles expose the same weather and camera actions.
         if (btnWeather != null && !getResources().getBoolean(R.bool.rtl_menu_bar)) {
             HomeHeader bar = findViewById(R.id.topButtons);
@@ -1559,6 +1571,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         heroArtLoader.clear();
         heroArt.setImageDrawable(null);
         watchingStrip.trimMemory();
+        if(dockBackdrop!=null)dockBackdrop.clear();
         if(wallpaperPlayer!=null)wallpaperPlayer.releaseForMemoryPressure();
         if(homeLiveWeather!=null)homeLiveWeather.trimInactiveScenes();
         tileRefresh.invalidate();
@@ -1623,6 +1636,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             waitingForStorage = false;
         }
         if(homeLiveWeather!=null)homeLiveWeather.setActive(false);
+        if(dockBackdrop!=null)dockBackdrop.clear();
         if(wallpaperPlayer!=null)wallpaperPlayer.close();
         ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);   // as registered
         TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
@@ -2319,6 +2333,36 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         cameras.setOnClickListener(v -> chooseCameraInset());
         bar.addView(cameras, index);
         return cameras;
+    }
+
+    /** Home typography only. ClockActivity, ClockDream and their scenes keep the accepted style. */
+    private void applyHomeTypography(boolean pureAmbient) {
+        TextView clock=findViewById(R.id.clock);
+        clock.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
+        clock.setFontFeatureSettings("tnum");
+        clock.setLetterSpacing(0.01f);
+        clock.setShadowLayer(3*density,0,density,0x99000000);
+        if(pureAmbient){
+            clock.setMinWidth((int)Math.ceil(clock.getPaint().measureText("00:00")));
+            clock.setGravity(Gravity.CENTER_HORIZONTAL);
+        }
+        TextView date=findViewById(R.id.date);
+        date.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        date.setLetterSpacing(0.08f);
+        date.setShadowLayer(2*density,0,density,0xCC000000);
+        if(topClock!=null){
+            topClock.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+            topClock.setFontFeatureSettings("tnum");
+            topClock.setShadowLayer(2*density,0,density,0x99000000);
+        }
+        if(pureAmbient){
+            ImageView poster=findViewById(R.id.featuredBackdrop);
+            poster.setColorFilter(0x48000000,android.graphics.PorterDuff.Mode.SRC_ATOP);
+            for(int id:new int[]{R.id.watchingHeadline,R.id.watchingKicker,R.id.watchingHeading,R.id.watchingRemaining}){
+                TextView text=findViewById(id);
+                text.setShadowLayer(3*density,0,density,0xCC000000);
+            }
+        }
     }
 
     private void configureWeatherPill() {

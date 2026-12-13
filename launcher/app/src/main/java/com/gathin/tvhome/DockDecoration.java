@@ -18,6 +18,10 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
     private final float density;
     private final Paint band = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint frostTint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint fallbackTint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private DockBackdrop backdrop;
+    private boolean frosted;
     private final RectF rect = new RectF();
 
     /** Extra band below the tiles for their names (always_show_names), in px. */
@@ -59,6 +63,16 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         edge.setStyle(Paint.Style.STROKE);
         edge.setStrokeWidth(density);
         edge.setColor(lightGlass ? 0x38FFFFFF : translucent ? 0x26FFFFFF : 0x1FFFFFFF);
+    }
+
+    void setFrostedBackdrop(DockBackdrop value,int opacity) {
+        frosted=true;
+        backdrop=value;
+        frostTint.setColor(0x20FFFFFF);
+        // Keep the user's tint preference, but preserve visible wallpaper in fallback mode.
+        int alpha=Math.min(88,Math.max(16,Math.round(opacity*1.1f)));
+        fallbackTint.setColor((alpha<<24)|0x141C28);
+        edge.setColor(0x48FFFFFF);
     }
 
     /** Concentric corners: the band's radius is the tiles' radius plus the band's padding around them. */
@@ -146,7 +160,10 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
             shaderTop = rect.top;
             shaderBottom = rect.bottom;
         }
-        c.drawRoundRect(rect, radius, radius, band);
+        if (frosted) {
+            boolean blurred=backdrop!=null&&backdrop.draw(c,parent,rect,radius);
+            c.drawRoundRect(rect,radius,radius,blurred?frostTint:fallbackTint);
+        } else c.drawRoundRect(rect, radius, radius, band);
         c.drawRoundRect(rect, radius, radius, edge);
     }
 }

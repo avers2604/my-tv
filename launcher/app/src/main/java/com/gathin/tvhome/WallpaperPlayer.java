@@ -55,6 +55,8 @@ final class WallpaperPlayer {
     private final int dimColor;
     /** The picture on screen, released once the next one has been drawn. */
     private Bitmap current;
+    private Bitmap dockPreview;
+    private final boolean prepareDockPreview;
     private boolean active;
     private boolean closed;
     private boolean loading;
@@ -76,6 +78,7 @@ final class WallpaperPlayer {
         appContext=context.getApplicationContext();
         enabled=config.wallpaperEnabled&&!config.wallpapers.isEmpty();
         lite=PerformanceMode.isLite(context);
+        prepareDockPreview=!lite&&config.dockBand&&config.skyIntensity==0;
         backgroundColor = config.backgroundColor;
         files = new ArrayList<>(config.wallpapers);
         interval = config.wallpaperRotationMinutes * 60_000L;
@@ -131,6 +134,7 @@ final class WallpaperPlayer {
         // The renderer may still have a queued frame that references this hardware bitmap. Drop our references and
         // let Android reclaim its native buffer after rendering releases it instead of recycling it mid-frame.
         current = null;
+        dockPreview = null;
         displayed = "";
         root.setBackgroundColor(backgroundColor);
         showCaption(false);
@@ -155,7 +159,10 @@ final class WallpaperPlayer {
         decoder.shutdown();
         image.setImageDrawable(null);
         current=null;
+        dockPreview=null;
     }
+
+    Bitmap dockPreview() { return dockPreview; }
 
     void update() {
         if (!enabled || !active || closed || loading || files.isEmpty()) return;
@@ -175,7 +182,8 @@ final class WallpaperPlayer {
         decoder.execute(() -> {
             Trace.beginSection("MyTV.wallpaper.decode");
             Bitmap bitmap;
-            try{bitmap=decode(next);}finally{Trace.endSection();}
+            Bitmap[] preview=new Bitmap[1];
+            try{bitmap=decode(next,preview);}finally{Trace.endSection();}
             final Bitmap result=bitmap;
             main.post(() -> {
                 loading = false;
@@ -191,6 +199,7 @@ final class WallpaperPlayer {
                     return;
                 }
                 boolean hadPicture=current!=null;
+                dockPreview=preview[0];
                 show(result);
                 displayed = next.getName();
                 showCaption(hadPicture);
@@ -287,7 +296,7 @@ final class WallpaperPlayer {
         image.setImageBitmap(bitmap);
     }
 
-    private Bitmap decode(File file) {
+    private Bitmap decode(File file,Bitmap[] preview) {
         try {
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inJustDecodeBounds = true;
@@ -320,6 +329,9 @@ final class WallpaperPlayer {
             try{
                 if(dimColor!=0)new Canvas(decoded).drawColor(dimColor);
                 // No extra native hardware copy on Lite, preserve the low-memory software config.
+                if(prepareDockPreview){
+                    try{preview[0]=DockBackdrop.preview(decoded);}catch(RuntimeException|OutOfMemoryError ignored){}
+                }
                 if(lite)return decoded;
                 Bitmap gpu=decoded.copy(Bitmap.Config.HARDWARE,false);
                 if(gpu==null)return decoded;

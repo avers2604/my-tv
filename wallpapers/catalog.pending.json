@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "pack_version": "1.0",
+  "repository_status": "pending_binary_import",
+  "collections": [
+    {
+      "id": "nature",
+      "status": "prepared"
+    },
+    {
+      "id": "liquid-glass",
+      "status": "prepared"
+    },
+    {
+      "id": "petersburg",
+      "status": "planned"
+    },
+    {
+      "id": "space",
+      "status": "planned"
+    },
+    {
+      "id": "cozy",
+      "status": "planned"
+    },
+    {
+      "id": "minimal",
+      "status": "planned"
+    }
+  ],
+  "items": [
+    {
+      "id": "mountain-lake",
+      "collection": "nature",
+      "title_ru": "Горное озеро",
+      "source_size": [
+        1672,
+        941
+      ],
+      "variants": {
+        "720p": {
+          "path": "nature/mountain-lake/720p.jpg",
+          "width": 1280,
+          "height": 720,
+          "bytes": 93083,
+          "sha256": "9515234907b8a4126c84f9b86ed6dd0e6ea32a7d2ade89677b3b3b7a113de4e7",
+          "upscaled": false
+        },
+        "1080p": {
+          "path": "nature/mountain-lake/1080p.jpg",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 218584,
+          "sha256": "7495e0a9201f85e482ca04904669c85f2a116ac131e2889669bc1a090b3b1596",
+          "upscaled": true
+        },
+        "2160p": {
+          "path": "nature/mountain-lake/2160p.jpg",
+          "width": 3840,
+          "height": 2160,
+          "bytes": 759967,
+          "sha256": "ec8d5a8b978d63b9348d99e81d268ba2e94d3690ed92661f2edaab3c7076f415",
+          "upscaled": true
+        }
+      }
+    },
+    {
+      "id": "fjord-dawn",
+      "collection": "nature",
+      "title_ru": "Рассвет над фьордом",
+      "source_size": [
+        1672,
+        941
+      ],
+      "variants": {
+        "720p": {
+          "path": "nature/fjord-dawn/720p.jpg",
+          "width": 1280,
+          "height": 720,
+          "bytes": 105112,
+          "sha256": "4c6e6fd3d59a5edee9f8c635f1166d8a91447a97c436665b0f3149b760a5954d",
+          "upscaled": false
+        },
+        "1080p": {
+          "path": "nature/fjord-dawn/1080p.jpg",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 247403,
+          "sha256": "24174fd8ed02d508fe7cc2b6f126711948f2aae4b483995bef1c1160ca22bb0a",
+          "upscaled": true
+        },
+        "2160p": {
+          "path": "nature/fjord-dawn/2160p.jpg",
+          "width": 3840,
+          "height": 2160,
+          "bytes": 827197,
+          "sha256": "0cc1e4d992375399d6ce6d7bb3e046b94cf08e7fa3e9386424eb2a8bef019d2e",
+          "upscaled": true
+        }
+      }
+    },
+    {
+      "id": "misty-valley",
+      "collection": "nature",
+      "title_ru": "Туманная долина",
+      "source_size": [
+        1672,
+        941
+      ],
+      "variants": {
+        "720p": {
+          "path": "nature/misty-valley/720p.jpg",
+          "width": 1280,
+          "height": 720,
+          "bytes": 107264,
+          "sha256": "6f18d840d6f6d6ffe40f9cb95b5000c20e0889d1a93f62b44e6e1becd361930f",
+          "upscaled": false
+        },
+        "1080p": {
+          "path": "nature/misty-valley/1080p.jpg",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 250283,
+          "sha256": "bcd1e28e9dbacd3f1a109adfb8ec2c7d6553ecdda9c1f2f3becfb1840d833b77",
+          "upscaled": true
+        },
+        "2160p": {
+          "path": "nature/misty-valley/2160p.jpg",
+          "width": 3840,
+          "height": 2160,
+          "bytes": 831641,
+          "sha256": "2fc85a23d1bb158aac1af8c5a1337fdb5987798f36370f82a59114db904a422c",
+          "upscaled": true
+        }
+      }
+    },
+    {
+      "id": "glass-waves",
+      "collection": "liquid-glass",
+      "title_ru": "Стеклянные волны",
+      "source_size": [
+        1672,
+        941
+      ],
+      "variants": {
+        "720p": {
+          "path": "liquid-glass/glass-waves/720p.jpg",
+          "width": 1280,
+          "height": 720,
+          "bytes": 68443,
+          "sha256": "6ffd6ada206f3742c8eb883a2cea303ebad1eeb6bed74d9ea2ffa6d1eb5f36eb",
+          "upscaled": false
+        },
+        "1080p": {
+          "path": "liquid-glass/glass-waves/1080p.jpg",
+          "width": 1920,
+          "height": 1080,
+          "bytes": 163285,
+          "sha256": "d2e170c12c272dcc1cbad47da3f3f78c2c9233ab823b5146c01ac4798c6279dd",
+          "upscaled": true
+        },
+        "2160p": {
+          "path": "liquid-glass/glass-waves/2160p.jpg",
+          "width": 3840,
+          "height": 2160,
+          "bytes": 627403,
+          "sha256": "6c7663632494adf29652e340701b2d73ec2180f672fe255460c44b74b1d09802",
+          "upscaled": true
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_lab_title">Focus lab (experimental)</string>
+    <string name="focus_lab_hint">Navigate with the D-pad. OK counts a tile click. Back exits. MENU or INFO switches the engine.</string>
+    <string name="focus_lab_switch">Switch grid engine</string>
+    <string name="focus_lab_status">%1$s · Tile %2$d · Moves %3$d · OK %4$d</string>
+    <string name="focus_lab_tile">Tile %1$d</string>
+</resources>

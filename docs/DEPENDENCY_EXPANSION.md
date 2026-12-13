@@ -209,3 +209,6 @@ Pinned 4.16.0, runtime and annotation compiler, internal 32 MiB transformed cach
 
 ## LIB-11a — RecyclerView upgrade
 Catalog 1.3.2 -> 1.4.0 with compileSdk 35 already configured; no DpadRecyclerView dependency or focus behavior rewrite yet. Verify CI, transitive graph and real D-pad navigation on all four eligible TV targets; isolate DpadRecyclerView proof of concept after baseline. Previous Glide CI in progress when committed. No APK.
+
+## LIB-11b — DpadRecyclerView 1.4.3 experiment
+Runtime dependency connected only to a manual FocusLabActivity with synthetic tiles and standard-grid comparison. Main launcher still GridLayoutManager. CI #90 all modules passed prior code; new dependency CI pending. No application Kotlin source or Compose migration. Real firmware tests required before adopting library in production grid.

@@ -115,6 +115,10 @@ public final class QuickSettingsActivity extends Activity {
                 ?R.string.on:R.string.off),()->showHomeWallpaperChoice(choices));
         addRow(rows,R.drawable.ic_settings,R.string.ambient_effects,null,()->showLiveEffects(choices));
         addRow(rows,R.drawable.ic_settings,R.string.ambient_benchmark,null,this::showAmbientBenchmark);
+        addRow(rows,R.drawable.ic_settings,R.string.focus_lab_title,null,()->{
+            try{startActivity(new Intent(this,FocusLabActivity.class));finish();}
+            catch(ActivityNotFoundException|SecurityException e){Toast.makeText(this,R.string.not_available,Toast.LENGTH_SHORT).show();}
+        });
         int sleepMinutes = SleepTimer.minutesLeft(this);
         TextView sleepStatus = addRow(rows, R.drawable.ic_settings, R.string.sleep_timer,
                 sleepMinutes > 0 ? getString(R.string.watch_remaining, sleepMinutes) : getString(R.string.off),

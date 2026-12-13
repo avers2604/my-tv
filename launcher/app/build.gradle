@@ -61,6 +61,8 @@ android {
 dependencies {
     implementation libs.zxing.core
     implementation libs.androidx.recyclerview
+    // Isolated manual focus comparison; main Home grid unchanged.
+    implementation libs.dpad.recyclerview
     implementation libs.androidx.dynamicanimation
     implementation libs.androidx.documentfile
     implementation libs.androidx.exifinterface

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_lab_title">Тест навигации (эксперимент)</string>
+    <string name="focus_lab_hint">Стрелки — перемещение. OK — учёт нажатия. Назад — выход. MENU или INFO — смена движка.</string>
+    <string name="focus_lab_switch">Сменить движок сетки</string>
+    <string name="focus_lab_status">%1$s · Плитка %2$d · Переходы %3$d · OK %4$d</string>
+    <string name="focus_lab_tile">Плитка %1$d</string>
+</resources>

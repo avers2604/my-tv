@@ -236,6 +236,12 @@
             android:noHistory="true"
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
 
+        <!-- Manual, nonexported grid-engine comparison. -->
+        <activity android:name=".FocusLabActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+
         <!-- Owner-selected local photo session; the system picker must return to this Activity. -->
         <activity android:name=".PhotoAmbientActivity"
             android:exported="false"

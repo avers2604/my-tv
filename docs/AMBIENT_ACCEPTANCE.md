@@ -38,3 +38,6 @@ Rapid D-pad A/B/A focus, long held direction, top dock to lower rows/settings, a
 
 ## Static theme wallpaper / Glide (LIB-10b) — NOT RUN on TV
 Cold/warm Home start, first-focus usable before picture, fallback color and caption, correct JPEG/PNG/WebP orientation/center crop/sRGB/dim/true-color, small/extreme/oversize/unreadable file fallback, normal vs Lite, repeated file revision updates, mood/rotation intervals, stop/resume/HDMI/trim and recreate during decode; no stale picture, memory growth or queued background rotations. Compare cache cold/warm, disk usage and MyTV.wallpaper.decode Trace, check no new network requests. Physical TV acceptance required, including first-frame visual tradeoff.
+
+## Grid focus lab — LIB-11b (NOT RUN)
+On each of four supported TVs, Quick Settings → Focus lab. Compare the same 60 tiles (5 columns) in both engines: 10 right/left, down/up, edge of row/last row, hold D-pad, reverse during scrolling, OK counts, toggle engine at item 36 and verify restored position, Back/reopen, sleep/wake. Visible toggle or MENU/INFO switches engine. Count position changes/OK, note focus loss/scroll jump and compare traces externally; no benchmark claim from counters alone. Test normal Home separately, confirm no regressions. Real app catalog/dock integration and final decision deferred.

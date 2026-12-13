@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tricolor">Триколор</string>
+    <string name="tricolor_input">HDMI-вход Триколора</string>
+    <string name="tricolor_input_state">HDMI-вход Триколора · %1$s</string>
+    <string name="tricolor_input_missing">HDMI-вход Триколора недоступен. Проверьте выбранный вход в настройках лаунчера.</string>
+    <string name="tricolor_cec">Устройство HDMI-CEC для Триколора</string>
+    <string name="tricolor_cec_state">HDMI-CEC · %1$s</string>
+    <string name="tricolor_cec_device">Устройство HDMI-CEC</string>
+    <string name="tricolor_cec_auto">Автовыбор</string>
+    <string name="tricolor_cec_use_port">Открывать HDMI-порт</string>
+    <string name="tricolor_cec_missing">Приставка не обнаружена</string>
+    <string name="tricolor_cec_multiple">Выберите приставку</string>
+    <string name="tricolor_remote">Кнопка пульта для Триколора</string>
+    <string name="tricolor_remote_state">Кнопка пульта для Триколора · %1$s</string>
+    <string name="tricolor_remote_prompt">Нажмите свободную кнопку приложения или цветную кнопку. Если окно не закрылось, попробуйте другую кнопку.</string>
+    <string name="tricolor_remote_assigned">Назначена</string>
+    <string name="tricolor_remote_unassigned">Не назначена</string>
+    <string name="tricolor_remote_clear">Сбросить кнопку</string>
+    <string name="quick_control">Управление</string>
+    <string name="quick_diagnostics">Проверить ТВ и пульт</string>
+    <string name="quick_diagnostics_summary">%1$s · Android %2$s\nHDMI Триколора: %3$s\nHDMI-CEC: %4$s\nНазначенная кнопка: %5$s</string>
+    <string name="quick_key_codes">код %1$d · сканкод %2$d</string>
+    <string name="quick_last_key">Последняя кнопка: код %1$d · сканкод %2$d</string>
+    <string name="quick_diagnostics_prompt">Нажмите кнопку приложения или цветную кнопку, чтобы увидеть её коды.</string>
+    <string name="video_unavailable">Не удалось открыть видео.</string>
+    <string name="watch_shared">Приложения в «Продолжить просмотр»</string>
+    <string name="watch_permission_explanation">Разрешите My TV читать точки просмотра, которыми делятся ТВ-приложения. Данные читаются на этом телевизоре.</string>
+    <string name="watch_permission_missing">Телевизор не выдал доступ к списку передач.</string>
+    <string name="watch_source">Продолжить · %1$s</string>
+    <string name="watch_accessible">Продолжить просмотр %1$s · %2$s</string>
+    <string name="watch_progress">Просмотрено %1$d%%</string>
+    <string name="preview_apps">Предпросмотр приложений</string>
+    <string name="preview_source">Из приложения · %1$s</string>
+    <string name="preview_accessible">%1$s · Открыть в %2$s</string>
+    <string name="preview_permission_explanation">Разрешите My TV читать фильмы и передачи, которые ТВ-приложения публикуют для главного экрана. Карточки появятся при наведении на плитку приложения.</string>
+    <string name="hdmi_start">Старт с HDMI</string>
+    <string name="hdmi_start_state">Старт с HDMI · %1$s</string>
+    <string name="hdmi_start_boot">После перезагрузки</string>
+    <string name="hdmi_start_wake">После перезагрузки и сна</string>
+</resources>

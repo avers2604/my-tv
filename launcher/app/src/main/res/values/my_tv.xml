@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="my_tv_name" translatable="false">My TV</string>
+    <string name="tricolor">Tricolor</string>
+    <string name="tricolor_input">Tricolor HDMI input</string>
+    <string name="tricolor_input_state">Tricolor HDMI input · %1$s</string>
+    <string name="tricolor_input_missing">Tricolor HDMI input is unavailable. Check the input in Launcher settings.</string>
+    <string name="tricolor_cec">Tricolor HDMI-CEC device</string>
+    <string name="tricolor_cec_state">HDMI-CEC · %1$s</string>
+    <string name="tricolor_cec_device">HDMI-CEC device</string>
+    <string name="tricolor_cec_auto">Automatic</string>
+    <string name="tricolor_cec_use_port">Open HDMI port</string>
+    <string name="tricolor_cec_missing">Receiver not detected</string>
+    <string name="tricolor_cec_multiple">Choose a receiver</string>
+    <string name="tricolor_remote">Remote button for Tricolor</string>
+    <string name="tricolor_remote_state">Tricolor remote button · %1$s</string>
+    <string name="tricolor_remote_prompt">Press a spare app or colour button. If this dialog stays open, try a different button.</string>
+    <string name="tricolor_remote_assigned">Assigned</string>
+    <string name="tricolor_remote_unassigned">Unassigned</string>
+    <string name="tricolor_remote_clear">Clear shortcut</string>
+    <string name="quick_control">Control</string>
+    <string name="quick_diagnostics">Test TV and remote</string>
+    <string name="quick_diagnostics_summary">%1$s · Android %2$s\nTricolor HDMI: %3$s\nHDMI-CEC: %4$s\nAssigned button: %5$s</string>
+    <string name="quick_key_codes">key %1$d · scan %2$d</string>
+    <string name="quick_last_key">Last button: key %1$d · scan %2$d</string>
+    <string name="quick_diagnostics_prompt">Press an app or colour button to see its codes.</string>
+    <string name="video_unavailable">This video could not be opened.</string>
+    <string name="watch_shared">Show TV apps in Continue watching</string>
+    <string name="watch_permission_explanation">Allow My TV to read resume entries shared by other TV apps. They are read on this TV.</string>
+    <string name="watch_permission_missing">The TV listings permission is unavailable or was declined.</string>
+    <string name="watch_source">Continue · %1$s</string>
+    <string name="watch_accessible">Continue watching %1$s · %2$s</string>
+    <string name="watch_progress">%1$d%% watched</string>
+    <string name="preview_apps">App previews</string>
+    <string name="preview_source">Preview · %1$s</string>
+    <string name="preview_accessible">%1$s · Open in %2$s</string>
+    <string name="preview_permission_explanation">Allow My TV to read the shows and videos TV apps publish for Home. Previews appear when you focus the app tile.</string>
+    <string name="hdmi_start">Start on HDMI</string>
+    <string name="hdmi_start_state">Start on HDMI · %1$s</string>
+    <string name="hdmi_start_boot">After restart</string>
+    <string name="hdmi_start_wake">After restart and wake</string>
+</resources>

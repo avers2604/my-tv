@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/watchingFeatured"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:paddingStart="10dp"
+        android:paddingEnd="22dp"
+        android:paddingVertical="5dp"
+        android:orientation="vertical"
+        android:focusable="true"
+        android:clickable="true"
+        android:background="@drawable/featured_focus"
+        android:visibility="gone">
+
+        <TextView android:id="@+id/watchingKicker"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:maxLines="1" android:ellipsize="end"
+            android:textSize="15sp" android:textColor="#FFFFB06A" android:fontFamily="sans-serif-medium" />
+
+        <TextView android:id="@+id/watchingHeadline"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:maxLines="1" android:ellipsize="end"
+            android:textSize="40sp" android:textColor="#FFFFFFFF" android:fontFamily="sans-serif-black" />
+
+        <LinearLayout android:id="@+id/watchingTimeline"
+            android:layout_width="wrap_content" android:layout_height="28dp"
+            android:gravity="center_vertical" android:orientation="horizontal">
+            <ProgressBar android:id="@+id/watchingFeaturedProgress"
+                style="@android:style/Widget.Material.ProgressBar.Horizontal"
+                android:layout_width="176dp" android:layout_height="5dp"
+                android:max="100" android:progressTint="#FFFF9A40"
+                android:importantForAccessibility="no" />
+            <TextView android:id="@+id/watchingRemaining"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="12dp" android:textColor="#FFFFFFFF" android:textSize="14sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView android:id="@+id/watchingHeading"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="14dp" android:layout_marginBottom="6dp"
+        android:paddingStart="10dp" android:textColor="#FFFFFFFF" android:textSize="19sp"
+        android:fontFamily="sans-serif-medium" android:visibility="gone" />
+
+    <LinearLayout android:id="@+id/watchingStrip"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:visibility="gone" />
+</LinearLayout>

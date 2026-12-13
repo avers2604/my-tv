@@ -1,0 +1,248 @@
+package com.gathin.tvhome;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.media.tv.TvInputInfo;
+import android.media.tv.TvInputManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.text.TextUtils;
+import android.view.KeyEvent;
+import android.view.View;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+/**
+ * The panel the remote's Settings button opens when {@code settings_key_panel} is on (HomeKeyService):
+ * a few glass rows under the Settings pill, over Home or whatever app is playing. Translucent and in a
+ * task of its own, so the app behind keeps running and Back returns to it. Pressing Settings again
+ * closes the panel.
+ */
+public final class QuickSettingsActivity extends Activity {
+    private static final int WATCH_ACCESS = 1;
+    private String requestingContentKey;
+    private TextView sharedWatchingStatus;
+    private TextView appPreviewStatus;
+
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(LauncherLocale.wrap(base));   // locale
+    }
+
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        setContentView(R.layout.activity_quick_settings);
+        if (getResources().getBoolean(R.bool.rtl_menu_bar)) {
+            View panel = findViewById(R.id.panel);
+            android.widget.FrameLayout.LayoutParams position =
+                    (android.widget.FrameLayout.LayoutParams) panel.getLayoutParams();
+            position.gravity = android.view.Gravity.TOP | android.view.Gravity.LEFT;
+            int inset = position.getMarginEnd();
+            position.setMarginEnd(0);
+            position.setMargins(inset, position.topMargin, 0, position.bottomMargin);
+            panel.setLayoutParams(position);
+        }
+        findViewById(R.id.scrim).setOnClickListener(v -> finish());
+        LinearLayout rows = findViewById(R.id.rows);
+        Config config = Config.load(this);
+        SharedPreferences choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
+        String portId = choices.getString(TricolorInput.KEY, "");
+        String cecMode = choices.getString(TricolorInput.CEC_KEY, TricolorInput.CEC_AUTO);
+        TvInputInfo port = TricolorInput.find(this, config.inputSources, portId);
+        if (!portId.isEmpty()) {
+            addRow(rows, R.drawable.ic_input, R.string.tricolor,
+                    port == null ? getString(R.string.not_available) : TricolorInput.label(this, port), () -> {
+                        if (new InputPlayback(this, config).openTricolor(portId, cecMode)) finish();
+                        else Toast.makeText(this, R.string.tricolor_input_missing, Toast.LENGTH_SHORT).show();
+                    });
+        }
+        TvInputManager manager = getSystemService(TvInputManager.class);
+        boolean passthrough = manager != null && manager.getTvInputList().stream()
+                .anyMatch(input -> input.isPassthroughInput() && !input.isHidden(this));
+        if (config.topMenu || (config.showInputsPill && (passthrough || !config.sourcePanelService.isEmpty()))) {
+            addRow(rows, R.drawable.ic_input, R.string.inputs, 0,
+                    new Intent(this, MainActivity.class).setAction(MainActivity.ACTION_VIEW_INPUTS));
+        }
+        sharedWatchingStatus = addRow(rows, R.drawable.ic_apps, R.string.watch_shared,
+                getString(Watching.sharedEnabled(this) ? R.string.on : R.string.off),
+                () -> toggleContent(Watching.SHOW_SHARED, R.string.watch_shared, R.string.watch_permission_explanation));
+        appPreviewStatus = addRow(rows, R.drawable.ic_picture, R.string.preview_apps,
+                getString(Watching.enabled(this, Watching.SHOW_PREVIEWS) ? R.string.on : R.string.off),
+                () -> toggleContent(Watching.SHOW_PREVIEWS, R.string.preview_apps, R.string.preview_permission_explanation));
+        addRow(rows, R.drawable.ic_input, R.string.quick_diagnostics, null,
+                () -> showDiagnostics(choices, port, cecMode));
+        addRow(rows, R.drawable.ic_settings, R.string.tv_settings, 0, SystemSettings.intent(this, Settings.ACTION_SETTINGS));
+        addRow(rows, R.drawable.ic_picture, R.string.quick_picture, 0, SystemSettings.displayIntent(this));
+        addRow(rows, R.drawable.ic_wifi, R.string.quick_network, 0, SystemSettings.intent(this, Settings.ACTION_WIFI_SETTINGS));
+        addRow(rows, R.drawable.ic_settings, R.string.quick_bluetooth, 0,
+                SystemSettings.intent(this, Settings.ACTION_BLUETOOTH_SETTINGS));
+        addRow(rows, R.drawable.ic_settings, R.string.quick_sound, 0,
+                SystemSettings.intent(this, Settings.ACTION_SOUND_SETTINGS));
+        addRow(rows, R.drawable.ic_picture, R.string.quick_saver, 0, screensaverIntent());
+        int sleepMinutes = SleepTimer.minutesLeft(this);
+        TextView sleepStatus = addRow(rows, R.drawable.ic_settings, R.string.sleep_timer,
+                sleepMinutes > 0 ? getString(R.string.watch_remaining, sleepMinutes) : getString(R.string.off),
+                this::showSleepTimer);
+        sleepStatus.setId(R.id.quickSleepStatus);
+        android.os.StatFs disk = new android.os.StatFs(android.os.Environment.getDataDirectory().getPath());
+        addRow(rows, R.drawable.ic_apps, R.string.quick_storage,
+                android.text.format.Formatter.formatFileSize(this, disk.getAvailableBytes()),
+                () -> openSystem(Settings.ACTION_INTERNAL_STORAGE_SETTINGS));
+        addRow(rows, R.drawable.ic_apps, R.string.quick_apps, R.string.quick_apps_hint,
+                SystemSettings.intent(this, Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS));
+        // Through Home, so it rebuilds with the new choices when Launcher settings closes.
+        addRow(rows, R.drawable.ic_home_settings, R.string.launcher_settings, 0,
+                new Intent(this, MainActivity.class).setAction(MainActivity.ACTION_LAUNCHER_SETTINGS));
+        rows.getChildAt(0).requestFocus();
+    }
+
+    /** Settings pressed again while the panel is up. */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        finish();
+    }
+
+    /** Anything else taking the screen (Home, an app, a screensaver) closes the panel. */
+    @Override
+    @SuppressWarnings("deprecation")
+    protected void onPause() {
+        super.onPause();
+        if (requestingContentKey == null) {
+            finish();
+            overridePendingTransition(0, 0);
+        }
+    }
+
+    private void addRow(LinearLayout rows, int icon, int title, int status, Intent target) {
+        addRow(rows, icon, title, status == 0 ? null : getString(status), () -> {
+            try {
+                startActivity(target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (ActivityNotFoundException | SecurityException e) {
+                Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+            }
+            finish();
+        });
+    }
+
+    private TextView addRow(LinearLayout rows, int icon, int title, CharSequence status, Runnable action) {
+        View row = getLayoutInflater().inflate(R.layout.item_input, rows, false);
+        ((ImageView) row.findViewById(R.id.icon)).setImageResource(icon);
+        ((TextView) row.findViewById(R.id.title)).setText(title);
+        row.findViewById(R.id.dot).setVisibility(View.GONE);
+        TextView hint = row.findViewById(R.id.status);
+        hint.setMaxWidth((int) (140 * getResources().getDisplayMetrics().density));
+        hint.setSingleLine(true);
+        hint.setEllipsize(TextUtils.TruncateAt.END);
+        if (status != null) hint.setText(status);
+        else hint.setVisibility(View.GONE);
+        row.setOnClickListener(v -> action.run());
+        rows.addView(row);
+        return hint;
+    }
+
+    private Intent screensaverIntent() {
+        Intent cabin = OpenOnStart.intent(getPackageManager(), "io.github.tylerbuza.wintercabin");
+        return cabin != null ? cabin : SystemSettings.intent(this, Settings.ACTION_DREAM_SETTINGS);
+    }
+
+    private void showSleepTimer() {
+        if (!SleepTimer.available() && SleepTimer.minutesLeft(this) == 0) {
+            new AlertDialog.Builder(this).setTitle(R.string.sleep_timer)
+                    .setMessage(R.string.sleep_unavailable)
+                    .setPositiveButton(R.string.settings, (dialog, button) -> openSystem(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    .setNegativeButton(android.R.string.cancel, null).show();
+            return;
+        }
+        CharSequence[] labels = new CharSequence[SleepTimer.DURATIONS.length];
+        labels[0] = getString(R.string.off);
+        for (int i = 1; i < labels.length; i++) labels[i] = getString(R.string.sleep_minutes, SleepTimer.DURATIONS[i]);
+        new AlertDialog.Builder(this).setTitle(R.string.sleep_timer)
+                .setItems(labels, (dialog, item) -> {
+                    int minutes = SleepTimer.DURATIONS[item];
+                    if (minutes > 0 && !SleepTimer.available()) {
+                        Toast.makeText(this, R.string.sleep_unavailable, Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    SleepTimer.set(this, minutes);
+                    ((TextView) findViewById(R.id.quickSleepStatus)).setText(
+                            minutes == 0 ? getString(R.string.off) : getString(R.string.watch_remaining, minutes));
+                }).show();
+    }
+
+    private void openSystem(String action) {
+        try {
+            startActivity(SystemSettings.intent(this, action));
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void toggleContent(String key, int title, int explanation) {
+        if (Watching.enabled(this, key)) {
+            setContentEnabled(key, false);
+        } else if (checkSelfPermission(Watching.READ_LISTINGS) == PackageManager.PERMISSION_GRANTED) {
+            setContentEnabled(key, true);
+        } else if (requestingContentKey == null) {
+            new AlertDialog.Builder(this).setTitle(title).setMessage(explanation)
+                    .setPositiveButton(R.string.enable, (dialog, which) -> {
+                        requestingContentKey = key;
+                        requestPermissions(new String[]{Watching.READ_LISTINGS}, WATCH_ACCESS);
+                    })
+                    .setNegativeButton(android.R.string.cancel, null).show();
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode != WATCH_ACCESS || requestingContentKey == null) return;
+        String key = requestingContentKey;
+        requestingContentKey = null;
+        boolean granted = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
+        setContentEnabled(key, granted);
+        if (!granted) Toast.makeText(this, R.string.watch_permission_missing, Toast.LENGTH_LONG).show();
+    }
+
+    private void setContentEnabled(String key, boolean enabled) {
+        getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE).edit().putBoolean(key, enabled).apply();
+        TextView status = Watching.SHOW_PREVIEWS.equals(key) ? appPreviewStatus : sharedWatchingStatus;
+        status.setText(enabled ? R.string.on : R.string.off);
+    }
+
+    private void showDiagnostics(SharedPreferences choices, TvInputInfo port, String cecMode) {
+        String portLabel = getString(R.string.off);
+        String receiverLabel = getString(R.string.tricolor_cec_missing);
+        if (port != null) {
+            portLabel = TricolorInput.label(this, port);
+            TvInputInfo receiver = TricolorInput.selectedCecDevice(cecMode, TricolorInput.cecDevices(this, port.getId()));
+            if (receiver != null) receiverLabel = TricolorInput.cecDeviceLabel(this, receiver);
+            else if (TricolorInput.CEC_USE_PORT.equals(cecMode)) receiverLabel = getString(R.string.tricolor_cec_use_port);
+        }
+        int key = choices.getInt(TricolorRemote.KEY_CODE, TricolorRemote.UNASSIGNED);
+        int scan = choices.getInt(TricolorRemote.SCAN_CODE, 0);
+        String button = TricolorRemote.canAssign(key, scan) ? getString(R.string.quick_key_codes, key, scan)
+                : getString(R.string.tricolor_remote_unassigned);
+        String summary = getString(R.string.quick_diagnostics_summary, Build.MODEL, Build.VERSION.RELEASE,
+                portLabel, receiverLabel, button);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.quick_diagnostics)
+                .setMessage(summary + "\n\n" + getString(R.string.quick_diagnostics_prompt))
+                .setPositiveButton(android.R.string.ok, null).create();
+        dialog.setOnKeyListener((d, keyCode, event) -> {
+            if (!TricolorRemote.canAssign(keyCode, event.getScanCode())) return false;
+            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+                dialog.setMessage(summary + "\n\n" + getString(R.string.quick_last_key, keyCode, event.getScanCode()));
+            }
+            return true;
+        });
+        dialog.show();
+    }
+}

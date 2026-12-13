@@ -168,4 +168,10 @@
     <string name="widget_mute">Без звука</string>
     <string name="widget_remote">Открыть пульт</string>
     <string name="widget_failed">Телевизор недоступен или связь прервана. Команда не будет повторена.</string>
+    <string name="tile_title">Пульт My TV</string>
+    <string name="tile_choose">Выбрать телевизор</string>
+    <string name="tile_settings">Настроить плитку в шторке</string>
+    <string name="tile_help">Добавьте плитку «Пульт My TV» через редактор быстрых настроек Android. Нажатие открывает выбранный пульт, но не отправляет команду и не показывает состояние питания ТВ.</string>
+    <string name="tile_selected">Выбранный ТВ: %1$s</string>
+    <string name="tile_open_app">Открыть My TV Connect</string>
 </resources>

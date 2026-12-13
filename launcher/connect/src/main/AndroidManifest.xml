@@ -24,5 +24,11 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
         </activity>
         <activity android:name=".RemoteWidgetActivity" android:exported="false" android:excludeFromRecents="true" />
+        <service android:name=".RemoteTileService" android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/tile_title" android:icon="@drawable/ic_remote_tile">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <activity android:name=".RemoteTileActivity" android:exported="false" android:excludeFromRecents="true" />
     </application>
 </manifest>

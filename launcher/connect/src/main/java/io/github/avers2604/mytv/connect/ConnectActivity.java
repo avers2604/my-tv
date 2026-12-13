@@ -94,6 +94,10 @@ public final class ConnectActivity extends Activity {
             nativeRemote=NativeRemoteDialog.show(this);
         });
         layout.addView(nativeControl);
+        Button tileConfig=new Button(this);tileConfig.setText(R.string.tile_settings);
+        tileConfig.setOnClickListener(v->startActivity(new Intent(this,RemoteTileActivity.class)
+            .putExtra(RemoteTileActivity.CONFIGURE,true)));
+        layout.addView(tileConfig);
         Button hid=new Button(this);hid.setText(R.string.hid_title);
         hid.setOnClickListener(v->openHid());layout.addView(hid);
         Button probe=new Button(this);

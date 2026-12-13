@@ -168,4 +168,10 @@
     <string name="widget_mute">Mute</string>
     <string name="widget_remote">Open remote</string>
     <string name="widget_failed">TV unavailable or connection interrupted. The last command will not be retried.</string>
+    <string name="tile_title">My TV remote</string>
+    <string name="tile_choose">Choose a TV</string>
+    <string name="tile_settings">Configure quick settings tile</string>
+    <string name="tile_help">Add My TV remote from the system quick settings editor. Tapping the tile opens the selected remote; it does not report TV power or send a command.</string>
+    <string name="tile_selected">Selected TV: %1$s</string>
+    <string name="tile_open_app">Open My TV Connect</string>
 </resources>

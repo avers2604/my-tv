@@ -170,3 +170,6 @@ Independent public Android HID API implementation, paired-device selection, keyb
 
 ## CON-02l: smartphone widget
 Per-widget native TV selection, volume +/-/mute and open remote through visible short-lived verified session. Standard RemoteViews, no periodic work, no microphone or additional permissions. Next: Android Quick Settings tile and remote profiles. No APK requested.
+
+## CON-02m: quick settings tile
+Open saved native TV remote from Android shade, explicit TV selection and lockscreen checks, no direct commands or background work. Standard TileService, Android 14+ PendingIntent path. Next: configurable buttons and TV profiles, then modern UI. No APK requested.

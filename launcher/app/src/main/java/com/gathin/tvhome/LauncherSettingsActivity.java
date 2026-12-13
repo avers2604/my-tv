@@ -61,6 +61,19 @@ public final class LauncherSettingsActivity extends Activity {
         choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
         Config config = Config.load(this);
         inputSources = config.inputSources;
+        findViewById(R.id.homeDesignChoice).setOnClickListener(v -> {
+            String[] ids = {HomeDesign.CLASSIC, HomeDesign.AMBIENT};
+            CharSequence[] labels = {getString(R.string.home_design_classic), getString(R.string.home_design_ambient)};
+            int selected = HomeDesign.AMBIENT.equals(choices.getString(HomeDesign.KEY, HomeDesign.CLASSIC)) ? 1 : 0;
+            new AlertDialog.Builder(this).setTitle(R.string.home_design_title)
+                    .setSingleChoiceItems(labels, selected, (dialog, index) -> {
+                        choices.edit().putString(HomeDesign.KEY, ids[index]).apply();
+                        changed();
+                        reloadLocalChoices();
+                        refresh();
+                        dialog.dismiss();
+                    }).setNegativeButton(android.R.string.cancel, null).show();
+        });
         View reorderChoice = findViewById(R.id.reorderChoice);
         reorderChoice.setVisibility(config.launcherSettingsButton ? View.VISIBLE : View.GONE);
         reorderChoice.setOnClickListener(v -> {
@@ -522,6 +535,9 @@ public final class LauncherSettingsActivity extends Activity {
     }
 
     private void refresh() {
+        ((TextView) findViewById(R.id.homeDesignChoice)).setText(getString(R.string.home_design_state,
+                getString(HomeDesign.AMBIENT.equals(choices.getString(HomeDesign.KEY, HomeDesign.CLASSIC))
+                        ? R.string.home_design_ambient : R.string.home_design_classic)));
         ((TextView) findViewById(R.id.updateSourceChoice)).setText(getString(
                 TvUpdates.configured(this) ? R.string.update_source_configured : R.string.update_source));
         for (int i = 0; i < columnChoices.length; i++) {

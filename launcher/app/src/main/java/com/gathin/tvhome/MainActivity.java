@@ -184,6 +184,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean advancedEffects;
     private TextView greeting;
     private View clockBlock;
+    private View ambientTvButton;
     private View btnInputs;
     private WatchingStrip watchingStrip;
     private String tricolorInputId;
@@ -643,7 +644,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (lunar) lunarDate.setVisibility(View.VISIBLE);
         greetingName = cfg.greetingName;
         if (cfg.dateBelowClock) moveDateBelowClock();
-        if (cfg.dateBelowClock && cfg.iconOnlyButtons && !cfg.topMenu
+        boolean pureAmbient = HomeDesign.useAmbient(
+                getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE).getString(HomeDesign.KEY, HomeDesign.CLASSIC),
+                getResources().getBoolean(R.bool.rtl_menu_bar));
+        if (!pureAmbient && cfg.dateBelowClock && cfg.iconOnlyButtons && !cfg.topMenu
                 && !getResources().getBoolean(R.bool.rtl_menu_bar)) {
             alignDateBelowIconsWithClock();
         }
@@ -893,7 +897,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         boolean buttonPanel = cfg.settingsButtonPanel;
         if (buttonPanel) ((TextView) btnSettings).setText(R.string.quick_control);
-        watchingStrip = new WatchingStrip(this, () -> btnSettings.requestFocus(),
+        watchingStrip = new WatchingStrip(this, () -> {
+            if (ambientTvButton == null || !ambientTvButton.requestFocus()) btnSettings.requestFocus();
+        },
                 () -> focusTile(singleRow ? lastFocused : lastFocused % COLUMNS),
                 showingContent -> hero.setVisibility(cfg.dockTitle && !showingContent ? View.VISIBLE : View.GONE));
         btnSettings.setOnClickListener(v -> {
@@ -974,7 +980,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         });
 
         btnWeather = findViewById(R.id.btnWeather);
-        View homeTab = configureHomeHeader(cfg);
+        View homeTab = pureAmbient ? configurePureAmbientHeader() : configureHomeHeader(cfg);
         root.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             boolean shortScreen = bottom - top < Math.round(460 * density);
             if (singleDockPage) {
@@ -1003,6 +1009,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return true;
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
                 // Visit the resume row when present, then go back to the dock tile Up came from.
+                if (ambientTvButton != null && ambientTvButton.requestFocus()) return true;
                 if (!watchingStrip.focusFirst()) focusTile(singleRow ? lastFocused : lastFocused % COLUMNS);
                 return true;
             }
@@ -2154,6 +2161,81 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     }
 
+    private boolean focusAboveDock() {
+        return watchingStrip.focusFirst() || (ambientTvButton != null && ambientTvButton.requestFocus());
+    }
+
+    /** Opt-in, lightweight home: independent status row, centered clock, and the existing HDMI action. */
+    private View configurePureAmbientHeader() {
+        HomeHeader bar = findViewById(R.id.topButtons);
+        RelativeLayout header = (RelativeLayout) bar.getParent();
+        RelativeLayout.LayoutParams barLp = (RelativeLayout.LayoutParams) bar.getLayoutParams();
+        barLp.removeRule(RelativeLayout.ALIGN_BOTTOM);
+        barLp.removeRule(RelativeLayout.ALIGN_TOP);
+        barLp.removeRule(RelativeLayout.ALIGN_PARENT_END);
+        barLp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+        barLp.addRule(RelativeLayout.ALIGN_PARENT_START);
+        barLp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+        barLp.bottomMargin = 0;
+        bar.setLayoutParams(barLp);
+        bar.setTranslationY(0);
+        bar.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+
+        boolean compact = getResources().getConfiguration().screenHeightDp < 460;
+        RelativeLayout.LayoutParams clockLp = (RelativeLayout.LayoutParams) clockBlock.getLayoutParams();
+        clockLp.removeRule(RelativeLayout.START_OF);
+        clockLp.removeRule(RelativeLayout.ALIGN_PARENT_START);
+        clockLp.addRule(RelativeLayout.BELOW, R.id.topButtons);
+        clockLp.addRule(RelativeLayout.CENTER_HORIZONTAL);
+        clockLp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+        clockLp.setMarginEnd(0);
+        clockLp.topMargin = Math.round((compact ? 4 : 16) * density);
+        clockBlock.setLayoutParams(clockLp);
+        ((LinearLayout) clockBlock).setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView clock = findViewById(R.id.clock);
+        clock.setTextSize(compact ? 44 : 64);
+        LinearLayout row = (LinearLayout) clock.getParent();
+        LinearLayout.LayoutParams rowLp = (LinearLayout.LayoutParams) row.getLayoutParams();
+        rowLp.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+        rowLp.gravity = Gravity.CENTER_HORIZONTAL;
+        row.setLayoutParams(rowLp);
+        View dates = (View) findViewById(R.id.date).getParent();
+        LinearLayout.LayoutParams datesLp = (LinearLayout.LayoutParams) dates.getLayoutParams();
+        datesLp.gravity = Gravity.CENTER_HORIZONTAL;
+        dates.setLayoutParams(datesLp);
+        ((LinearLayout) dates).setGravity(Gravity.CENTER_HORIZONTAL);
+
+        if (!tricolorInputId.isEmpty()) {
+            TextView button = (TextView) getLayoutInflater().inflate(R.layout.tricolor_button, bar, false);
+            button.setId(View.generateViewId());
+            button.setText(R.string.ambient_watch_tv);
+            RelativeLayout.LayoutParams lp = new RelativeLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Math.round(42 * density));
+            lp.addRule(RelativeLayout.BELOW, R.id.leftBlock);
+            lp.addRule(RelativeLayout.CENTER_HORIZONTAL);
+            lp.topMargin = Math.round((compact ? 4 : 12) * density);
+            header.addView(button, lp);
+            button.setBackgroundResource(R.drawable.ambient_primary_button);
+            button.setTextColor(getColorStateList(R.color.ambient_primary_text));
+            button.setCompoundDrawableTintList(getColorStateList(R.color.ambient_primary_text));
+            button.setOnClickListener(v -> openTricolorInput(true));
+            button.setOnKeyListener((v, key, event) -> {
+                if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+                if (key == KeyEvent.KEYCODE_DPAD_UP) {
+                    findViewById(R.id.btnSettings).requestFocus();
+                    return true;
+                }
+                if (key == KeyEvent.KEYCODE_DPAD_DOWN) {
+                    if (!watchingStrip.focusFirst()) focusTile(singleRow ? lastFocused : lastFocused % COLUMNS);
+                    return true;
+                }
+                return key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT;
+            });
+            ambientTvButton = button;
+        }
+        return null;
+    }
+
     private View configureHomeHeader(Config cfg) {
         if (btnWeather == null || cfg.topMenu || cfg.dateBelowClock || cfg.shamsiDate || cfg.lunarDate
                 || getResources().getBoolean(R.bool.rtl_menu_bar)) return null;
@@ -2813,7 +2895,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (singleRow) {
             // One row: Up leaves for the top bar, Down has nowhere to go, and Left/Right walk the whole row,
             // stopping at its two ends (the default focus search scrolls the row to the next tile).
-            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return watchingStrip.focusFirst();
+            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return focusAboveDock();
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) return true;
             boolean forward = rtlAppGrid ? keyCode == KeyEvent.KEYCODE_DPAD_LEFT : keyCode == KeyEvent.KEYCODE_DPAD_RIGHT;
             int last = adapter.focusablePosition(count - 1);
@@ -2837,7 +2919,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     rtlAppGrid, keyCode == KeyEvent.KEYCODE_DPAD_LEFT);
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
-            if (position < COLUMNS) return watchingStrip.focusFirst();   // Otherwise move to the top bar.
+            if (position < COLUMNS) return focusAboveDock();   // Otherwise move to the top bar.
             target = position - COLUMNS;
         } else {
             int lastRowStart = ((count - 1) / COLUMNS) * COLUMNS;

@@ -1,0 +1,5 @@
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true" android:color="#FF14202D"/>
+    <item android:state_focused="true" android:color="#FF14202D"/>
+    <item android:color="#FFF1F5F9"/>
+</selector>

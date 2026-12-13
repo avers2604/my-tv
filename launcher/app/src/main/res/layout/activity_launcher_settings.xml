@@ -22,6 +22,12 @@
             android:textSize="34sp" />
 
         <TextView
+            android:id="@+id/homeDesignChoice"
+            style="@style/SettingsRow"
+            android:layout_marginTop="18dp"
+            android:text="@string/home_design_title" />
+
+        <TextView
             android:id="@+id/tvProfileChoice"
             style="@style/SettingsRow"
             android:layout_marginTop="18dp"

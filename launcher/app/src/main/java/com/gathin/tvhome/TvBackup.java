@@ -20,7 +20,7 @@ final class TvBackup {
     private static final int[] MINIMUM = {4, 0, 30};
     private static final int[] MAXIMUM = {7, 3, 100};
     private static final String[] FLAGS = {"animations", "advanced_effects", Watching.SHOW_SHARED, Watching.SHOW_PREVIEWS};
-    private static final String[] LABELS = {Config.CLOCK_FORMAT_KEY, TvProfile.KEY, HomeWeather.CITY};
+    private static final String[] LABELS = {Config.CLOCK_FORMAT_KEY, TvProfile.KEY, HomeWeather.CITY, HomeDesign.KEY};
 
     private TvBackup() {}
 
@@ -70,6 +70,8 @@ final class TvBackup {
                 throw new IOException("Unsupported clock format");
             if (TvProfile.KEY.equals(key) && !Arrays.asList(TvProfile.IDS).contains(value))
                 throw new IOException("Unsupported profile");
+            if (HomeDesign.KEY.equals(key) && !HomeDesign.valid(value))
+                throw new IOException("Unsupported home design");
             change.putString(key, value);
         }
         if (!change.commit()) throw new IOException("Unable to save settings");

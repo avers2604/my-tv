@@ -1,0 +1,7 @@
+<resources>
+    <string name="home_design_title">Home design</string>
+    <string name="home_design_state">Home design: %1$s</string>
+    <string name="home_design_classic">Classic</string>
+    <string name="home_design_ambient">Pure Ambient</string>
+    <string name="ambient_watch_tv">Watch Tricolor</string>
+</resources>

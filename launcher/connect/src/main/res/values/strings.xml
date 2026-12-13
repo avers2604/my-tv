@@ -58,7 +58,7 @@
     <string name="native_searching">Looking for the built-in Remote v2 service…</string>
     <string name="native_finished">Search finished. Names below are service advertisements, not verified TVs.</string>
     <string name="native_error">Built-in remote discovery unavailable.</string>
-    <string name="native_unverified">Native pairing is available by manual address. Open the native remote after pairing.</string>
+    <string name="native_unverified">Select a discovered device to pair or open its native remote. The certificate is still verified.</string>
     <string name="native_pair_title">Pair Android TV / Google TV</string>
     <string name="native_pair_help">Enter the private IPv4 address of your TV. The TV must show its own native pairing code. Only pair your own device.</string>
     <string name="native_pair_forget">Forget address</string>

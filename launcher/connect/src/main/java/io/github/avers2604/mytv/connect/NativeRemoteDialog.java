@@ -21,6 +21,10 @@ final class NativeRemoteDialog implements AutoCloseable {
     static NativeRemoteDialog show(Activity activity){
         NativeRemoteDialog d=new NativeRemoteDialog(activity);d.choose();return d;
     }
+    static NativeRemoteDialog show(Activity activity,String address){
+        NativeRemoteDialog d=new NativeRemoteDialog(activity);
+        d.open(address,new NativePairedTv(activity).pin(address));return d;
+    }
     private void replace(AlertDialog next){
         if(dialog!=null){dialog.setOnDismissListener(null);dialog.dismiss();}
         dialog=next;next.setOnDismissListener(x->close());next.show();

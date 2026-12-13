@@ -136,3 +136,6 @@ RSA Android Keystore identity, explicit native pairing on 6467, six hex code, lo
 
 ## CON-02d: native virtual remote
 Paired device selection, pinned TLS command session 6466, negotiated native key controls, foreground D-pad/Home/Back/volume/media/power. Hardware tests and native discovery-to-pair integration pending. No APK requested.
+
+## CON-02e: select discovered native TV
+Click discovery result → validate native private endpoint → known certificate opens remote, unknown address opens prefilled pairing. Pair success offers direct control. Late pairing timeout callbacks ignored. Changed IP still requires fresh pairing. No APK requested.

@@ -58,7 +58,7 @@
     <string name="native_searching">Поиск штатной службы Remote v2…</string>
     <string name="native_finished">Поиск завершён. Ниже сетевые объявления, а не проверенные телевизоры.</string>
     <string name="native_error">Не удалось выполнить поиск штатной службы пульта.</string>
-    <string name="native_unverified">Штатное сопряжение доступно по ручному адресу. После сопряжения откройте штатный пульт.</string>
+    <string name="native_unverified">Выберите найденный телевизор для сопряжения или открытия пульта. Сертификат проверяется при подключении.</string>
     <string name="native_pair_title">Сопряжение Android TV / Google TV</string>
     <string name="native_pair_help">Введите локальный IPv4-адрес телевизора. Телевизор должен показать штатный код сопряжения. Подключайте только своё устройство.</string>
     <string name="native_pair_forget">Забыть адрес</string>

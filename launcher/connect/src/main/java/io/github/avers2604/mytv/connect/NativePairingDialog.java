@@ -13,12 +13,15 @@ final class NativePairingDialog implements AutoCloseable {
     private final NativePairedTv saved;
     private final NativePairingConnection connection=new NativePairingConnection();
     private AlertDialog dialog;
-    private boolean closed;
+    private boolean closed,terminal;
+    private final java.util.function.Consumer<String> paired;
     private final Runnable deadline=()->end(R.string.native_pair_timeout);
 
-    private NativePairingDialog(Activity activity){this.activity=activity;saved=new NativePairedTv(activity);}
-    static NativePairingDialog show(Activity activity){
-        NativePairingDialog d=new NativePairingDialog(activity);d.address();return d;
+    private NativePairingDialog(Activity activity,java.util.function.Consumer<String> paired){
+        this.activity=activity;this.paired=paired;saved=new NativePairedTv(activity);
+    }
+    static NativePairingDialog show(Activity activity,String initial,java.util.function.Consumer<String> paired){
+        NativePairingDialog d=new NativePairingDialog(activity,paired);d.address(initial);return d;
     }
     private void replace(AlertDialog next){
         if(dialog!=null){dialog.setOnDismissListener(null);dialog.dismiss();}
@@ -26,9 +29,10 @@ final class NativePairingDialog implements AutoCloseable {
         next.setOnDismissListener(x->close());
         next.show();
     }
-    private void address(){
+    private void address(String initial){
         EditText address=new EditText(activity);address.setSingleLine(true);address.setHint(R.string.probe_address);
         address.setFilters(new InputFilter[]{new InputFilter.LengthFilter(15)});
+        address.setText(initial);
         replace(new AlertDialog.Builder(activity).setTitle(R.string.native_pair_title)
             .setMessage(R.string.native_pair_help).setView(address)
             .setPositiveButton(android.R.string.ok,null)
@@ -58,7 +62,7 @@ final class NativePairingDialog implements AutoCloseable {
             try{connection.begin(ip,expected);ok=true;}catch(Exception ignored){}
             final boolean ready=ok;
             main.post(()->{
-                if(closed)return;
+                if(closed||terminal)return;
                 main.removeCallbacks(deadline);
                 if(ready)code(ip);else end(R.string.native_pair_failed);
             });
@@ -85,15 +89,27 @@ final class NativePairingDialog implements AutoCloseable {
                 try{fingerprint=connection.finish(value);}catch(Exception ignored){}
                 final String result=fingerprint;
                 main.post(()->{
-                    if(closed)return;
+                    if(closed||terminal)return;
                     main.removeCallbacks(deadline);
-                    end(result!=null&&saved.save(ip,result)?R.string.native_pair_success:R.string.native_pair_failed);
+                    if(result!=null&&saved.save(ip,result))success(ip);
+                    else end(R.string.native_pair_failed);
                 });
             },"MyTV-native-pair-finish").start();
         });
     }
+    private void success(String ip){
+        if(closed||terminal)return;terminal=true;
+        connection.close();main.removeCallbacks(deadline);
+        replace(new AlertDialog.Builder(activity).setTitle(R.string.native_pair_title)
+            .setMessage(R.string.native_pair_success)
+            .setPositiveButton(R.string.native_control_title,null)
+            .setNegativeButton(android.R.string.cancel,null).create());
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            if(closed)return;close();paired.accept(ip);
+        });
+    }
     private void end(int message){
-        if(closed)return;
+        if(closed||terminal)return;terminal=true;
         connection.close();main.removeCallbacks(deadline);
         replace(new AlertDialog.Builder(activity).setTitle(R.string.native_pair_title)
             .setMessage(message).setPositiveButton(android.R.string.ok,null).create());

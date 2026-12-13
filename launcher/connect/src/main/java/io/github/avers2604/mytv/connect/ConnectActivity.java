@@ -70,7 +70,7 @@ public final class ConnectActivity extends Activity {
         nativeScan.setOnClickListener(v -> {
             cancelResolve(); stopDiscovery(R.string.ready); disconnect();
             if (nativeDiscovery != null) nativeDiscovery.close();
-            nativeDiscovery = NativeRemoteDiscovery.show(this);
+            nativeDiscovery = NativeRemoteDiscovery.show(this, this::nativeSelected);
         });
         layout.addView(nativeScan);
         Button nativePair=new Button(this);
@@ -79,7 +79,7 @@ public final class ConnectActivity extends Activity {
             cancelResolve();stopDiscovery(R.string.ready);disconnect();
             if(nativeDiscovery!=null){nativeDiscovery.close();nativeDiscovery=null;}
             if(nativePairing!=null)nativePairing.close();
-            nativePairing=NativePairingDialog.show(this);
+            nativePairing=NativePairingDialog.show(this, "", this::openNativeRemote);
         });
         layout.addView(nativePair);
         Button nativeControl=new Button(this);
@@ -122,6 +122,25 @@ public final class ConnectActivity extends Activity {
         controls.setOrientation(LinearLayout.VERTICAL);
         layout.addView(controls);
         setContentView(scroll);
+    }
+
+    private void nativeSelected(String address){
+        if(!started)return;
+        nativeDiscovery=null;
+        NativePairedTv store=new NativePairedTv(this);
+        if(ConnectIdentity.parse(store.pin(address))!=null){
+            openNativeRemote(address);
+        }else{
+            if(nativePairing!=null)nativePairing.close();
+            nativePairing=NativePairingDialog.show(this,address,this::openNativeRemote);
+        }
+    }
+
+    private void openNativeRemote(String address){
+        if(!started)return;
+        if(nativePairing!=null){nativePairing.close();nativePairing=null;}
+        if(nativeRemote!=null)nativeRemote.close();
+        nativeRemote=NativeRemoteDialog.show(this,address);
     }
 
     @SuppressWarnings("deprecation")

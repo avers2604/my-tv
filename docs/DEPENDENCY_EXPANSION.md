@@ -194,3 +194,6 @@ Owner decision 2026-12-13: Kotlin migration is the final planned development pha
 
 ## Optional Rust compute
 See docs/RUST_PLAN.md for module map, candidate crates (not resolved dependencies), ABI/JNI limits and measured acceptance. Java-first implementation, native batch prototype only after baseline; Kotlin remains final Android-layer migration. Do not bundle the full candidate stack.
+
+## LIB-08a — implementation started
+Shared catalog at gradle/libs.versions.toml. AGP 8.7.3 / compileSdk 35, Gradle 8.9, JDK 17; min 30/target 34 retained. Previous SDK 34 constraints in research sections are historical. Candidate dependencies not activated yet. CI release AAR metadata + unit/lint + resolved dependency reports; actual verification pending. Next graph review, compatible first library integration, local photo feature.

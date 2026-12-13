@@ -29,7 +29,7 @@ jobs:
           MY_TV_SIGNING_ALIAS: ${{ secrets.MY_TV_SIGNING_ALIAS }}
           MY_TV_SIGNING_KEY_PASSWORD: ${{ secrets.MY_TV_SIGNING_KEY_PASSWORD }}
         run: |
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          sdkmanager "platforms;android-35" "build-tools;34.0.0"
           ./gradlew --no-daemon :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/my-tv-launcher.apk"

@@ -98,7 +98,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platforms;android-34 build-tools;34.0.0'
+          packages: 'platforms;android-35 build-tools;34.0.0'
       - name: Unit tests and lint
         env:
           MODULE: ${{ matrix.module }}
@@ -109,7 +109,21 @@ jobs:
             winter) cd addons/winter-cabin; tasks=":app" ;;
             *) exit 1 ;;
           esac
-          bash ./gradlew --no-daemon "${tasks}:testReleaseUnitTest" "${tasks}:lintRelease"
+          bash ./gradlew --no-daemon "${tasks}:checkReleaseAarMetadata" "${tasks}:testReleaseUnitTest" "${tasks}:lintRelease"
+      - name: Export dependency resolution reports
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          case "$MODULE" in
+            tv) cd launcher; tasks=":app" ; dir=app ;;
+            connect) cd launcher; tasks=":connect" ; dir=connect ;;
+            winter) cd addons/winter-cabin; tasks=":app" ; dir=app ;;
+            *) exit 1 ;;
+          esac
+          mkdir -p "$dir/build/reports/dependencies"
+          for cfg in releaseRuntimeClasspath releaseCompileClasspath; do
+            bash ./gradlew --no-daemon --console=plain "${tasks}:dependencies" --configuration "$cfg" > "$dir/build/reports/dependencies/$cfg.txt"
+          done
       - name: Build debug APK (manual runs only)
         if: github.event_name == 'workflow_dispatch' && inputs.build_apk
         env:

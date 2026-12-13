@@ -16,6 +16,7 @@ class SelectModulesTest(unittest.TestCase):
         self.assertEqual(["tv", "winter"], affected(["launcher/app/build.gradle", "addons/winter-cabin/app/build.gradle"]))
         self.assertEqual(["tv", "connect", "winter"], affected([".github/workflows/validate.yml"]))
         self.assertEqual(["tv", "connect", "winter"], affected(["new-shared-file"]))
+        self.assertEqual(["tv", "connect", "winter"], affected(["gradle/libs.versions.toml"]))
 
 if __name__ == "__main__":
     unittest.main()

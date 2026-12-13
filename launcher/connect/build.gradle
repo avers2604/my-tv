@@ -1,15 +1,15 @@
 plugins {
     id 'com.android.application'
-    id 'com.google.protobuf' version '0.9.5'
+    alias(libs.plugins.protobuf)
 }
 
 android {
     namespace 'io.github.avers2604.mytv.connect'
-    compileSdk 34
+    compileSdk libs.versions.compileSdk.get().toInteger()
     defaultConfig {
         applicationId 'io.github.avers2604.mytv.connect'
-        minSdk 30
-        targetSdk 34
+        minSdk libs.versions.minSdk.get().toInteger()
+        targetSdk libs.versions.targetSdk.get().toInteger()
         versionCode 1
         versionName '0.1-dev'
     }
@@ -20,7 +20,7 @@ android {
     }
 }
 protobuf {
-    protoc { artifact = 'com.google.protobuf:protoc:4.34.1' }
+    protoc { artifact = "com.google.protobuf:protoc:${libs.versions.protobuf.get()}" }
     generateProtoTasks {
         all().configureEach { task ->
             task.builtins { java { option 'lite' } }
@@ -29,8 +29,8 @@ protobuf {
 }
 
 dependencies {
-    implementation 'com.google.protobuf:protobuf-javalite:4.34.1'
-    implementation 'com.google.zxing:core:3.5.4'
-    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
-    testImplementation 'junit:junit:4.13.2'
+    implementation libs.protobuf.lite
+    implementation libs.zxing.core
+    implementation libs.zxing.embedded
+    testImplementation libs.junit
 }

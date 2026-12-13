@@ -137,3 +137,54 @@ https://github.com/uber/NullAway
 https://source.android.com/docs/devices/tv/hdmi-cec
 
 Source capabilities checked; no resolved dependency graph, security clearance, version pin or measured performance established for this batch.
+
+## LIB-06 — final extended research pass: procedural math, build governance and lightweight launcher references
+
+Android 11+ remains the minimum. Candidate/source review, not a dependency resolution or implementation. No production additions in this commit.
+
+| Candidate | Concrete task | Gate |
+|---|---|---|
+| FastNoise Lite (Java / GLSL) | Seeded noise for clouds, fog, fire and water; precompute bounded low-resolution fields or evaluate in shaders | P1; MIT, pin reviewed revision and retain notices; avoid full-screen per-pixel Java work |
+| FastNoise2 (C++ SIMD) | Alternative noise generation if CPU benchmark proves bottleneck | P3; isolated NDK prototype, ABI/size and thermal comparison; do not bundle alongside Lite by default |
+| JOML | Matrices, vectors and transforms for GLES scene prototype | P2; compare platform android.opengl.Matrix for small use cases; verify Android artifact/version |
+| Khronos KTX-Software / Basis Universal | Compressed local texture assets if 3D renderer needs them | P3; optional prototype only; check device GPU formats, NDK/ABI and size; current procedural scenes need no textures |
+| Subsampling Scale Image View | Large local photo inspection / cropped preview | P2; compare native ImageDecoder/BitmapRegionDecoder, D-pad accessibility and maintenance before adoption |
+| Android ImageDecoder (platform API) | Target-size decoding and color space for local wallpapers | P1; API 28+, already available under API 30 floor, avoid redundant image stack |
+| RenderNode / HardwareRenderer (platform API) | Cache stable landscape geometry; study display-list reuse | P1 experimental, preserve hardware Canvas fallback and correct invalidation; no software bitmap or second surface required for basic display-list experiment |
+| Perfetto / Simpleperf | Investigate CPU/GPU scheduling, startup and render hotspots on authorized test devices | P1 development tools only; do not enable persistent collection in user APK |
+| Dependency Analysis Gradle Plugin (AutonomousApps) | Find unused/transitive dependency mistakes before adding more libraries | P1 build-only; choose AGP 8.5.2 compatible version or upgrade toolchain separately; review advice rather than deleting blindly |
+| Dropbox Dependency Guard | Detect unexpected resolved dependency graph changes | P1 build-only; baseline release runtime classpath and review diffs; complement or use Gradle locking, not substitute integrity verification |
+| Cash App Licensee | Check licenses of resolved dependency graph | P1 build-only; approved license policy and manual review of unknowns, no automatic approval |
+| Gradle dependency verification | Validate artifacts via reviewed checksums/signatures | P1 native Gradle tooling; bootstrap trusted metadata, never blindly trust first resolution |
+| JCTools | Concurrent bounded queue prototype if renderer/network profiling identifies contention | P3; verify ART support and measure against existing executors; do not add merely for speed claims |
+
+### Additional upstream references (not dependencies)
+- HushLauncher: Java-style weather/icon-pack and compact TV home reference. Review actual source and license before reusing anything; no tracker blocking or DNS changes planned.
+- SimonsLauncher: study off-main-thread target-size artwork decoding, focus behavior and safe-mode UX; published measurements are maintainer reports, not My TV results. Verify license compatibility before copying.
+- TV-Home (LHesiquio): minimal Java home and HDMI source presentation, useful comparison for keeping Lite small.
+- OpenTV: Java Apple TV-style launcher reference, app focus restoration and artwork cache.
+- Lounge: investigate baseline-profile workflow and native-module design only; current Rust/NDK/JDK 21 / SDK 37 toolchain is not a drop-in for My TV. No streaming discovery/backend integration planned.
+- No ADB self-debugging, stock launcher disabling, root or extra system privileges adopted from upstream projects.
+
+### Sources
+https://github.com/Auburn/FastNoiseLite
+https://github.com/Auburn/FastNoise2
+https://github.com/JOML-CI/JOML
+https://github.khronos.org/KTX-Software/
+https://github.com/davemorrissey/subsampling-scale-image-view
+https://developer.android.com/reference/android/graphics/ImageDecoder
+https://developer.android.com/reference/android/graphics/RenderNode
+https://developer.android.com/reference/android/graphics/HardwareRenderer
+https://developer.android.com/topic/performance/inspecting-overview
+https://github.com/autonomousapps/dependency-analysis-gradle-plugin
+https://github.com/dropbox/dependency-guard
+https://github.com/cashapp/licensee
+https://docs.gradle.org/current/userguide/dependency_verification.html
+https://github.com/JCTools/JCTools
+https://github.com/hush-tv/HushLauncher
+https://github.com/simonsruggi/simonslauncher
+https://github.com/LHesiquio/TV-Home
+https://github.com/titanxdevz/OpenTV
+https://github.com/Gingerbreadfork/lounge
+
+Priority next: freeze research list, migrate existing versions to version catalog, capture resolved dependencies, validate licenses and metadata, then implement small feature batches with actual usages. First: photo metadata/SAF and noise prototype, followed by diagnostics and focus comparison. No blanket addition of candidate dependencies. Actual APK size, device compatibility, security review and performance remain unverified.

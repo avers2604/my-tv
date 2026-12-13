@@ -24,6 +24,7 @@ final class LiveWeatherView extends View {
     private GpuAbstractEffect.Backend gpuAbstract;
     private boolean gpuAbstractAttempted;
     private IndoorScenes indoor;
+    private AquariumScene aquarium;
     private LiveSceneOptions.Scene selectedScene=LiveSceneOptions.Scene.LAKE;
     private LiveSceneOptions.Scene explicitScene;
     private final SceneFade sceneFade=new SceneFade();
@@ -123,7 +124,9 @@ final class LiveWeatherView extends View {
         boolean fresh=r!=null&&LiveWeatherPolicy.fresh(r.timestamp,System.currentTimeMillis());
         LiveSceneOptions.Scene next=WeatherSceneSelection.choose(fallback,automatic,weather,fresh,fresh?r.weatherCode:-1);
         // Allocate the next scene's reusable geometry outside onDraw, before fade starts.
-        if(next==LiveSceneOptions.Scene.FIREPLACE||next==LiveSceneOptions.Scene.AQUARIUM||next==LiveSceneOptions.Scene.WINDOW){
+        if(next==LiveSceneOptions.Scene.AQUARIUM){
+            if(aquarium==null)aquarium=new AquariumScene(weak);
+        }else if(next==LiveSceneOptions.Scene.FIREPLACE||next==LiveSceneOptions.Scene.WINDOW){
             if(indoor==null)indoor=new IndoorScenes(weak);
         }else if(next.artistic()&&artistic==null)artistic=new ArtisticScenes(weak);
         if(next==LiveSceneOptions.Scene.ABSTRACT&&!gpuAbstractAttempted&&running()){
@@ -199,8 +202,8 @@ final class LiveWeatherView extends View {
         int saved=canvas.save();canvas.scale(w,h);
         if(selectedScene==LiveSceneOptions.Scene.FIREPLACE&&indoor!=null){
             indoor.fireplace(canvas,landscapePhase);
-        }else if(selectedScene==LiveSceneOptions.Scene.AQUARIUM&&indoor!=null){
-            indoor.aquarium(canvas,landscapePhase,w/h);
+        }else if(selectedScene==LiveSceneOptions.Scene.AQUARIUM&&aquarium!=null){
+            aquarium.draw(canvas,landscapePhase,w/h);
         }else if(selectedScene.artistic()&&artistic!=null){
             switch(selectedScene){
                 case AURORA:artistic.aurora(canvas,landscapePhase);break;

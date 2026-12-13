@@ -13,15 +13,14 @@ import java.util.Random;
 final class IndoorScenes {
     private static final double TAU=2*Math.PI;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path flame=new Path(),tail=new Path(),plant=new Path();
+    private final Path flame=new Path();
     private final Matrix transform=new Matrix();
-    private final int flames,fish;
+    private final int flames;
     private final boolean weak;
     private final float[] emberX,emberY,emberR;
     private final Path[] bark=new Path[4];
     private final float[] x,y,size;
     private final Shader firebox=new LinearGradient(0,0,0,1,0xff090708,0xff2b1510,Shader.TileMode.CLAMP);
-    private final Shader water=new LinearGradient(0,0,0,1,0xff16485d,0xff031c29,Shader.TileMode.CLAMP);
     private final Shader fire=new LinearGradient(0,-1,0,0,
         new int[]{0x00ff3b0a,0xafff5516,0xffff9a25,0xffffcc66,0xffd85c1b},
         new float[]{0,.17f,.52f,.83f,1},Shader.TileMode.CLAMP);
@@ -32,7 +31,7 @@ final class IndoorScenes {
     private final Shader glow=new RadialGradient(0,0,1,new int[]{0x80e77b33,0x00e77b33},null,Shader.TileMode.CLAMP);
     IndoorScenes(boolean weak){
         this.weak=weak;
-        flames=IndoorScenePolicy.flames(weak);fish=IndoorScenePolicy.fish(weak);
+        flames=IndoorScenePolicy.flames(weak);
         int n=IndoorScenePolicy.drops(weak);x=new float[n];y=new float[n];size=new float[n];
         Random rng=new Random(129);
         for(int i=0;i<n;i++){x[i]=rng.nextFloat();y[i]=rng.nextFloat();size[i]=.6f+rng.nextFloat();}
@@ -49,7 +48,6 @@ final class IndoorScenes {
                 bark[i].moveTo(xx,yy);bark[i].lineTo(Math.min(.33f,xx+.02f+rng.nextFloat()*.06f),yy+.006f*(rng.nextFloat()-.5f));
             }
         }
-        tail.moveTo(-.65f,0);tail.lineTo(-1.25f,-.55f);tail.lineTo(-1.25f,.55f);tail.close();
     }
     private static float wave(float phase,int cycles,float offset){
         return (float)Math.sin(TAU*phase*cycles/ArtisticScenePolicy.PERIOD+offset);
@@ -115,38 +113,6 @@ final class IndoorScenes {
             p.setColor(0xff4b2818);c.drawOval(xx+.309f,.867f,xx+.332f,.923f,p);
             c.restoreToCount(saved);
         }
-    }
-    void aquarium(Canvas c,float phase,float aspect){
-        background(c,water);
-        for(int i=0;i<fish;i++){
-            float travel=IndoorScenePolicy.progress(phase,3+i%3,x[i]);
-            boolean right=i%2==0;
-            float xx=right?travel*1.35f-.175f:1.175f-travel*1.35f;
-            float yy=.12f+y[i]*.56f+.025f*wave(phase,11,y[i]*6);
-            float r=.031f*size[i];
-            int saved=c.save();c.translate(xx,yy);c.scale(right?r:-r,r*aspect);
-            p.setColor(i%3==0?0xffdda763:i%3==1?0xff69b8cb:0xffa9cdb5);
-            c.drawPath(tail,p);c.drawOval(-.8f,-.42f,1,.42f,p);
-            p.setColor(0xff183646);c.drawCircle(.65f,-.08f,.085f,p);c.restoreToCount(saved);
-        }
-        rect(c,0xff152b2d,0,.87f,1,1);
-        for(int i=0;i<fish;i++){
-            float xx=x[i],h=.08f+size[i]*.12f;
-            float sway=.045f*wave(phase,13,x[i]*6);
-            plant.rewind();plant.moveTo(xx,.9f);
-            plant.quadTo(xx+sway,.9f-h*.55f,xx+sway*.5f,.9f-h);
-            p.setColor(i%2==0?0xff427f72:0xff356d63);
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.008f);
-            c.drawPath(plant,p);p.setStyle(Paint.Style.FILL);
-        }
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.0015f);
-        for(int i=0;i<x.length;i++){
-            float t=IndoorScenePolicy.progress(phase,9+i%5,y[i]);
-            float yy=1-t,xx=x[i]+.012f*wave(phase,17,x[i]*6);
-            p.setColor(0xffc7edf0);p.setAlpha(Math.round(85*Math.min(1,t*8)));
-            float r=.0025f*size[i];c.drawOval(xx-r,yy-r*aspect,xx+r,yy+r*aspect,p);
-        }
-        p.setStyle(Paint.Style.FILL);
     }
     void window(Canvas c,float phase,float rain,float night,float aspect){
         // Fixed drop slots fade individually with rain intensity; no abrupt count changes.

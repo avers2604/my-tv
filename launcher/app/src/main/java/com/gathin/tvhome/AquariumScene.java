@@ -1,0 +1,125 @@
+package com.gathin.tvhome;
+
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.LinearGradient;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
+import android.graphics.Matrix;
+import java.util.Random;
+
+/** Original layered aquarium. No image, video, audio or offscreen buffers. */
+final class AquariumScene {
+    private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Matrix matrix=new Matrix();
+    private final Path body=new Path(),tail=new Path(),fin=new Path(),leaf=new Path(),ripple=new Path();
+    private final boolean weak;
+    private final float[] xs,ys,sizes;
+    private final Shader water=new LinearGradient(0,0,0,1,
+        new int[]{0xff27677b,0xff0c4055,0xff041f2d},null,Shader.TileMode.CLAMP);
+    private final Shader light=new RadialGradient(0,0,1,
+        new int[]{0x668ee2e5,0x008ee2e5},null,Shader.TileMode.CLAMP);
+    private final Shader sand=new LinearGradient(0,.82f,0,1,0xff486b64,0xff172d32,Shader.TileMode.CLAMP);
+    private final Shader[] skin={
+        new LinearGradient(0,-.55f,0,.55f,new int[]{0xff925c35,0xffedb665,0xfff1d7a2},null,Shader.TileMode.CLAMP),
+        new LinearGradient(0,-.55f,0,.55f,new int[]{0xff326e8e,0xff6abfc8,0xffc5e0dc},null,Shader.TileMode.CLAMP),
+        new LinearGradient(0,-.55f,0,.55f,new int[]{0xff427e78,0xffa4cbb0,0xffd6e5cb},null,Shader.TileMode.CLAMP)};
+    AquariumScene(boolean weak){
+        this.weak=weak;
+        int n=Math.max(AquariumMotion.caustics(weak),IndoorScenePolicy.drops(weak));
+        xs=new float[n];ys=new float[n];sizes=new float[n];
+        Random rng=new Random(7319);
+        for(int i=0;i<n;i++){xs[i]=rng.nextFloat();ys[i]=rng.nextFloat();sizes[i]=.65f+rng.nextFloat()*.7f;}
+    }
+    private void rect(Canvas c,Shader shader,float left,float top,float right,float bottom){
+        p.setShader(shader);p.setAlpha(255);c.drawRect(left,top,right,bottom,p);p.setShader(null);
+    }
+    private void light(Canvas c,float phase){
+        for(int i=0;i<(weak?2:4);i++){
+            float x=.12f+i*.25f+.04f*AtmospherePolicy.wave(phase,4,i);
+            matrix.reset();matrix.setScale(.22f,.62f);matrix.postTranslate(x,.18f);
+            light.setLocalMatrix(matrix);p.setShader(light);p.setAlpha(155);
+            c.drawRect(x-.22f,0,x+.22f,.8f,p);p.setShader(null);
+        }
+    }
+    private void floor(Canvas c,float phase){
+        rect(c,sand,0,.82f,1,1);
+        for(int i=0;i<AquariumMotion.caustics(weak);i++){
+            float x=xs[i]+.025f*AtmospherePolicy.wave(phase,8+i%4,ys[i]*7);
+            float y=.825f+ys[i]*.17f,w=.025f+ys[i]*.06f;
+            ripple.rewind();ripple.moveTo(x-w,y);ripple.quadTo(x,y-.009f,x+w,y);
+            p.setColor(0xffb7e5cd);p.setAlpha(24+Math.round(20*(1+AtmospherePolicy.wave(phase,15, xs[i]*8))));
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.0015f);c.drawPath(ripple,p);p.setStyle(Paint.Style.FILL);
+        }
+        for(int i=0;i<(weak?5:12);i++){
+            float x=xs[i],y=.86f+ys[i]*.11f,r=.015f*sizes[i];
+            p.setColor(i%2==0?0xff385451:0xff506a60);
+            c.drawOval(x-r,y-r*.6f,x+r,y+r*.6f,p);
+        }
+    }
+    private void plants(Canvas c,float phase,boolean front){
+        int n=weak?4:9;
+        for(int i=0;i<n;i++){
+            float x=xs[i],h=(front?.20f:.13f)*sizes[i],base=front?.98f:.87f;
+            float sway=.03f*AtmospherePolicy.wave(phase,13,x*6);
+            for(int j=0;j<(weak?2:4);j++){
+                float bend=(j-1.5f)*.018f+sway;
+                leaf.rewind();leaf.moveTo(x,base);
+                leaf.cubicTo(x-.012f,base-h*.45f,x+bend-.015f,base-h*.8f,x+bend,base-h);
+                leaf.cubicTo(x+bend+.012f,base-h*.72f,x+.018f,base-h*.35f,x,base);leaf.close();
+                p.setColor(front?0xff25594e:(j%2==0?0xff367d6b:0xff438f78));
+                c.drawPath(leaf,p);
+            }
+        }
+    }
+    private void fish(Canvas c,float phase,float aspect,int i){
+        float t=IndoorScenePolicy.progress(phase,3+i%3,xs[i]);
+        boolean right=i%2==0;
+        float xx=AquariumMotion.travel(t,right), yy=AquariumMotion.depth(phase,i,ys[i]);
+        float r=.032f*sizes[i]*(.7f+ys[i]*.6f);
+        float tall=i%3==1?1.24f:i%3==2?.78f:1f;
+        int saved=c.save();c.translate(xx,yy);c.scale(right?r:-r,r*aspect*tall);
+        float beat=AquariumMotion.tail(phase,i,xs[i]);
+        tail.rewind();tail.moveTo(-.68f,0);
+        tail.quadTo(-1.12f+beat*.4f,-.34f,-1.45f+beat,-.56f);
+        tail.lineTo(-1.31f+beat,0);tail.lineTo(-1.45f+beat,.56f);tail.close();
+        p.setColor(i%3==0?0xffd6a25f:i%3==1?0xff5a9fac:0xff77a38e);c.drawPath(tail,p);
+        body.rewind();body.moveTo(-.84f,0);
+        body.cubicTo(-.57f,-.48f,.05f,-.62f,.72f,-.28f);
+        body.quadTo(1.05f,-.10f,1,0);
+        body.cubicTo(.70f,.42f,-.37f,.55f,-.84f,0);body.close();
+        p.setShader(skin[i%skin.length]);p.setAlpha(255);c.drawPath(body,p);p.setShader(null);
+        fin.rewind();fin.moveTo(-.52f,-.27f);fin.quadTo(-.12f,-.86f,.22f,-.40f);fin.close();
+        p.setColor(0xffa4c8bd);p.setAlpha(115);c.drawPath(fin,p);
+        fin.rewind();fin.moveTo(.12f,.10f);
+        fin.quadTo(-.28f,.22f+beat*.12f,-.46f,.43f+beat*.25f);
+        fin.quadTo(.06f,.47f,.12f,.10f);fin.close();c.drawPath(fin,p);
+        if(!weak){
+            int clipped=c.save();c.clipPath(body);
+            p.setColor(i%3==0?0xff885937:0xff315c68);p.setAlpha(85);
+            for(int j=0;j<3;j++){
+                float x=-.49f+j*.30f;c.drawOval(x,-.48f,x+.11f,.48f,p);
+            }
+            c.restoreToCount(clipped);
+        }
+        p.setColor(0xffdce9d9);c.drawCircle(.69f,-.12f,.102f,p);
+        p.setColor(0xff16292f);c.drawCircle(.72f,-.12f,.068f,p);
+        p.setColor(0xfff4ffff);c.drawCircle(.74f,-.15f,.022f,p);
+        c.restoreToCount(saved);
+    }
+    void draw(Canvas c,float phase,float aspect){
+        rect(c,water,0,0,1,1);light(c,phase);floor(c,phase);plants(c,phase,false);
+        for(int i=0;i<AquariumMotion.fish(weak);i++)fish(c,phase,aspect,i);
+        plants(c,phase,true);
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.0011f);
+        for(int i=0;i<(weak?18:48);i++){
+            float t=IndoorScenePolicy.progress(phase,9+i%5,ys[i]);
+            float y=1-t,x=xs[i]+.012f*AtmospherePolicy.wave(phase,17,xs[i]*6);
+            float r=.0025f*sizes[i];p.setColor(0xffc7edf0);
+            p.setAlpha(Math.round(100*Math.min(1,Math.min(t,1-t)*8)));
+            c.drawOval(x-r,y-r*aspect,x+r,y+r*aspect,p);
+        }
+        p.setStyle(Paint.Style.FILL);
+    }
+}

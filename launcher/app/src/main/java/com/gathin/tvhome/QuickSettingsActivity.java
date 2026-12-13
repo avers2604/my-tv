@@ -202,6 +202,9 @@ public final class QuickSettingsActivity extends Activity {
             case AURORA:return R.string.ambient_scene_aurora;
             case SPACE:return R.string.ambient_scene_space;
             case ABSTRACT:return R.string.ambient_scene_abstract;
+            case FIREPLACE:return R.string.ambient_scene_fireplace;
+            case AQUARIUM:return R.string.ambient_scene_aquarium;
+            case WINDOW:return R.string.ambient_scene_window;
             default:return R.string.ambient_scene_lake;
         }
     }
@@ -236,6 +239,9 @@ public final class QuickSettingsActivity extends Activity {
                 case LIVE_AURORA: labels[i]=getString(R.string.ambient_scene_aurora);break;
                 case LIVE_SPACE: labels[i]=getString(R.string.ambient_scene_space);break;
                 case LIVE_ABSTRACT: labels[i]=getString(R.string.ambient_scene_abstract);break;
+                case LIVE_FIREPLACE: labels[i]=getString(R.string.ambient_scene_fireplace);break;
+                case LIVE_AQUARIUM: labels[i]=getString(R.string.ambient_scene_aquarium);break;
+                case LIVE_WINDOW: labels[i]=getString(R.string.ambient_scene_window);break;
                 case WINTER_CABIN: labels[i]=getString(R.string.ambient_catalog_cabin);break;
                 default: labels[i]=getString(R.string.ambient_catalog_system);
             }

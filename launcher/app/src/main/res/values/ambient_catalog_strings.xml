@@ -19,4 +19,7 @@
     <string name="ambient_scene_aurora">Northern lights</string>
     <string name="ambient_scene_space">Space · planet and stars</string>
     <string name="ambient_scene_abstract">Flowing gradients</string>
+    <string name="ambient_scene_fireplace">Fireplace</string>
+    <string name="ambient_scene_aquarium">Aquarium</string>
+    <string name="ambient_scene_window">Window · live weather</string>
 </resources>

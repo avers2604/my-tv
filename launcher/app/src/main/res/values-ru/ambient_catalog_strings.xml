@@ -19,4 +19,7 @@
     <string name="ambient_scene_aurora">Северное сияние</string>
     <string name="ambient_scene_space">Космос · планета и звёзды</string>
     <string name="ambient_scene_abstract">Динамическая абстракция</string>
+    <string name="ambient_scene_fireplace">Камин</string>
+    <string name="ambient_scene_aquarium">Аквариум</string>
+    <string name="ambient_scene_window">Погода за окном</string>
 </resources>

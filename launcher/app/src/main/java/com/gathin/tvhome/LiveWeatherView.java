@@ -20,6 +20,7 @@ final class LiveWeatherView extends View {
     private final LandscapeLayers landscape;
     private final ScenicBackdrops backdrops;
     private ArtisticScenes artistic;
+    private IndoorScenes indoor;
     private LiveSceneOptions.Scene selectedScene=LiveSceneOptions.Scene.LAKE;
     private LiveSceneOptions.Scene explicitScene;
     private LandscapeSeason season=LandscapeSeason.NEUTRAL;
@@ -77,8 +78,11 @@ final class LiveWeatherView extends View {
     private void readWeather(){
         android.content.SharedPreferences prefs=getContext().getSharedPreferences(Config.SETTINGS_NAME,Context.MODE_PRIVATE);
         selectedScene=explicitScene!=null?explicitScene:LiveSceneOptions.scene(prefs.getString(LiveSceneOptions.SCENE,null));
+        if(selectedScene==LiveSceneOptions.Scene.FIREPLACE||selectedScene==LiveSceneOptions.Scene.AQUARIUM||selectedScene==LiveSceneOptions.Scene.WINDOW){
+            if(indoor==null)indoor=new IndoorScenes(weak);
+        }
         if(selectedScene.artistic()){
-            if(artistic==null)artistic=new ArtisticScenes(weak);
+            if(artistic==null&&selectedScene!=LiveSceneOptions.Scene.FIREPLACE&&selectedScene!=LiveSceneOptions.Scene.AQUARIUM)artistic=new ArtisticScenes(weak);
             return;
         }
         String city=HomeWeather.city(getContext());
@@ -136,7 +140,11 @@ final class LiveWeatherView extends View {
         float dt=visible&&motionEnabled&&lastFrame>0?Math.min(0.1f,Math.max(0,(now-lastFrame)/1000f)):0;
         lastFrame=visible?now:0;step(dt);
         int saved=canvas.save();canvas.scale(w,h);
-        if(selectedScene.artistic()&&artistic!=null){
+        if(selectedScene==LiveSceneOptions.Scene.FIREPLACE&&indoor!=null){
+            indoor.fireplace(canvas,landscapePhase);
+        }else if(selectedScene==LiveSceneOptions.Scene.AQUARIUM&&indoor!=null){
+            indoor.aquarium(canvas,landscapePhase,w/h);
+        }else if(selectedScene.artistic()&&artistic!=null){
             switch(selectedScene){
                 case AURORA:artistic.aurora(canvas,landscapePhase);break;
                 case SPACE:artistic.space(canvas,landscapePhase,w/h);break;
@@ -183,6 +191,7 @@ final class LiveWeatherView extends View {
             paint.setColor(0xffffffff);paint.setAlpha(Math.round(187*snow));
             for(int i=0;i<px.length;i++)canvas.drawOval(snowX[i],snowY[i],snowX[i]+0.003f*speed[i],snowY[i]+0.005f*speed[i],paint);
         }
+        if(selectedScene==LiveSceneOptions.Scene.WINDOW&&indoor!=null)indoor.window(canvas,landscapePhase,rain,night);
         }
         if(homeShade>0){paint.setColor(homeShade<<24);canvas.drawRect(0,0,1,1,paint);}
         canvas.restoreToCount(saved);removeCallbacks(frame);

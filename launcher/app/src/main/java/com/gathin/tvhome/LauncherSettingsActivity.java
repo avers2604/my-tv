@@ -80,6 +80,21 @@ public final class LauncherSettingsActivity extends Activity {
             changed();
             refresh();
         });
+        findViewById(R.id.performanceModeChoice).setOnClickListener(v -> {
+            String[] ids = {PerformancePolicy.AUTO, PerformancePolicy.LITE, PerformancePolicy.NORMAL};
+            CharSequence[] labels = {getString(R.string.performance_auto), getString(R.string.performance_lite),
+                    getString(R.string.performance_normal)};
+            String current = PerformanceMode.selection(this);
+            int selected = PerformancePolicy.LITE.equals(current) ? 1 : PerformancePolicy.NORMAL.equals(current) ? 2 : 0;
+            new AlertDialog.Builder(this).setTitle(R.string.performance_mode_title)
+                    .setSingleChoiceItems(labels, selected, (dialog, index) -> {
+                        choices.edit().putString(PerformanceMode.KEY, ids[index]).apply();
+                        changed();
+                        reloadLocalChoices();
+                        refresh();
+                        dialog.dismiss();
+                    }).setNegativeButton(android.R.string.cancel, null).show();
+        });
         View reorderChoice = findViewById(R.id.reorderChoice);
         reorderChoice.setVisibility(config.launcherSettingsButton ? View.VISIBLE : View.GONE);
         reorderChoice.setOnClickListener(v -> {
@@ -541,6 +556,13 @@ public final class LauncherSettingsActivity extends Activity {
     }
 
     private void refresh() {
+        boolean lite = PerformanceMode.isLite(this);
+        String mode = PerformanceMode.selection(this);
+        int modeLabel = PerformancePolicy.LITE.equals(mode) ? R.string.performance_lite
+                : PerformancePolicy.NORMAL.equals(mode) ? R.string.performance_normal
+                : lite ? R.string.performance_auto_lite : R.string.performance_auto_normal;
+        ((TextView) findViewById(R.id.performanceModeChoice)).setText(
+                getString(R.string.performance_mode_state, getString(modeLabel)));
         TextView shortcut = findViewById(R.id.ambientTricolorChoice);
         boolean ambient = HomeDesign.useAmbient(choices.getString(HomeDesign.KEY, HomeDesign.CLASSIC),
                 getResources().getBoolean(R.bool.rtl_menu_bar));
@@ -568,8 +590,11 @@ public final class LauncherSettingsActivity extends Activity {
                 getString(animations ? R.string.on : R.string.off)));
         advancedChoice.setText(getString(R.string.advanced_effects_state,
                 getString(advancedEffects ? R.string.on : R.string.off)));
-        advancedChoice.setEnabled(animations);
-        advancedChoice.setAlpha(animations ? 1f : 0.5f);
+        animationsChoice.setEnabled(!lite);
+        animationsChoice.setFocusable(!lite);
+        animationsChoice.setAlpha(lite ? 0.5f : 1f);
+        advancedChoice.setEnabled(!lite && animations);
+        advancedChoice.setAlpha(!lite && animations ? 1f : 0.5f);
         String wallpaperCurrent = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
         wallpaperChoice.setText(getString(R.string.wallpaper_state,
                 "none".equals(wallpaperCurrent) ? getString(R.string.wallpaper_none)

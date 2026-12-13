@@ -35,6 +35,12 @@
             android:text="@string/ambient_tricolor_title" />
 
         <TextView
+            android:id="@+id/performanceModeChoice"
+            style="@style/SettingsRow"
+            android:layout_marginTop="8dp"
+            android:text="@string/performance_mode_title" />
+
+        <TextView
             android:id="@+id/tvProfileChoice"
             style="@style/SettingsRow"
             android:layout_marginTop="18dp"

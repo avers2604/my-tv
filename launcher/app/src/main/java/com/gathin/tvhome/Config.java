@@ -769,6 +769,27 @@ final class Config {
             gameDay = "";
         }
 
+        // Effective rendering policy only: never overwrite the user's saved appearance or HDMI choices.
+        if (PerformanceMode.isLite(ctx)) {
+            animations = false;
+            advancedEffects = false;
+            reducedMotion = true;
+            focusOvershoot = false;
+            ambientGlow = false;
+            appGlow = false;
+            glowSnap = false;
+            skyIntensity = 0;
+            dockGlass = false;
+            clockGlow = false;
+            cinematic = false;
+            cinematicDots = false;
+            fadeRows = false;
+            showStats = false;
+            gameDay = "";
+            rotationMinutes = 0;
+            wallpaperTrueColor = false;
+        }
+
         return new Config(dock, fillDock, hidden, libraryApps, libraryExcludedApps, liveTv, liveTvAction, liveTvInputId, packageMap(launchActions), packageMap(appLabels),
                 packageMap(appBanners), panelService, panelAction, panelExtra, coocaaSources, inputAction, inputSources, inputUriScheme, Math.max(1, columns),
                 Math.max(0, rowsBelow), animations, advancedEffects, shamsi, greetingName, moduleCards, reducedMotion, bootToLiveTv,

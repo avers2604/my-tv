@@ -6,4 +6,11 @@
     <string name="ambient_watch_tv">Смотреть Триколор</string>
     <string name="ambient_tricolor_title">Кнопка Триколора на главном экране</string>
     <string name="ambient_tricolor_state">Кнопка Триколора: %1$s</string>
+    <string name="performance_mode_title">Режим производительности</string>
+    <string name="performance_mode_state">Производительность: %1$s</string>
+    <string name="performance_auto">Автоматический</string>
+    <string name="performance_lite">Lite — слабый телевизор</string>
+    <string name="performance_normal">Обычный</string>
+    <string name="performance_auto_lite">Авто (Lite)</string>
+    <string name="performance_auto_normal">Авто (обычный)</string>
 </resources>

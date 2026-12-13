@@ -75,4 +75,7 @@
     <string name="av_cap_route_restricted">Ограничен или отключён</string>
     <string name="av_cap_route_missing">Не найден</string>
     <string name="av_cap_route_note">Наличие компонента не подтверждает открытие нужного меню, сохранение HDMI или возможность изменения аппаратных параметров.</string>
+    <string name="av_cap_platform">Семейство прошивки TCL</string>
+    <string name="av_cap_platform_unknown">Не определено</string>
+    <string name="av_cap_platform_note">Определение семейства носит справочный характер и не разрешает изменение аппаратных параметров.</string>
 </resources>

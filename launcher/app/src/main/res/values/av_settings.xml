@@ -75,4 +75,7 @@
     <string name="av_cap_route_restricted">Restricted or disabled</string>
     <string name="av_cap_route_missing">Not resolved</string>
     <string name="av_cap_route_note">A resolved component does not prove that the correct menu opens, that HDMI remains active or that a hardware setting can be changed.</string>
+    <string name="av_cap_platform">Detected TCL firmware family</string>
+    <string name="av_cap_platform_unknown">Unknown / not identified</string>
+    <string name="av_cap_platform_note">Firmware identification is informational; it does not enable any hardware writes.</string>
 </resources>

@@ -8,6 +8,7 @@ import android.content.pm.ComponentInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.provider.Settings;
+import android.os.Build;
 
 /** Read-only firmware discovery. Never invokes an undocumented service or hardware setter. */
 final class TclAvAdapter {
@@ -16,6 +17,13 @@ final class TclAvAdapter {
     private TclAvAdapter() {}
 
     static void appendReport(Context context, StringBuilder out) {
+        TclPlatform family = TclPlatform.detect(Build.MANUFACTURER, Build.BRAND,
+                Build.DISPLAY, Build.PRODUCT, Build.DEVICE, Build.BOARD, Build.HARDWARE);
+        out.append(context.getString(R.string.av_cap_platform)).append(": ")
+                .append(family == TclPlatform.UNKNOWN
+                        ? context.getString(R.string.av_cap_platform_unknown) : family.name())
+                .append('\n');
+        out.append(context.getString(R.string.av_cap_platform_note)).append('\n');
         PackageManager pm = context.getPackageManager();
         describe(context, out, "TCL / DISPLAY_SETTINGS", pm.resolveActivity(
                 new Intent(Settings.ACTION_DISPLAY_SETTINGS).setPackage(TCL),

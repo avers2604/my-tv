@@ -105,7 +105,7 @@ public final class QuickSettingsActivity extends Activity {
         if (nativeAv != null) {
             addRow(rows, R.drawable.ic_picture, R.string.av_native_settings, 0, nativeAv);
         }
-        addRow(rows, R.drawable.ic_picture, R.string.quick_saver, 0, screensaverIntent());
+        addRow(rows, R.drawable.ic_picture, R.string.ambient_catalog_title, null, this::showAmbientCatalog);
         int sleepMinutes = SleepTimer.minutesLeft(this);
         TextView sleepStatus = addRow(rows, R.drawable.ic_settings, R.string.sleep_timer,
                 sleepMinutes > 0 ? getString(R.string.watch_remaining, sleepMinutes) : getString(R.string.off),
@@ -173,9 +173,36 @@ public final class QuickSettingsActivity extends Activity {
         return hint;
     }
 
-    private Intent screensaverIntent() {
-        Intent cabin = OpenOnStart.intent(getPackageManager(), "io.github.tylerbuza.wintercabin");
-        return cabin != null ? cabin : SystemSettings.intent(this, Settings.ACTION_DREAM_SETTINGS);
+    private void showAmbientCatalog() {
+        Intent cabin = OpenOnStart.intent(getPackageManager(), AmbientCatalog.CABIN_PACKAGE);
+        AmbientCatalog.Scene[] scenes = AmbientCatalog.available(cabin != null);
+        CharSequence[] labels = new CharSequence[scenes.length];
+        for (int i=0;i<scenes.length;i++) {
+            switch(scenes[i]) {
+                case HOME_CLOCK: labels[i]=getString(R.string.ambient_catalog_clock);break;
+                case BLACK_CLOCK: labels[i]=getString(R.string.ambient_catalog_black);break;
+                case WINTER_CABIN: labels[i]=getString(R.string.ambient_catalog_cabin);break;
+                default: labels[i]=getString(R.string.ambient_catalog_system);
+            }
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.ambient_catalog_title)
+            .setItems(labels,(dialog,index)->{
+                if(isFinishing()||index<0||index>=scenes.length)return;
+                AmbientCatalog.Scene scene=scenes[index];
+                Intent target;
+                if(scene==AmbientCatalog.Scene.HOME_CLOCK||scene==AmbientCatalog.Scene.BLACK_CLOCK){
+                    target=new Intent(this,ClockActivity.class).putExtra(AmbientCatalog.EXTRA_SCENE,scene.id);
+                }else if(scene==AmbientCatalog.Scene.WINTER_CABIN){
+                    target=OpenOnStart.intent(getPackageManager(),AmbientCatalog.CABIN_PACKAGE);
+                }else{
+                    target=SystemSettings.intent(this,Settings.ACTION_DREAM_SETTINGS);
+                }
+                if(target==null){Toast.makeText(this,R.string.not_available,Toast.LENGTH_SHORT).show();return;}
+                try{startActivity(target);finish();}
+                catch(ActivityNotFoundException|SecurityException e){
+                    Toast.makeText(this,R.string.not_available,Toast.LENGTH_SHORT).show();
+                }
+            }).setNegativeButton(android.R.string.cancel,null).show();
     }
 
     private void showSleepTimer() {

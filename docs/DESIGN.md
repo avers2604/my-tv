@@ -24,3 +24,6 @@ Use existing Android TV OS application architecture and both home designs, witho
 
 ## My TV Connect phone UI — first modern layout
 Full-screen native remote dialog, dark surface palette, rounded native ripple buttons with 48dp minimum height, contrast-aware disabled state and visible keyboard focus. Profile title and shortcuts first; navigation, sound/media, source/channel groups, optional touchpad and numeric/HDMI expansion, then app/keyboard/catalog/profile tools. All existing command handlers and per-TV settings retained. Native Android views, no graphics assets, new dependencies or animation engine. Check actual phone sizing, large fonts, TalkBack, landscape and OEM dialog behavior on devices. This is phone UI only, not a change to the TV launcher designs.
+
+## Ambient catalog first increment
+Quick Control lists only locally available scenes plus system screensaver settings. The black clock uses the existing moving clock and refresh logic without wallpaper decode or glow, and does not change the stored appearance. No new automatic scene scheduler; manual scene selection is explicit. Next: user-provided photo collections, gallery thumbnails and bounded local video scene lifecycle.

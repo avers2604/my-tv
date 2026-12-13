@@ -9,7 +9,7 @@ import android.view.View;
 /**
  * The clock screensaver shown by Home itself after home_idle_clock_minutes without input. Some TVs' own
  * screens (CVTE's live TV) do not keep the screen on, so the system screensaver would cut into programmes;
- * this one only ever starts from Home. Any key returns to Home.
+ * automatic starts remain Home-only. An explicit Ambient catalog selection may also open it. Any key exits.
  */
 public class ClockActivity extends Activity {
     @Override
@@ -29,7 +29,8 @@ public class ClockActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE);
         scene = new ClockScene(getWindow().getDecorView());
-        scene.useHomeWallpaper(this);
+        if(AmbientCatalog.blackClock(getIntent().getStringExtra(AmbientCatalog.EXTRA_SCENE)))scene.useBlackBackground();
+        else scene.useHomeWallpaper(this);
     }
 
     @Override

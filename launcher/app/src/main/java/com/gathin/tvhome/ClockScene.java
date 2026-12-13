@@ -116,6 +116,12 @@ final class ClockScene {
      * the glow stays, unless clock_glow is false.
      * Call before start(), which starts the decode (again after a stop() that dropped an unfinished one).
      */
+    void useBlackBackground(){
+        glowOff=true;
+        ambient.setBackground(null);
+        ambient.setImageDrawable(null);
+    }
+
     void useHomeWallpaper(Context ctx) {
         Config cfg;
         try {

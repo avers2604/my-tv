@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ambient_catalog_title">My TV Ambient</string>
+    <string name="ambient_catalog_clock">Часы · текущее оформление</string>
+    <string name="ambient_catalog_black">Часы · чёрный фон</string>
+    <string name="ambient_catalog_cabin">Зимняя комната</string>
+    <string name="ambient_catalog_system">Системные настройки заставки</string>
+</resources>

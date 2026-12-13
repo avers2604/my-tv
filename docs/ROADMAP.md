@@ -209,3 +209,9 @@ Explicit legacy login and read-only bounded camera lighting query; reported fiel
 
 ## CAM-04c: Home-only camera inset
 Explicit local selection from Home gear menu, one muted secure video surface inside launcher, compatible API26+ path (Android11 target). Close on focus loss/pause/input/resize/back; full-screen transition releases first. Not OS PiP or HDMI overlay; no persistent/automatic playback. Next: Ambient standalone camera mode and hardware-gated multi-stream. No APK.
+
+## Scope decision — defer further camera work
+Owner requested continuing My TV outside iCSee; no new camera feature work here. Preserve prior source, fix only the existing lambda shadowing compile error. Next block AMB-01 catalog, AMB-02 local scenes and lifecycle; then performance/Audio & Vision/Connect as applicable. Camera development is a separate conversation; no changes transferred automatically.
+
+## AMB-01a: manual Ambient catalog
+Quick Control replaces the single screensaver shortcut with an explicit scene chooser: configured clock, black moving clock (no wallpaper/glow; does not change settings), Winter Cabin only when its app is launchable, and native screensaver settings. No new automatic starts or change to Dream/idle clock behavior. No APK, permissions, background playback or downloads. Actual D-pad navigation, task return from HDMI and Cabin launch require device testing. Fix pre-existing compilation failure in DvripLightingDialog by renaming nested lambda parameter only.

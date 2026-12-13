@@ -73,4 +73,5 @@
     <string name="camera_inset_expand">На весь экран</string>
     <string name="camera_inset_close">Закрыть</string>
     <string name="camera_inset_small">Недостаточно места для маленького окна камеры.</string>
+    <string name="camera_ambient_shortcut">Камеры</string>
 </resources>

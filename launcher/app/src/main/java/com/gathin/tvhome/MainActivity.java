@@ -2252,7 +2252,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             });
             ambientTvButton = button;
         }
-        return null;
+        // Explicit camera shortcut in Pure Ambient; no stream starts until a camera is selected.
+        TextView cameras=(TextView)getLayoutInflater().inflate(R.layout.tricolor_button,bar,false);
+        cameras.setId(View.generateViewId());
+        cameras.setText(R.string.camera_ambient_shortcut);
+        cameras.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_picture,0,0,0);
+        cameras.setOnClickListener(v->chooseCameraInset());
+        bar.addView(cameras,0);
+        bar.fitLabels();
+        return cameras;
     }
 
     private View configureHomeHeader(Config cfg) {
@@ -4156,9 +4164,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         CameraProfile p=new CameraVault(this).read(id);
         if(p==null)return;
         closeCameraInset();
+        View returnFocus=getCurrentFocus();
         cameraInset=new HomeCameraInset(this,root,p,()->{
             cameraInset=null;
-            if(resumed&&hasWindowFocus()&&btnSettings!=null)btnSettings.requestFocus();
+            if(!CameraInsetPolicy.mayOpen(resumed,hasWindowFocus(),isFinishing()))return;
+            if(returnFocus!=null&&returnFocus.isShown()&&returnFocus.isFocusable()&&returnFocus.requestFocus())return;
+            View settings=findViewById(R.id.btnSettings);
+            if(settings!=null)settings.requestFocus();
         },()->{
             if(resumed&&hasWindowFocus()&&!isFinishing())
                 open(new Intent(this,CameraPreviewActivity.class).putExtra(CameraPreviewActivity.EXTRA_ID,id));

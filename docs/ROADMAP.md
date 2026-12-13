@@ -300,6 +300,11 @@ Reviewed selected source files and licenses of DpadRecyclerView, FastNoiseLite, 
 ## LIB-07b — Lounge/Rust and artwork pipeline study
 Reviewed native artwork/style/color/search/worker and Gradle/UniFFI/profile scripts at Lounge 39a87df; detailed findings in docs/LIBRARY_SOURCE_REVIEW.md. Local HeroArt cache miss and first wallpaper decode are synchronous candidates for profiling; prioritize byte-bounded caches, asynchronous preparation, stable identity/generation and Baseline/Startup Profiles. Rust only optional measured batch prototype with JNI/ABI/size gates, not rewrite or default dependency. No imported code, new build dependencies, APK or hardware measurements.
 
+
+
+## RUST — вычислительное ядро (карта применения)
+Зафиксированы RUST-01–05 в docs/RUST_PLAN.md: пакетный процедурный шум, геометрия, обработка изображений, большие локальные коллекции и опциональная пакетная аналитика. Приоритет — первый измеримый узкий участок, Java fallback, изолированный JNI, нативная ABI/лицензионная проверка. Никакого Rust в Android UI, системных адаптерах HDMI/CEC/ARC, пульте, стандартной сети/Keystore и малых задачах. Эксперименты после Java-оптимизаций, включение только после A/B на ТВ; непроверенный Rust не блокирует Java-релиз. FINAL-KOTLIN остаётся последним этапом строго после аппаратной приёмки Java-версии; проверенное Rust-ядро сохраняется. На данном этапе только документация.
+
 ## FINAL-KOTLIN — заключительный этап (решение владельца 13.12.2026)
 Owner decision 2026-12-13: Kotlin migration is the final planned development phase, strictly AFTER actual physical-TV acceptance of the Java version and remediation of discovered issues. Until that gate, continue Java/XML, including library integration and optimization. No early application-code conversion.
 - Входной критерий: завершены предыдущие работы; зафиксированы проверенная Java-версия и фактические результаты на iFFALCON iFF65Q72, iFF50Q72, TCL 32S65A (при поддержке Android 11+); устранены блокирующие дефекты HDMI/CEC/ARC, пульта, приложений, запуска, сна, Ambient и Connect. Если устройство не соответствует minSdk 30, явно зафиксировать несовместимость и согласовать замену тестового устройства, не снижать minSdk автоматически. CI не заменяет проверку на ТВ. Отдельная ветка миграции и сохранённый проверенный Java APK с известной подписью/ревизией.

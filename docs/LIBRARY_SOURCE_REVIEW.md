@@ -64,3 +64,5 @@ Date 2026-12-13. Upstream Gingerbreadfork/lounge revision 39a87dfecd21564bd9ecac
 Sources: upstream paths at https://github.com/Gingerbreadfork/lounge/tree/39a87dfecd21564bd9ecacc924cffaf4a3043bc5 ; Android documentation https://developer.android.com/topic/performance/baselineprofiles/overview ; https://developer.android.com/topic/performance/baselineprofiles/measure-baselineprofile ; https://developer.android.com/topic/performance/memory/bitmaps ; https://developer.android.com/reference/android/graphics/ImageDecoder ; https://developer.android.com/ndk/guides/jni-tips ; https://developer.android.com/ndk/guides/abis .
 
 No source copied, native dependency integrated, APK built, or device performance measured. Next: review toolchain compatibility and implement version catalog and small benchmark-first image pipeline batch.
+
+Owner follow-up: formal Rust scope and non-goals recorded in docs/RUST_PLAN.md (RUST-01–05). No native dependency yet; 20% targeted median improvement remains proposed, not measured.

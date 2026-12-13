@@ -191,3 +191,6 @@ Priority next: freeze research list, migrate existing versions to version catalo
 
 ## Final language migration gate
 Owner decision 2026-12-13: Kotlin migration is the final planned development phase, strictly AFTER actual physical-TV acceptance of the Java version and remediation of discovered issues. Until that gate, continue Java/XML, including library integration and optimization. No early application-code conversion. Evaluate Kotlin compiler/plugin, coroutine libraries and Kotlin-specific architecture only at FINAL-KOTLIN in ROADMAP.md. Do not prohibit Kotlin-based upstream libraries needed by Java callers now; adding a library is distinct from rewriting app source. Preserve existing XML; Compose is separate scope.
+
+## Optional Rust compute
+See docs/RUST_PLAN.md for module map, candidate crates (not resolved dependencies), ABI/JNI limits and measured acceptance. Java-first implementation, native batch prototype only after baseline; Kotlin remains final Android-layer migration. Do not bundle the full candidate stack.

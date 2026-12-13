@@ -32,3 +32,6 @@ Run existing CI on all three modules without build_apk, complete hardware accept
 
 ## Final Kotlin phase
 Owner decision 2026-12-13: Kotlin migration is the final planned development phase, strictly AFTER actual physical-TV acceptance of the Java version and remediation of discovered issues. Until that gate, continue Java/XML, including library integration and optimization. No early application-code conversion. First retain a known-good Java revision/APK and device test evidence, then migrate in a separate branch and repeat physical acceptance against Java baseline. See ROADMAP.md FINAL-KOTLIN (KOT-01–06). Kotlin is not a prerequisite for the first stable Java release; do not start migration on CI success alone.
+
+## Optional Rust gate
+See docs/RUST_PLAN.md. Native prototypes must pass parity, ABI, security/size and actual TV A/B measurements before inclusion in stable Java APK. Failed or unmeasured Rust paths remain disabled/outside production. Final Kotlin phase still requires accepted Java version; preserve JNI contract and repeat physical tests.

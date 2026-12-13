@@ -58,7 +58,7 @@ final class LandscapeLayers {
             int saved=c.save();
             c.translate(trees[i],0.727f);
             c.scale(height*.65f,height);
-            float sway=(float)Math.sin(phase*1.3f+phases[i])*(0.5f+Math.abs(wind)*2f)+wind*2f;
+            float sway=AtmospherePolicy.wave(phase,124,phases[i])*(0.5f+Math.abs(wind)*2f)+wind*2f;
             c.rotate(sway,0,0);
             p.setColor(mix(0xff574638,0xff172229,night));
             c.drawRect(-0.045f,-0.42f,0.045f,0,p);

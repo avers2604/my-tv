@@ -1,0 +1,93 @@
+package com.gathin.tvhome;
+
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Shader;
+import android.graphics.RadialGradient;
+import android.graphics.LinearGradient;
+import android.graphics.Matrix;
+import java.util.Random;
+
+/** Bounded gradient-based atmosphere; no offscreen buffers or bitmap allocation in draw. */
+final class WaterAtmosphere {
+    static final float HORIZON=.73f;
+    private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Matrix matrix=new Matrix();
+    private final boolean weak;
+    private final Shader light=new RadialGradient(0,0,1,
+        new int[]{0xbfffe5ab,0x55ffd9a1,0x00ffd9a1},new float[]{0,.35f,1},Shader.TileMode.CLAMP);
+    private final Shader whiteCloud=new RadialGradient(0,0,1,
+        new int[]{0xa7e3edf5,0x60c6d6e0,0x00aebdca},new float[]{0,.48f,1},Shader.TileMode.CLAMP);
+    private final Shader darkCloud=new RadialGradient(0,0,1,
+        new int[]{0x9b344b62,0x542c3f56,0x002c3f56},null,Shader.TileMode.CLAMP);
+    private final Shader haze=new LinearGradient(0,.35f,0,.8f,
+        new int[]{0x0096b2bf,0x5896b2bf,0x0096b2bf},null,Shader.TileMode.CLAMP);
+    private final Shader waterFade=new LinearGradient(0,HORIZON,0,1,
+        new int[]{0x00415d70,0xb9415d70,0xff293f52},null,Shader.TileMode.CLAMP);
+    private final float[] xs,ys,sizes;
+    WaterAtmosphere(boolean weak){
+        this.weak=weak;
+        int n=AtmospherePolicy.ripples(weak);
+        xs=new float[n];ys=new float[n];sizes=new float[n];
+        Random rng=new Random(928);
+        for(int i=0;i<n;i++){xs[i]=rng.nextFloat();ys[i]=rng.nextFloat();sizes[i]=.6f+rng.nextFloat()*.8f;}
+    }
+    private void radial(Canvas c,Shader shader,float x,float y,float rx,float ry,int alpha){
+        if(alpha<=0)return;
+        matrix.reset();matrix.setScale(rx,ry);matrix.postTranslate(x,y);
+        shader.setLocalMatrix(matrix);p.setShader(shader);p.setAlpha(alpha);
+        c.drawRect(x-rx,y-ry,x+rx,y+ry,p);p.setShader(null);
+    }
+    void sun(Canvas c,float cloud,float fog,float night,float aspect){
+        float strength=AtmospherePolicy.sunlight(cloud,fog,night);
+        if(strength<=0)return;
+        // Artistic fixed light position, not calculated astronomical coordinates.
+        radial(c,light,.76f,.20f,.22f,.22f*aspect,Math.round(155*strength));
+        p.setColor(0xffffe8be);p.setAlpha(Math.round(230*strength));
+        c.drawOval(.739f,.20f-.021f*aspect,.781f,.20f+.021f*aspect,p);
+    }
+    void cloud(Canvas c,float x,float y,float cloud,float night){
+        int count=AtmospherePolicy.cloudPuffs(weak);
+        for(int i=0;i<count;i++){
+            float xx=x+(i-1)*.075f,yy=y+(i%2)*.025f;
+            float radius=i==1?.17f:.12f;
+            radial(c,whiteCloud,xx,yy,radius,.085f,Math.round(180*cloud*(1-night)));
+            radial(c,darkCloud,xx,yy,radius,.085f,Math.round(175*cloud*night));
+        }
+    }
+    void waterBase(Canvas c,float night){
+        p.setColor(LandscapeLayers.mix(0xff517e94,0xff132b40,night));
+        c.drawRect(0,HORIZON,1,1,p);
+    }
+    void waterSurface(Canvas c,float phase,float night,float fog,float cloud,float wind,float rain){
+        float rough=AtmospherePolicy.roughness(wind,rain);
+        p.setColor(LandscapeLayers.mix(0xff476f86,0xff132b40,night));
+        p.setAlpha(AtmospherePolicy.reflectionAlpha(rough,fog));
+        c.drawRect(0,HORIZON,1,1,p);
+        p.setShader(waterFade);p.setAlpha(Math.round(155*(1-night*.55f)));
+        c.drawRect(0,HORIZON,1,1,p);p.setShader(null);
+        float sun=AtmospherePolicy.sunlight(cloud,fog,night);
+        for(int i=0;i<xs.length;i++){
+            float depth=ys[i]*ys[i],y=HORIZON+.012f+depth*.248f;
+            float x=xs[i]+.028f*AtmospherePolicy.wave(phase,9+i%7,xs[i]*8);
+            float length=(.018f+depth*.12f)*sizes[i];
+            float height=.0007f+depth*.002f+rough*.0014f;
+            float gleam=.5f+.5f*AtmospherePolicy.wave(phase,13+i%5,ys[i]*12);
+            float sunlight=sun*Math.max(0,1-Math.abs(x-.76f)/(.09f+depth*.20f));
+            p.setColor(LandscapeLayers.mix(0xffc1d9e2,0xff536c83,night));
+            p.setAlpha(Math.round((25+45*gleam+60*sunlight)*(1-fog*.55f)));
+            c.drawOval(x-length*.5f,y,x+length*.5f,y+height,p);
+            if(!weak&&rain>0&&i%3==0){
+                p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.00065f);
+                p.setAlpha(Math.round(65*rain*(1-gleam)));
+                float r=.012f*gleam*(.35f+depth);
+                c.drawOval(x-r,y-r*.25f,x+r,y+r*.25f,p);p.setStyle(Paint.Style.FILL);
+            }
+        }
+    }
+    void fog(Canvas c,float fog,float night){
+        if(fog<=0)return;
+        p.setShader(haze);p.setAlpha(Math.round(190*fog*(1-night*.4f)));
+        c.drawRect(0,.35f,1,.8f,p);p.setShader(null);
+    }
+}

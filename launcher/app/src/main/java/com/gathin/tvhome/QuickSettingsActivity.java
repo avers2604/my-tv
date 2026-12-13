@@ -115,6 +115,10 @@ public final class QuickSettingsActivity extends Activity {
                 ?R.string.on:R.string.off),()->showHomeWallpaperChoice(choices));
         addRow(rows,R.drawable.ic_settings,R.string.ambient_effects,null,()->showLiveEffects(choices));
         addRow(rows,R.drawable.ic_settings,R.string.ambient_benchmark,null,this::showAmbientBenchmark);
+        addRow(rows,R.drawable.ic_settings,R.string.gles_lab_title,null,()->{
+            try{startActivity(new Intent(this,GlesLabActivity.class));finish();}
+            catch(ActivityNotFoundException|SecurityException e){Toast.makeText(this,R.string.not_available,Toast.LENGTH_SHORT).show();}
+        });
         addRow(rows,R.drawable.ic_settings,R.string.focus_lab_title,null,()->{
             try{startActivity(new Intent(this,FocusLabActivity.class));finish();}
             catch(ActivityNotFoundException|SecurityException e){Toast.makeText(this,R.string.not_available,Toast.LENGTH_SHORT).show();}

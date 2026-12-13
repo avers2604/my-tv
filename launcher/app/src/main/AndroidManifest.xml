@@ -236,6 +236,12 @@
             android:noHistory="true"
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
 
+        <!-- Manual, optional GLES experiment; not a mandatory hardware feature. -->
+        <activity android:name=".GlesLabActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+
         <!-- Manual, nonexported grid-engine comparison. -->
         <activity android:name=".FocusLabActivity"
             android:exported="false"

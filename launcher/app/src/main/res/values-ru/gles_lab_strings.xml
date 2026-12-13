@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gles_lab_title">Тест OpenGL ES (эксперимент)</string>
+    <string name="gles_lab_hint">OK — смена движка при наличии поддержки. Назад — выход.</string>
+    <string name="gles_lab_start">Запуск OpenGL ES…</string>
+    <string name="gles_lab_driver">%1$s · %2$d × %3$d</string>
+    <string name="gles_lab_canvas">Canvas</string>
+    <string name="gles_lab_failed">Canvas · ошибка OpenGL</string>
+    <string name="gles_lab_unsupported">Canvas · эксперимент OpenGL недоступен для этого профиля</string>
+</resources>

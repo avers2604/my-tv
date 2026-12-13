@@ -44,3 +44,6 @@ On each of four supported TVs, Quick Settings → Focus lab. Compare the same 60
 
 ## Procedural noise / fireplace (LIB-12a) — NOT RUN on TV
 Compare normal fireplace motion with previous commit, validate smooth phase wrap, flame bounds and visual coherence, no increase in particle count; test weak-profile unchanged, reduced-motion and pause/display-off lifecycle; compare frame recording and memory on same TV. Verify no video playback or network, no native dependency. Evaluate optional GLES next.
+
+## GLES lab (LIB-12b) — NOT RUN on TV
+Quick Settings → OpenGL test: on eligible iFFALCON and TCL BeyondTV4/API30, record advertised version, GL_RENDERER/GL_VERSION and surface size, check abstract motion and OK toggle to Canvas/back, 10 pause/sleep/HDMI/focus transitions, Back and reopen. Check weak TV bypass, disabled motion, GL context recreation and errors, no ongoing requests while hidden, no crash/ANR or memory growth. Surface <=1920x1080 in lab only; check device compositor and GL driver behavior. Compare separately with existing Canvas/AGSL, not equivalent scenes or measured FPS. No automatic use on Home.

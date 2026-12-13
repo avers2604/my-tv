@@ -215,3 +215,6 @@ Runtime dependency connected only to a manual FocusLabActivity with synthetic ti
 
 ## LIB-12a — FastNoiseLite active
 Vendored pinned MIT Java source (not a Gradle download), 128-sample loop, normal-profile fireplace only; see docs/third-party/FASTNOISELITE.md. Lite retains original motion. DpadRecyclerView 1.4.3 Maven group corrected after CI #91 failure; new CI pending. No APK, no hardware measurements.
+
+## LIB-12b — platform GLES proof of concept
+No additional runtime dependency; nonexported fullscreen abstract scene, GLSurfaceView/GLES20, driver string and surface dimensions, on-demand requests and bounded surface, direct Canvas fallback. Not integrated into Home. Weak profile bypasses GLES experiment. Catchable shader errors fall back, fatal EGL/driver errors cannot be guaranteed recoverable. CI #92 succeeded prior code; new CI pending.

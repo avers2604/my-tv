@@ -15,10 +15,13 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import javax.net.ssl.*;
 import io.github.avers2604.mytv.protocol.ConnectWire;
+import io.github.avers2604.mytv.protocol.ConnectCatalog;
 
 /** Owner-started, trusted-phone-only listener. No UI launches, pairing, wake locks or boot start. */
 public final class ConnectService extends Service {
     private static final String CHANNEL = "mytv_connect_active";
+    static final String EXTRA_APPS = "connect_allow_apps";
+    private boolean allowApps;
     private static final String STOP = "com.gathin.tvhome.CONNECT_STOP";
     private static final int NOTIFICATION = 4601;
     private static ConnectService instance;
@@ -58,6 +61,7 @@ public final class ConnectService extends Service {
         if (closed) { stopSelf(); return START_NOT_STICKY; }
         if (worker != null) return START_NOT_STICKY;
         instance = this;
+        allowApps=intent!=null&&intent.getBooleanExtra(EXTRA_APPS,false);
         try {
             NotificationManager nm = getSystemService(NotificationManager.class);
             nm.createNotificationChannel(new NotificationChannel(CHANNEL,getString(R.string.connect_service_title),NotificationManager.IMPORTANCE_LOW));
@@ -68,7 +72,7 @@ public final class ConnectService extends Service {
             Notification notification = new Notification.Builder(this,CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_menu_share)
                 .setContentTitle(getString(R.string.connect_service_title))
-                .setContentText(getString(R.string.connect_service_notice))
+                .setContentText(getString(allowApps?R.string.connect_service_apps_notice:R.string.connect_service_notice))
                 .setContentIntent(settings).setOngoing(true)
                 .addAction(new Notification.Action.Builder(null,getString(R.string.connect_service_stop),end).build()).build();
             if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION,notification,ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
@@ -156,12 +160,41 @@ public final class ConnectService extends Service {
             ConnectWire.write(socket.getOutputStream(),"GRANTED "+token);
             main.removeCallbacks(handshakeDeadline);
             socket.setSoTimeout(60000);
+            List<ConnectCatalog.Entry> snapshot=java.util.Collections.emptyList();
             // Bound total frame duration as well as individual socket reads.
             while(!closed&&validNetwork()){
                 Runnable frameDeadline=()->closeSocket(socket);
                 main.postDelayed(frameDeadline,65000);
                 try {
-                    ConnectWire.Command command=ConnectWire.command(ConnectWire.read(socket.getInputStream()));
+                    String raw=ConnectWire.read(socket.getInputStream());
+                    ConnectCatalog.Request apps=ConnectCatalog.request(raw);
+                    if(apps!=null){
+                        if(!validNetwork()||!trusted.allows(secret)
+                            ||!sessions.authorizeCatalog(peer,apps.token,apps.sequence)){
+                            ConnectWire.write(socket.getOutputStream(),"DENIED");return;
+                        }
+                        if(!allowApps){ConnectWire.write(socket.getOutputStream(),"UNAVAILABLE");continue;}
+                        if(apps.index<0){
+                            snapshot=ConnectTvCatalog.list(this);
+                            if(!validNetwork()||!trusted.allows(secret))return;
+                            ConnectCatalog.write(socket.getOutputStream(),snapshot);
+                        }else{
+                            if(apps.index>=snapshot.size()){ConnectWire.write(socket.getOutputStream(),"UNAVAILABLE");continue;}
+                            ConnectCatalog.Entry selected=snapshot.get(apps.index);
+                            FutureTask<String> launch=new FutureTask<>(()->{
+                                if(closed||socket.isClosed()||!validNetwork()||!trusted.allows(secret)||!allowApps)return "DENIED";
+                                return ConnectTvCatalog.open(this,selected);
+                            });
+                            main.post(launch);
+                            String result;
+                            try{result=launch.get(2,TimeUnit.SECONDS);}
+                            catch(Exception expired){launch.cancel(false);return;}
+                            ConnectWire.write(socket.getOutputStream(),result);
+                            if("DENIED".equals(result))return;
+                        }
+                        continue;
+                    }
+                    ConnectWire.Command command=ConnectWire.command(raw);
                     if(command==null)return;
                     FutureTask<String> job=new FutureTask<>(()->{
                         if(closed||socket.isClosed()||!validNetwork()||!trusted.allows(secret))return "DENIED";

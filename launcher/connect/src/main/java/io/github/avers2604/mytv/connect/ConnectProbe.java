@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.net.ssl.*;
 import io.github.avers2604.mytv.protocol.ConnectWire;
+import io.github.avers2604.mytv.protocol.ConnectCatalog;
 
 /** Single connection, single in-flight operation; token never persisted. */
 final class ConnectProbe implements AutoCloseable {
@@ -96,6 +97,33 @@ final class ConnectProbe implements AutoCloseable {
             if("SENT".equals(reply)||"FIXED_VOLUME".equals(reply)||"UNAVAILABLE".equals(reply))return reply;
             throw new IOException("Command denied or disconnected");
         } catch(Exception failure){close();throw failure;}
+    }
+    List<ConnectCatalog.Entry> catalog()throws Exception{
+        SSLSocket socket;String secret;long next;
+        synchronized(this){
+            if(closed||channel==null||token==null)throw new IOException("Unavailable");
+            socket=channel;secret=token;next=++sequence;
+        }
+        try{
+            ConnectWire.write(socket.getOutputStream(),"CAT "+next+" "+secret);
+            String reply=ConnectWire.read(socket.getInputStream());
+            if("UNAVAILABLE".equals(reply))return null;
+            if(!"CATALOG".equals(reply))throw new IOException("Catalog unavailable");
+            return ConnectCatalog.read(socket.getInputStream());
+        }catch(Exception failure){close();throw failure;}
+    }
+    String openApp(int index)throws Exception{
+        SSLSocket socket;String secret;long next;
+        synchronized(this){
+            if(closed||channel==null||token==null||index<0||index>=ConnectCatalog.LIMIT)throw new IOException("Unavailable");
+            socket=channel;secret=token;next=++sequence;
+        }
+        try{
+            ConnectWire.write(socket.getOutputStream(),"OPEN "+next+" "+secret+" "+index);
+            String reply=ConnectWire.read(socket.getInputStream());
+            if("SENT".equals(reply)||"HOME_REQUIRED".equals(reply)||"UNAVAILABLE".equals(reply))return reply;
+            throw new IOException("App request denied");
+        }catch(Exception failure){close();throw failure;}
     }
     @Override public synchronized void close(){
         closed=true;token=null;channel=null;newGrant=null;

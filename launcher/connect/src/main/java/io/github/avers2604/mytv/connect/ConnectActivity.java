@@ -326,7 +326,10 @@ public final class ConnectActivity extends Activity {
                 },"MyTV-phone-probe").start();
             }).show();
     }
+    private android.app.AlertDialog catalogDialog;
+
     private void disconnect() {
+        if(catalogDialog!=null){catalogDialog.dismiss();catalogDialog=null;}
         if(activeProbe!=null){activeProbe.close();activeProbe=null;}
         commandBusy=false;
         connectedTv=null;
@@ -342,8 +345,60 @@ public final class ConnectActivity extends Activity {
             String action=ids[i];Button b=new Button(this);b.setText(labels[i]);
             b.setOnClickListener(v->send(probe,action));controls.addView(b);
         }
+        if(connectedTv!=null){
+            Button catalog=new Button(this);catalog.setText(R.string.tv_catalog_title);
+            catalog.setOnClickListener(v->loadCatalog(probe));controls.addView(catalog);
+        }
         Button end=new Button(this);end.setText(R.string.pair_disconnect);
         end.setOnClickListener(v->{disconnect();status.setText(R.string.ready);});controls.addView(end);
+    }
+
+    private void loadCatalog(ConnectProbe probe){
+        if(commandBusy||!started||activeProbe!=probe)return;
+        commandBusy=true;status.setText(R.string.tv_catalog_loading);
+        Runnable deadline=probe::close;main.postDelayed(deadline,7000);
+        new Thread(()->{
+            java.util.List<io.github.avers2604.mytv.protocol.ConnectCatalog.Entry> entries=null;
+            boolean ok=false;
+            try{entries=probe.catalog();ok=true;}catch(Exception ignored){}
+            final java.util.List<io.github.avers2604.mytv.protocol.ConnectCatalog.Entry> list=entries;
+            final boolean complete=ok;
+            main.post(()->{
+                main.removeCallbacks(deadline);
+                if(activeProbe!=probe||!started)return;
+                commandBusy=false;
+                if(!complete){disconnect();status.setText(R.string.tv_catalog_error);return;}
+                if(list==null){status.setText(R.string.tv_catalog_unavailable);return;}
+                if(list.isEmpty()){status.setText(R.string.tv_catalog_empty);return;}
+                status.setText(R.string.tv_catalog_ready);
+                String[] rows=new String[list.size()];
+                for(int i=0;i<rows.length;i++)rows[i]=list.get(i).label+"\n"+list.get(i).pkg;
+                catalogDialog=new android.app.AlertDialog.Builder(this).setTitle(R.string.tv_catalog_title)
+                    .setItems(rows,(d,w)->openCatalogApp(probe,w))
+                    .setNegativeButton(android.R.string.cancel,null).create();
+                catalogDialog.setOnDismissListener(d->catalogDialog=null);
+                catalogDialog.show();
+            });
+        },"MyTV-catalog").start();
+    }
+
+    private void openCatalogApp(ConnectProbe probe,int index){
+        if(commandBusy||!started||activeProbe!=probe)return;
+        commandBusy=true;
+        Runnable deadline=probe::close;main.postDelayed(deadline,5000);
+        new Thread(()->{
+            String result=null;
+            try{result=probe.openApp(index);}catch(Exception ignored){}
+            final String response=result;
+            main.post(()->{
+                main.removeCallbacks(deadline);
+                if(activeProbe!=probe)return;
+                commandBusy=false;
+                if(response==null){disconnect();status.setText(R.string.recovery_uncertain);}
+                else status.setText("HOME_REQUIRED".equals(response)?R.string.tv_catalog_home:
+                    "SENT".equals(response)?R.string.tv_catalog_sent:R.string.tv_catalog_unavailable);
+            });
+        },"MyTV-catalog-open").start();
     }
 
     private void send(ConnectProbe probe,String action){

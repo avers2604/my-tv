@@ -121,4 +121,12 @@
     <string name="native_app_package">Имя пакета (com.example.app)</string>
     <string name="native_app_invalid">Некорректное имя пакета или название, либо достигнут лимит 12.</string>
     <string name="native_app_sent">Запрос запуска отправлен. Открытие приложения не подтверждено.</string>
+    <string name="tv_catalog_title">Установленные приложения ТВ</string>
+    <string name="tv_catalog_loading">Получение каталога приложений ТВ…</string>
+    <string name="tv_catalog_error">Каталог недоступен или связь прервана. Подключитесь к обновлённой службе ТВ заново.</string>
+    <string name="tv_catalog_unavailable">Доступ к приложениям выключен или приложение недоступно.</string>
+    <string name="tv_catalog_empty">Нет видимых запускаемых ТВ-приложений.</string>
+    <string name="tv_catalog_ready">Выберите приложение. Главный экран My TV должен быть открыт.</string>
+    <string name="tv_catalog_home">Сначала откройте главный экран My TV на телевизоре, затем выберите приложение снова.</string>
+    <string name="tv_catalog_sent">Запрос открытия приложения отправлен. Фактический запуск не подтверждён.</string>
 </resources>

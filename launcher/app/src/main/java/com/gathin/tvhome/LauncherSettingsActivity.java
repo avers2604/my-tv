@@ -34,9 +34,12 @@ public final class LauncherSettingsActivity extends Activity {
         }else if(new ConnectTrustedPhones(this).list().isEmpty()){
             menu.setMessage(R.string.connect_service_no_phones).setPositiveButton(android.R.string.ok,null);
         }else{
-            menu.setMessage(R.string.connect_service_confirm).setPositiveButton(R.string.connect_service_start,(d,w)->{
+            android.widget.CheckBox apps=new android.widget.CheckBox(this);
+            apps.setText(R.string.connect_service_allow_apps);
+            apps.setChecked(false);
+            menu.setMessage(R.string.connect_service_confirm).setView(apps).setPositiveButton(R.string.connect_service_start,(d,w)->{
                 if(connectProbe!=null){connectProbe.close();connectProbe=null;}
-                try{startForegroundService(new Intent(this,ConnectService.class));}
+                try{startForegroundService(new Intent(this,ConnectService.class).putExtra(ConnectService.EXTRA_APPS,apps.isChecked()));}
                 catch(RuntimeException failure){Toast.makeText(this,R.string.not_available,Toast.LENGTH_SHORT).show();}
             });
         }

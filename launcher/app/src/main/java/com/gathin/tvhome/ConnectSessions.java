@@ -101,20 +101,28 @@ final class ConnectSessions {
 
     /** Returns the allowed typed command, never executes it. Dispatch only after lifecycle checks. */
     synchronized TvAction authorize(String peer, String token, long sequence, String command) {
+        TvAction action = allowed(command);
+        return action != null && consume(peer, token, sequence) ? action : null;
+    }
+
+    /** Catalog adapter must separately enforce explicit TV-local app-access consent. */
+    synchronized boolean authorizeCatalog(String peer,String token,long sequence){
+        return consume(peer,token,sequence);
+    }
+
+    private boolean consume(String peer,String token,long sequence){
         long now = clock.getAsLong();
         expire(now);
-        if (!validPeer(peer) || token == null || token.length() != 43 || sequence <= 0) return null;
+        if (!validPeer(peer) || token == null || token.length() != 43 || sequence <= 0) return false;
         Session s = sessions.get(peer);
         if (s == null || !MessageDigest.isEqual(s.tokenHash, hash(token)) || sequence <= s.lastSequence)
-            return null;
-        TvAction action = allowed(command);
-        if (action == null) return null;
+            return false;
         if (now - s.window >= 1000) { s.window = now; s.commands = 0; }
-        if (s.commands >= MAX_COMMANDS) return null;
+        if (s.commands >= MAX_COMMANDS) return false;
         s.commands++;
         s.lastSequence = sequence;
         s.lastSeen = now;
-        return action;
+        return true;
     }
 
     private static TvAction allowed(String command) {

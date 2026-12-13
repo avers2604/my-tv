@@ -121,4 +121,12 @@
     <string name="native_app_package">Package ID (com.example.app)</string>
     <string name="native_app_invalid">Invalid package or name, or limit of 12 reached.</string>
     <string name="native_app_sent">App launch request sent. Opening the app is not confirmed.</string>
+    <string name="tv_catalog_title">Installed TV apps</string>
+    <string name="tv_catalog_loading">Reading TV app catalog…</string>
+    <string name="tv_catalog_error">Catalog unavailable or connection ended. Reconnect to the updated TV service.</string>
+    <string name="tv_catalog_unavailable">App access is disabled or this app is unavailable.</string>
+    <string name="tv_catalog_empty">No visible launchable TV apps.</string>
+    <string name="tv_catalog_ready">Select an app. My TV Home must be in front.</string>
+    <string name="tv_catalog_home">Open My TV Home on the television first, then select the app again.</string>
+    <string name="tv_catalog_sent">App opening requested. Actual launch is not confirmed.</string>
 </resources>

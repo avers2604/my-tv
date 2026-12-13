@@ -64,6 +64,18 @@ public class ConnectSessionsTest {
         now += 30 * 60_000L;
         assertNull(sessions.authorize("p", token, 10, TvAction.VOLUME_DOWN.id));
     }
+    @Test public void catalogSharesSequenceRateAndRevocation(){
+        String token=pair("p");
+        assertTrue(sessions.authorizeCatalog("p",token,1));
+        assertNull(sessions.authorize("p",token,1,TvAction.MUTE.id));
+        assertFalse(sessions.authorizeCatalog("other",token,2));
+        for(int i=2;i<=8;i++)assertTrue(sessions.authorizeCatalog("p",token,i));
+        assertFalse(sessions.authorizeCatalog("p",token,9));
+        now+=1000;
+        assertTrue(sessions.authorizeCatalog("p",token,9));
+        sessions.revoke("p");
+        assertFalse(sessions.authorizeCatalog("p",token,10));
+    }
     @Test public void stopClearsSessionsAndPendingPairing() {
         String token = pair("p");
         String code = sessions.beginPairing();

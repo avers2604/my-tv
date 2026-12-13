@@ -152,3 +152,6 @@ Click discovery result → validate native private endpoint → known certificat
 
 ## CON-02g: favorites and native app launch
 Per-TV favorites, native APP_LINK package launch, editable shortcuts incl VK Video. Native market handler compatibility remains uncertain; actual installed app inventory and reliable custom Connect typed launch are next. No APK requested.
+
+## CON-02h: TV-side actual app catalog
+Optional explicit service-start consent, bounded authenticated catalog, connection-local selection and normal Leanback launch only while My TV Home focused. No arbitrary package launch, no background bypass. Native favorites preserved. Next: unified native/custom shortcuts and keyboard/IME. No APK requested.

@@ -93,6 +93,8 @@ public final class QuickSettingsActivity extends Activity {
                 new Intent(this, AvCalibrationActivity.class));
         addRow(rows, R.drawable.ic_picture, R.string.av_profiles, null,
                 () -> AvProfiles.show(this));
+        addRow(rows, R.drawable.ic_picture, R.string.av_capabilities, null,
+                () -> AvDiagnostics.show(this));
         Intent nativeAv = SystemSettings.tclNativeAvIntent(this);
         if (nativeAv != null) {
             addRow(rows, R.drawable.ic_picture, R.string.av_native_settings, 0, nativeAv);

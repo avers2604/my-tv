@@ -57,4 +57,16 @@
         <item>Штатный игровой режим на выбранном входе при наличии. Без дополнительной обработки, увеличивающей задержку.</item>
         <item>Штатный энергосберегающий режим и комфортная яркость панели. Не меняйте заводскую калибровку.</item>
     </string-array>
+    <string name="av_capabilities">Возможности звука и экрана</string>
+    <string name="av_cap_loading">Чтение возможностей системы…</string>
+    <string name="av_cap_firmware">Сборка</string>
+    <string name="av_cap_display">Режим дисплея Android</string>
+    <string name="av_cap_modes">Заявленные режимы</string>
+    <string name="av_cap_outputs">Заявленные аудиовыходы (не активный маршрут)</string>
+    <string name="av_cap_effects">Заявленные звуковые эффекты</string>
+    <string name="av_cap_engines">Зарегистрированные движки эффектов</string>
+    <string name="av_cap_reported">Заявлен</string>
+    <string name="av_cap_none">Не заявлен</string>
+    <string name="av_cap_unknown">Нет данных</string>
+    <string name="av_cap_limit">Отчёт Android только для чтения. Наличие эффекта не подтверждает работу с HDMI или другими приложениями. Режимы дисплея могут отличаться от матрицы и входного HDMI. Адреса устройств, серийные номера и звук не собираются.</string>
 </resources>

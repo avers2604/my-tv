@@ -57,4 +57,16 @@
         <item>Use the native game mode on the chosen input if available. Avoid extra processing that increases latency.</item>
         <item>Try the native energy saving mode and comfortable panel luminance. Do not alter hardware calibration.</item>
     </string-array>
+    <string name="av_capabilities">Audio and display capabilities</string>
+    <string name="av_cap_loading">Reading system capabilities…</string>
+    <string name="av_cap_firmware">Build</string>
+    <string name="av_cap_display">Android display mode</string>
+    <string name="av_cap_modes">Reported modes</string>
+    <string name="av_cap_outputs">Reported audio outputs (not active route)</string>
+    <string name="av_cap_effects">Advertised audio effects</string>
+    <string name="av_cap_engines">Registered effect engines</string>
+    <string name="av_cap_reported">Reported</string>
+    <string name="av_cap_none">Not reported</string>
+    <string name="av_cap_unknown">Unavailable</string>
+    <string name="av_cap_limit">Read-only Android report. Listed effects are not proven usable for HDMI or other apps. Display modes may differ from physical panel or HDMI input. No device addresses, serial numbers or audio are collected.</string>
 </resources>

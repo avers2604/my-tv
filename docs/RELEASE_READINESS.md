@@ -29,3 +29,6 @@ Scope: branch design/pure-ambient at e713bbf, source/tree and selected implement
 Run existing CI on all three modules without build_apk, complete hardware acceptance, inspect actual resolved dependency graph and advisories, review manifest exported components and permission gates, verify backup restore and installed-version upgrade, then explicitly decide release version/signing/build. All unresolved hardware checks remain NOT RUN. No merge, APK, publishing or version bump in this audit.
 
 2026-12-13 owner-approved minimum Android 11 for TV, Connect and Winter; actual device versions must be verified. CI #84 TV test compilation failed on checked JSONException; fixed in subsequent commit, verification pending.
+
+## Final Kotlin phase
+Owner decision 2026-12-13: Kotlin migration is the final planned development phase, strictly AFTER actual physical-TV acceptance of the Java version and remediation of discovered issues. Until that gate, continue Java/XML, including library integration and optimization. No early application-code conversion. First retain a known-good Java revision/APK and device test evidence, then migrate in a separate branch and repeat physical acceptance against Java baseline. See ROADMAP.md FINAL-KOTLIN (KOT-01–06). Kotlin is not a prerequisite for the first stable Java release; do not start migration on CI success alone.

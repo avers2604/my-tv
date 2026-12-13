@@ -188,3 +188,6 @@ https://github.com/titanxdevz/OpenTV
 https://github.com/Gingerbreadfork/lounge
 
 Priority next: freeze research list, migrate existing versions to version catalog, capture resolved dependencies, validate licenses and metadata, then implement small feature batches with actual usages. First: photo metadata/SAF and noise prototype, followed by diagnostics and focus comparison. No blanket addition of candidate dependencies. Actual APK size, device compatibility, security review and performance remain unverified.
+
+## Final language migration gate
+Owner decision 2026-12-13: Kotlin migration is the final planned development phase, strictly AFTER actual physical-TV acceptance of the Java version and remediation of discovered issues. Until that gate, continue Java/XML, including library integration and optimization. No early application-code conversion. Evaluate Kotlin compiler/plugin, coroutine libraries and Kotlin-specific architecture only at FINAL-KOTLIN in ROADMAP.md. Do not prohibit Kotlin-based upstream libraries needed by Java callers now; adding a library is distinct from rewriting app source. Preserve existing XML; Compose is separate scope.

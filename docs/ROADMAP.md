@@ -127,3 +127,6 @@ See docs/CONNECT_UPSTREAM_RESEARCH.md. Prefer standard Android TV Remote v2 for 
 
 ## CON-02a: Google TV and native discovery
 Google TV explicit target for My TV and Connect; independent phone-side native Remote v2 discovery implemented. Pairing/control, HOME replacement and hardware matrix pending. No APK requested. See CONNECT_UPSTREAM_RESEARCH.md.
+
+## CON-02b: native protocol foundation
+Pinned upstream Protobuf schemas, Java Lite generation, bounded frame codec, RSA-bound hexadecimal PIN and ordered pairing exchange. No socket or native control UI yet; existing Connect unchanged. No APK requested.

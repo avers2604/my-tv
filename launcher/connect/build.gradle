@@ -1,4 +1,7 @@
-plugins { id 'com.android.application' }
+plugins {
+    id 'com.android.application'
+    id 'com.google.protobuf' version '0.9.5'
+}
 
 android {
     namespace 'io.github.avers2604.mytv.connect'
@@ -16,7 +19,17 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+protobuf {
+    protoc { artifact = 'com.google.protobuf:protoc:4.34.1' }
+    generateProtoTasks {
+        all().configureEach { task ->
+            task.builtins { java { option 'lite' } }
+        }
+    }
+}
+
 dependencies {
+    implementation 'com.google.protobuf:protobuf-javalite:4.34.1'
     implementation 'com.google.zxing:core:3.5.4'
     implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
     testImplementation 'junit:junit:4.13.2'

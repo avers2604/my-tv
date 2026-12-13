@@ -193,6 +193,7 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/homeColumn"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
@@ -358,7 +359,7 @@
                 android:focusable="false"
                 android:visibility="gone" />
 
-            <LinearLayout
+            <com.gathin.tvhome.HomeHeader
                 android:id="@+id/topButtons"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -422,7 +423,7 @@
                     android:text="@string/settings"
                     android:drawableStart="@drawable/ic_settings"
                     android:nextFocusDown="@+id/grid" />
-            </LinearLayout>
+            </com.gathin.tvhome.HomeHeader>
         </RelativeLayout>
 
         <include layout="@layout/watching_strip" />

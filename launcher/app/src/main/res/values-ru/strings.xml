@@ -189,4 +189,13 @@
     <string name="sleep_timer">Таймер сна</string>
     <string name="sleep_minutes">%1$d мин</string>
     <string name="sleep_unavailable">Для выключения экрана нужны Android 9 или новее и включённый помощник пульта My TV в специальных возможностях.</string>
+    <string name="weather_now_city">%1$s · сейчас %2$s</string>
+    <string name="weather_now">Сейчас %1$s</string>
+    <string name="weather_day">%1$s     %2$s / %3$s</string>
+    <string name="weather_credit">Данные Open-Meteo</string>
+    <string name="weather_loading">Загружаем погоду…</string>
+    <string name="weather_unavailable">Погода недоступна. Проверь подключение или выбери другой город.</string>
+    <string name="weather_change_city">Изменить город</string>
+    <string name="weather_refresh">Обновить</string>
+    <string name="weather_last_update">Обновлено %1$s</string>
 </resources>

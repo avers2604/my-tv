@@ -16,39 +16,68 @@ import java.nio.charset.StandardCharsets;
 
 final class HomeWeather {
     static final String CITY = "weather_city";
+    static final long REFRESH_MS = 30 * 60_000L;
+    private static final String CACHE = "weather_cache";
     private static volatile Reading cached;
-    private static final long REFRESH_MS = 30 * 60_000L;
 
     private HomeWeather() {}
 
     static String city(Context context) {
-        return context.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE).getString(CITY, "");
+        return preferences(context).getString(CITY, "");
     }
 
     static void setCity(Context context, String city) {
-        SharedPreferences settings = context.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
-        settings.edit().putString(CITY, city).apply();
+        preferences(context).edit().putString(CITY, city).apply();
     }
 
-    static String temperature(String city) throws Exception {
-        Reading previous = cached;
-        if (previous != null && previous.city.equals(city)
-                && android.os.SystemClock.elapsedRealtime() - previous.timestamp < REFRESH_MS) {
-            return previous.temperature;
+    private static SharedPreferences preferences(Context context) {
+        return context.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
+    }
+
+    static Reading cached(Context context, String city) {
+        Reading memory = cached;
+        if (memory != null && memory.city.equals(city)) return memory;
+        String raw = preferences(context).getString(CACHE, "");
+        if (raw.isEmpty()) return null;
+        try {
+            JSONObject data = new JSONObject(raw);
+            if (!city.equals(data.getString("city"))) return null;
+            Reading saved = new Reading(city, data.getLong("timestamp"), data.getJSONObject("report"));
+            cached = saved;
+            return saved;
+        } catch (org.json.JSONException | java.time.DateTimeException ignored) {
+            return null;
         }
-        String query = URLEncoder.encode(city, "UTF-8");
-        JSONObject places = json("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + query);
-        JSONArray results = places.optJSONArray("results");
-        if (results == null || results.length() == 0) return null;
-        JSONObject location = results.getJSONObject(0);
-        JSONObject report = json("https://api.open-meteo.com/v1/forecast?current=temperature_2m&latitude="
-                + location.getDouble("latitude") + "&longitude=" + location.getDouble("longitude"));
-        double value = report.getJSONObject("current").getDouble("temperature_2m");
-        if (!Double.isFinite(value)) return null;
-        long rounded = Math.round(value);
-        String display = (rounded > 0 ? "+" : "") + rounded + "°";
-        cached = new Reading(city, display, android.os.SystemClock.elapsedRealtime());
-        return display;
+    }
+
+    static Reading forecast(Context context, String city) throws Exception {
+        Reading previous = cached(context, city);
+        double latitude;
+        double longitude;
+        if (previous != null) {
+            latitude = previous.latitude;
+            longitude = previous.longitude;
+        } else {
+            String query = URLEncoder.encode(city, "UTF-8");
+            JSONObject places = json("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + query);
+            JSONArray results = places.optJSONArray("results");
+            if (results == null || results.length() == 0) return null;
+            JSONObject location = results.getJSONObject(0);
+            latitude = location.getDouble("latitude");
+            longitude = location.getDouble("longitude");
+        }
+        JSONObject report = json("https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code"
+                + "&daily=temperature_2m_max,temperature_2m_min&forecast_days=3&timezone=auto"
+                + "&latitude=" + latitude + "&longitude=" + longitude);
+        report.put("latitude", latitude).put("longitude", longitude);
+        long timestamp = System.currentTimeMillis();
+        Reading reading = new Reading(city, timestamp, report);
+        if (city.equals(city(context))) {
+            cached = reading;
+            JSONObject data = new JSONObject().put("city", city).put("timestamp", timestamp).put("report", report);
+            preferences(context).edit().putString(CACHE, data.toString()).apply();
+        }
+        return reading;
     }
 
     static JSONObject json(String url) throws Exception {
@@ -80,15 +109,49 @@ final class HomeWeather {
         }
     }
 
-    private static final class Reading {
+    static final class Reading {
         final String city;
+        final double latitude;
+        final double longitude;
         final String temperature;
+        final int weatherCode;
         final long timestamp;
+        final java.time.LocalDate[] days;
+        final String[] highs;
+        final String[] lows;
 
-        Reading(String city, String temperature, long timestamp) {
+        Reading(String city, long timestamp, JSONObject report) throws org.json.JSONException {
             this.city = city;
-            this.temperature = temperature;
             this.timestamp = timestamp;
+            latitude = report.getDouble("latitude");
+            longitude = report.getDouble("longitude");
+            JSONObject current = report.getJSONObject("current");
+            temperature = degrees(current.getDouble("temperature_2m"));
+            weatherCode = current.optInt("weather_code", -1);
+            JSONObject daily = report.getJSONObject("daily");
+            JSONArray dates = daily.getJSONArray("time");
+            JSONArray high = daily.getJSONArray("temperature_2m_max");
+            JSONArray low = daily.getJSONArray("temperature_2m_min");
+            int count = Math.min(3, Math.min(dates.length(), Math.min(high.length(), low.length())));
+            days = new java.time.LocalDate[count];
+            highs = new String[count];
+            lows = new String[count];
+            for (int i = 0; i < count; i++) {
+                days[i] = java.time.LocalDate.parse(dates.getString(i));
+                highs[i] = degrees(high.getDouble(i));
+                lows[i] = degrees(low.getDouble(i));
+            }
+        }
+
+        long age() {
+            long age = System.currentTimeMillis() - timestamp;
+            return age < 0 ? REFRESH_MS : age;
+        }
+
+        private static String degrees(double value) throws org.json.JSONException {
+            if (!Double.isFinite(value)) throw new org.json.JSONException("Missing temperature");
+            long rounded = Math.round(value);
+            return (rounded > 0 ? "+" : "") + rounded + "°";
         }
     }
 }

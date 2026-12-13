@@ -192,4 +192,13 @@
     <string name="sleep_timer">Sleep timer</string>
     <string name="sleep_minutes">%1$d min</string>
     <string name="sleep_unavailable">Screen lock requires Android 9 or later and the My TV remote helper enabled in Accessibility.</string>
+    <string name="weather_now_city">%1$s · %2$s now</string>
+    <string name="weather_now">Now %1$s</string>
+    <string name="weather_day">%1$s     %2$s / %3$s</string>
+    <string name="weather_credit">Weather by Open-Meteo</string>
+    <string name="weather_loading">Loading weather…</string>
+    <string name="weather_unavailable">Weather is unavailable. Check your connection or change the city.</string>
+    <string name="weather_change_city">Change city</string>
+    <string name="weather_refresh">Refresh</string>
+    <string name="weather_last_update">Updated %1$s</string>
 </resources>

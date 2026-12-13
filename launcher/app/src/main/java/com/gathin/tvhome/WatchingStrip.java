@@ -37,6 +37,7 @@ final class WatchingStrip {
 
     private final Activity home;
     private final Context app;
+    private final LinearLayout content;
     private final LinearLayout row;
     private final View featured;
     private final TextView heading;
@@ -66,6 +67,7 @@ final class WatchingStrip {
     private boolean observingShared;
     private boolean observingPreviews;
     private boolean active;
+    private boolean compact;
     private boolean sharedEnabled;
     private boolean previewsEnabled;
     private boolean sharedDirty;
@@ -83,6 +85,7 @@ final class WatchingStrip {
         this.focusUp = focusUp;
         this.focusDown = focusDown;
         this.previewVisibility = previewVisibility;
+        content = home.findViewById(R.id.watchingContent);
         row = home.findViewById(R.id.watchingStrip);
         featured = home.findViewById(R.id.watchingFeatured);
         heading = home.findViewById(R.id.watchingHeading);
@@ -101,6 +104,37 @@ final class WatchingStrip {
             }
             return false;
         });
+    }
+
+    void setCompact(boolean compact) {
+        if (this.compact == compact) return;
+        this.compact = compact;
+        content.setOrientation(compact ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        content.setGravity(compact ? android.view.Gravity.CENTER_VERTICAL : android.view.Gravity.TOP);
+        LinearLayout.LayoutParams hero = (LinearLayout.LayoutParams) featured.getLayoutParams();
+        hero.width = compact ? 0 : LinearLayout.LayoutParams.WRAP_CONTENT;
+        hero.weight = compact ? 1f : 0f;
+        hero.topMargin = dp(compact ? 0 : 14);
+        featured.setLayoutParams(hero);
+        LinearLayout.LayoutParams previews = (LinearLayout.LayoutParams) row.getLayoutParams();
+        previews.width = compact ? 0 : LinearLayout.LayoutParams.MATCH_PARENT;
+        previews.weight = compact ? 1.65f : 0f;
+        row.setLayoutParams(previews);
+        featured.<TextView>findViewById(R.id.watchingHeadline).setTextSize(compact ? 24 : 40);
+        ProgressBar progress = featured.findViewById(R.id.watchingFeaturedProgress);
+        progress.getLayoutParams().width = dp(compact ? 54 : 176);
+        progress.requestLayout();
+        for (View card : cards) {
+            card.getLayoutParams().height = dp(compact ? 74 : 98);
+            card.requestLayout();
+        }
+        List<Watching> current = shownPreviews;
+        shownPreviews = null;
+        bind(current != null ? current : NO_PREVIEWS);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * home.getResources().getDisplayMetrics().density);
     }
 
     void refresh() {
@@ -232,7 +266,7 @@ final class WatchingStrip {
         int count = 0;
         for (Watching item : previews) {
             if (highlight != null && highlight.target.filterEquals(item.target)) continue;
-            if (count == MAX_HOME_CARDS) break;
+            if (count == (compact ? 2 : MAX_HOME_CARDS)) break;
             View card = bindCard(count++, item);
             if (item.target.filterEquals(focused)) focusTarget = card;
         }
@@ -243,7 +277,7 @@ final class WatchingStrip {
             card.setVisibility(View.GONE);
         }
         row.setVisibility(count == 0 ? View.GONE : View.VISIBLE);
-        heading.setVisibility(row.getVisibility());
+        heading.setVisibility(compact ? View.GONE : row.getVisibility());
         if (count != 0) heading.setText(home.getString(R.string.preview_heading, previews.get(0).source));
         if (focusTarget != null) focusTarget.requestFocus();
         else if (focused != null && !focusFirst()) focusDown.run();
@@ -309,6 +343,7 @@ final class WatchingStrip {
 
     private View addCard() {
         View card = home.getLayoutInflater().inflate(R.layout.watching_card, row, false);
+        if (compact) card.getLayoutParams().height = dp(74);
         card.setOnClickListener(v -> open((Watching) v.getTag()));
         card.setOnKeyListener((v, keyCode, event) -> {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;

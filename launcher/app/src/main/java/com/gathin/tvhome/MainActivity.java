@@ -232,6 +232,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private Boolean vpnRequested;
     private boolean vpnConnected;
     private boolean refreshWeatherPending;
+    private android.app.AlertDialog weatherDialog;
+    private final Runnable weatherRefresh = this::refreshWeather;
     private final Runnable vpnTimeout = () -> {
         vpnRequested = null;
         updateWifiLabel();
@@ -658,6 +660,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         libraryExcludedApps = new HashSet<>(cfg.libraryExcludedApps);
 
         grid = findViewById(R.id.grid);
+        int bottomRoom = Math.round(AppAdapter.BOTTOM_ROOM_DP * density);
+        boolean singleDockPage = dockRow && !singleRow && cfg.rowsBelowDock == 0;
+        int roomInsideGrid = singleDockPage ? 0 : bottomRoom;
         rtlAppGrid = getResources().getBoolean(R.bool.rtl_app_grid);
         // Mirror only the app grid; the header and other locales keep their own layouts.
         // single_row: one span laid out sideways, so the same adapter, glass and dock band serve a scrolling row.
@@ -760,7 +765,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // even when the theme requests an extra visible row below the dock.
             int shelfClearance = cfg.appLibrary && hero.getVisibility() == View.VISIBLE
                     ? hero.getMeasuredHeight() + (int) (40 * density) : 0;
-            int want = Math.max(shelfClearance, h - dockRow - gridRows - (int) (AppAdapter.BOTTOM_ROOM_DP * density));
+            int want = Math.max(shelfClearance, h - dockRow - gridRows - roomInsideGrid);
             // Where the rows cannot fit even at the smallest tile (3 rows with the title on), the title keeps its
             // room above the dock and the last rows run off the bottom instead of the title drawing over the clock.
             if (MainActivity.this.dockRow && cfg.dockTitle && rowsBelowDock > 0) want = Math.max(want, (int) (AppAdapter.TITLE_ROOM_DP * density));
@@ -968,7 +973,25 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         btnWeather = findViewById(R.id.btnWeather);
         View homeTab = configureHomeHeader(cfg);
-        if (btnWeather != null) btnWeather.setOnClickListener(v -> editWeatherCity());
+        root.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            boolean shortScreen = bottom - top < Math.round(460 * density);
+            if (singleDockPage) {
+                // A real inset keeps the next scrollable row below the visible dock.
+                View viewport = (View) grid.getParent();
+                int inset = shortScreen ? Math.round(16 * density) : bottomRoom;
+                if (viewport.getPaddingBottom() != inset) viewport.setPadding(0, 0, 0, inset);
+            }
+            View column = findViewById(R.id.homeColumn);
+            if (column != null) {
+                int side = Math.round((right - left < 800 * density ? 28 : 56) * density);
+                int topInset = Math.round((shortScreen ? 16 : 26) * density);
+                if (column.getPaddingStart() != side || column.getPaddingTop() != topInset) {
+                    column.setPaddingRelative(side, topInset, side, 0);
+                }
+            }
+            watchingStrip.setCompact(shortScreen);
+        });
+        if (btnWeather != null) btnWeather.setOnClickListener(v -> showWeather());
 
         // Keep focus on the top bar at its ends and at the top: Android's focus finder would otherwise
         // jump to a tile far below when there is nothing in that direction.
@@ -1400,6 +1423,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     protected void onPause() {
         super.onPause();
         resumed = false;
+        handler.removeCallbacks(weatherRefresh);
         inFront = false;
         watchingStrip.pause();
         // No UP reaches a paused Home, so a vendor-key hold it saw go down would still open its app later.
@@ -2120,12 +2144,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private View configureHomeHeader(Config cfg) {
         if (btnWeather == null || cfg.topMenu || cfg.dateBelowClock || cfg.shamsiDate || cfg.lunarDate
                 || getResources().getBoolean(R.bool.rtl_menu_bar)) return null;
-        LinearLayout bar = findViewById(R.id.topButtons);
+        HomeHeader bar = findViewById(R.id.topButtons);
         RelativeLayout.LayoutParams placement = (RelativeLayout.LayoutParams) bar.getLayoutParams();
         placement.width = ViewGroup.LayoutParams.MATCH_PARENT;
         placement.removeRule(RelativeLayout.ALIGN_BOTTOM);
         placement.removeRule(RelativeLayout.ALIGN_TOP);
-        bar.setLayoutParams(placement);
+        placement.removeRule(RelativeLayout.ALIGN_PARENT_END);
+        placement.addRule(RelativeLayout.ALIGN_PARENT_START);
+        placement.bottomMargin = 0;
         bar.setTranslationY(0);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         clockBlock.setVisibility(View.GONE);
@@ -2155,6 +2181,26 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         View spacer = new View(this);
         bar.addView(spacer, bar.indexOfChild(btnWeather), new LinearLayout.LayoutParams(0, 1, 1));
         btnWeather.setVisibility(View.VISIBLE);
+        btnWeather.setMaxWidth(Math.round(104 * density));
+        btnWeather.setPaddingRelative(Math.round(10 * density), 0, Math.round(10 * density), 0);
+        btnWeather.setCompoundDrawablePadding(Math.round(6 * density));
+
+        TextView settingsButton = findViewById(R.id.btnSettings);
+        if (!wifiIconOnly) makeIconOnly(btnWifi);
+        wifiIconOnly = true;
+        if (!iconOnlyVpn) makeIconOnly(btnVpn);
+        iconOnlyVpn = true;
+        if (settingsButton.getText().length() != 0) makeIconOnly(settingsButton);
+        settingsButton.setContentDescription(getString(cfg.settingsButtonPanel ? R.string.quick_control : R.string.settings));
+        settingsButton.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_settings, 0, 0, 0);
+        for (TextView label : new TextView[]{homeButton, (TextView) btnLibraryTop, (TextView) btnInputs, btnWeather}) {
+            if (label != btnWeather) {
+                int pad = Math.round(8 * density);
+                label.setPaddingRelative(pad, 0, pad, 0);
+            }
+            label.setSingleLine(true);
+            label.setEllipsize(TextUtils.TruncateAt.END);
+        }
 
         topClock = new android.widget.TextClock(this);
         android.widget.TextClock clock = topClock;
@@ -2166,7 +2212,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         clock.setFormat24Hour("HH:mm");
         if ("12".equals(cfg.clockFormat)) clock.setFormat24Hour("h:mm a");
         if ("24".equals(cfg.clockFormat)) clock.setFormat12Hour("HH:mm");
-        bar.addView(clock, new LinearLayout.LayoutParams(-2, -2));
+        clock.setId(View.generateViewId());
+        clock.setSingleLine(true);
+        RelativeLayout.LayoutParams clockPlacement = new RelativeLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clockPlacement.addRule(RelativeLayout.ALIGN_PARENT_END);
+        clockPlacement.addRule(RelativeLayout.CENTER_VERTICAL);
+        ((RelativeLayout) bar.getParent()).addView(clock, clockPlacement);
+        placement.addRule(RelativeLayout.START_OF, clock.getId());
+        bar.setLayoutParams(placement);
+        bar.fitLabels();
         return homeButton;
     }
 
@@ -2188,35 +2243,100 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 .setNegativeButton(android.R.string.cancel, null).show();
     }
 
-    private void refreshWeather() {
-        if (btnWeather == null || btnWeather.getVisibility() != View.VISIBLE) return;
+    private void showWeather() {
         String city = HomeWeather.city(this);
         if (city.isEmpty()) {
-            btnWeather.setText(R.string.home_weather);
-            btnWeather.setContentDescription(null);
+            editWeatherCity();
             return;
         }
-        if (refreshWeatherPending) return;
+        HomeWeather.Reading reading = HomeWeather.cached(this, city);
+        android.app.AlertDialog forecast = new android.app.AlertDialog.Builder(this)
+                .setTitle(city)
+                .setMessage(weatherMessage(reading, R.string.weather_loading))
+                .setPositiveButton(android.R.string.ok, null)
+                .setNeutralButton(R.string.weather_change_city, (dialog, button) -> editWeatherCity())
+                .setNegativeButton(R.string.weather_refresh, null)
+                .create();
+        weatherDialog = forecast;
+        forecast.setOnDismissListener(dialog -> weatherDialog = null);
+        forecast.show();
+        forecast.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> refreshWeather(true));
+        refreshWeather();
+    }
+
+    private void refreshWeather() {
+        refreshWeather(false);
+    }
+
+    private void refreshWeather(boolean force) {
+        handler.removeCallbacks(weatherRefresh);
+        if (btnWeather == null || btnWeather.getVisibility() != View.VISIBLE) return;
+        String city = HomeWeather.city(this);
+        HomeWeather.Reading cached = city.isEmpty() ? null : HomeWeather.cached(this, city);
+        renderWeather(cached, R.string.weather_loading);
+        if (city.isEmpty() || refreshWeatherPending) return;
+        if (!force && cached != null && cached.age() < HomeWeather.REFRESH_MS) {
+            if (resumed) handler.postDelayed(weatherRefresh, HomeWeather.REFRESH_MS - cached.age());
+            return;
+        }
         refreshWeatherPending = true;
         new Thread(() -> {
-            String temperature = null;
+            HomeWeather.Reading reading = null;
             try {
-                temperature = HomeWeather.temperature(city);
+                reading = HomeWeather.forecast(getApplicationContext(), city);
             } catch (Exception ignored) {
-                // A failed refresh leaves the city visible and can be retried on return to Home.
+                // Keep the last reading displayed when the connection is unavailable.
             }
-            String label = temperature;
+            HomeWeather.Reading latest = reading;
             handler.post(() -> {
                 refreshWeatherPending = false;
-                if (isDestroyed()) return;
+                if (isDestroyed() || isFinishing()) return;
                 if (!HomeWeather.city(this).equals(city)) {
                     refreshWeather();
                     return;
                 }
-                btnWeather.setText(label != null ? label : city);
-                btnWeather.setContentDescription(city + (label == null ? "" : " " + label));
+                renderWeather(latest != null ? latest : cached, R.string.weather_unavailable);
+                if (resumed) handler.postDelayed(weatherRefresh, latest != null ? HomeWeather.REFRESH_MS : 5 * 60_000L);
             });
         }, "home-weather").start();
+    }
+
+    private void renderWeather(HomeWeather.Reading reading, int status) {
+        if (reading == null) {
+            btnWeather.setText(R.string.home_weather);
+            btnWeather.setContentDescription(null);
+        } else {
+            btnWeather.setText(reading.temperature);
+            btnWeather.setContentDescription(getString(R.string.weather_now_city, reading.city, reading.temperature));
+        }
+        btnWeather.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                weatherIcon(reading == null ? -1 : reading.weatherCode), 0, 0, 0);
+        if (weatherDialog != null && weatherDialog.isShowing()) {
+            weatherDialog.setMessage(weatherMessage(reading, status));
+        }
+    }
+
+    private CharSequence weatherMessage(HomeWeather.Reading reading, int status) {
+        if (reading == null) return getString(status);
+        java.time.format.DateTimeFormatter date = java.time.format.DateTimeFormatter.ofPattern("EEE, d MMM",
+                getResources().getConfiguration().getLocales().get(0));
+        StringBuilder text = new StringBuilder(getString(R.string.weather_now, reading.temperature));
+        for (int i = 0; i < reading.days.length; i++) {
+            text.append('\n').append(getString(R.string.weather_day, date.format(reading.days[i]),
+                    reading.lows[i], reading.highs[i]));
+        }
+        java.util.Date updated = new java.util.Date(reading.timestamp);
+        String time = android.text.format.DateFormat.getDateFormat(this).format(updated) + " "
+                + android.text.format.DateFormat.getTimeFormat(this).format(updated);
+        return text.append("\n\n").append(getString(R.string.weather_last_update, time))
+                .append('\n').append(getString(R.string.weather_credit)).toString();
+    }
+
+    private static int weatherIcon(int code) {
+        if (code == 0) return R.drawable.ic_weather_clear;
+        if ((code >= 71 && code <= 77) || code == 85 || code == 86) return R.drawable.ic_weather_snow;
+        if (code >= 51) return R.drawable.ic_weather_rain;
+        return R.drawable.ic_weather;
     }
 
     /** The shelf's text for this dock app: its name and, on the cinematic shelf, "Last opened" and the dots. */
@@ -3253,7 +3373,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // With a VPN app configured, a VPN that is down matters too: show a red "VPN off" capsule then.
         boolean vpnDown = !vpn && online && !vpnApp.isEmpty();
         if (vpnPill) updateVpnPill(vpn);
-        if ((vpn || vpnDown) && !vpnPill) {
+        if (wifiIconOnly) {
+            btnWifi.setContentDescription(text);
+        } else if ((vpn || vpnDown) && !vpnPill) {
             // Network name, then the green lock-and-VPN (or red "VPN off") capsule drawn in place of the word.
             String badge = getString(vpn ? R.string.vpn : R.string.vpn_off);
             VpnBadge span = new VpnBadge(vpn ? getDrawable(R.drawable.ic_lock) : null, density);
@@ -3280,10 +3402,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (!TextUtils.equals(btnWifi.getText(), label)) btnWifi.setText(label);
         } else if (!TextUtils.equals(btnWifi.getText(), text)) {
             btnWifi.setText(text);
-        }
-        if (wifiIconOnly) {
-            btnWifi.setContentDescription(btnWifi.getText());
-            btnWifi.setText(null);
         }
         if (festive && lamp != null) {
             if (online && flame == 0) flame = 3;   // online some other way (cellular, USB tethering)

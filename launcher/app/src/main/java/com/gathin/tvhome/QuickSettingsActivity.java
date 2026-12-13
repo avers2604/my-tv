@@ -330,9 +330,9 @@ public final class QuickSettingsActivity extends Activity {
     }
 
     private void showLiveEffects(SharedPreferences choices){
-        String[] keys={LiveSceneOptions.WEATHER,LiveSceneOptions.DAYLIGHT,LiveSceneOptions.SEASON,LiveSceneOptions.WIND};
+        String[] keys={LiveSceneOptions.WEATHER,LiveSceneOptions.DAYLIGHT,LiveSceneOptions.SEASON,LiveSceneOptions.WIND,GpuScenePolicy.KEY};
         CharSequence[] labels={getString(R.string.ambient_effect_weather),getString(R.string.ambient_effect_daylight),
-            getString(R.string.ambient_effect_season),getString(R.string.ambient_effect_wind)};
+            getString(R.string.ambient_effect_season),getString(R.string.ambient_effect_wind),getString(R.string.ambient_effect_gpu)};
         boolean[] selected=new boolean[keys.length];
         for(int i=0;i<keys.length;i++)selected[i]=choices.getBoolean(keys[i],true);
         new AlertDialog.Builder(this).setTitle(R.string.ambient_effects)

@@ -21,8 +21,9 @@ final class LiveWeatherView extends View {
     private final ScenicBackdrops backdrops;
     private final WaterAtmosphere atmosphere;
     private ArtisticScenes artistic;
-    private GpuAbstractEffect.Backend gpuAbstract;
-    private boolean gpuAbstractAttempted,gpuUsed;
+    private GpuAbstractEffect.Backend gpuAbstract,gpuAurora;
+    private boolean gpuAbstractAttempted,gpuAuroraAttempted,gpuUsed;
+    private boolean gpuAllowed=true;
     private AmbientFrameStats benchmark;
     private final long totalRamMiB;
     private IndoorScenes indoor;
@@ -76,6 +77,16 @@ final class LiveWeatherView extends View {
         rainX=px.clone();rainY=py.clone();snowX=px.clone();snowY=py.clone();
         cloudX=px.clone();fogX=px.clone();
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);setFocusable(false);
+    }
+    /** Existing Home memory-trim path calls only when hidden; never evict active or pending geometry. */
+    void trimInactiveScenes(){
+        if(running())return;
+        LiveSceneOptions.Scene pending=requestedState==null?null:requestedState.scene;
+        if(!AmbientResources.keep(AmbientResources.ART,selectedScene,pending))artistic=null;
+        if(!AmbientResources.keep(AmbientResources.INDOOR,selectedScene,pending))indoor=null;
+        if(!AmbientResources.keep(AmbientResources.AQUARIUM,selectedScene,pending))aquarium=null;
+        if(!AmbientResources.keep(AmbientResources.ABSTRACT_GPU,selectedScene,pending)&&gpuAbstract!=null){gpuAbstract=null;gpuAbstractAttempted=false;}
+        if(!AmbientResources.keep(AmbientResources.AURORA_GPU,selectedScene,pending)&&gpuAurora!=null){gpuAurora=null;gpuAuroraAttempted=false;}
     }
     void enableBenchmark(){benchmark=new AmbientFrameStats();}
     void finishBenchmark(){
@@ -145,9 +156,17 @@ final class LiveWeatherView extends View {
         }else if(next==LiveSceneOptions.Scene.FIREPLACE||next==LiveSceneOptions.Scene.WINDOW){
             if(indoor==null)indoor=new IndoorScenes(weak);
         }else if(next.artistic()&&artistic==null)artistic=new ArtisticScenes(weak);
-        if(next==LiveSceneOptions.Scene.ABSTRACT&&!gpuAbstractAttempted&&running()){
-            gpuAbstractAttempted=true;
-            gpuAbstract=GpuAbstractEffect.create(weak,isHardwareAccelerated());
+        gpuAllowed=prefs.getBoolean(GpuScenePolicy.KEY,true);
+        if(!gpuAllowed){
+            gpuAbstract=null;gpuAurora=null;gpuAbstractAttempted=false;gpuAuroraAttempted=false;
+        }else if(running()&&GpuScenePolicy.enabled(android.os.Build.VERSION.SDK_INT,weak,isHardwareAccelerated(),gpuAllowed)){
+            if(next==LiveSceneOptions.Scene.ABSTRACT&&!gpuAbstractAttempted){
+                gpuAbstractAttempted=true;
+                gpuAbstract=GpuAbstractEffect.create(weak,true);
+            }else if(next==LiveSceneOptions.Scene.AURORA&&!gpuAuroraAttempted){
+                gpuAuroraAttempted=true;
+                gpuAurora=GpuAbstractEffect.create(weak,true,true);
+            }
         }
         int hour=LocalTime.now().getHour();
         LandscapeSeason nextSeason=LandscapeSeason.at(r!=null?r.latitude:Double.NaN,
@@ -225,7 +244,7 @@ final class LiveWeatherView extends View {
             aquarium.draw(canvas,landscapePhase,w/h);
         }else if(selectedScene.artistic()&&artistic!=null){
             switch(selectedScene){
-                case AURORA:artistic.aurora(canvas,landscapePhase);break;
+                case AURORA:gpuUsed=artistic.aurora(canvas,landscapePhase,w/h,gpuAurora);break;
                 case SPACE:artistic.space(canvas,landscapePhase,w/h);break;
                 default:
                     gpuUsed=gpuAbstract!=null&&gpuAbstract.draw(canvas,landscapePhase,w/h);

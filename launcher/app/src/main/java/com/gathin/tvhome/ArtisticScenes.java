@@ -58,9 +58,10 @@ final class ArtisticScenes {
         return .25f+i*.032f+.065f*oscillate(phase,4,x*8+i*.55f)
             +.025f*oscillate(phase,7,x*15-i*.8f);
     }
-    void aurora(Canvas c,float phase){
+    boolean aurora(Canvas c,float phase,float aspect,GpuAbstractEffect.Backend gpu){
         background(c,auroraSky);stars(c,phase,.78f);
-        for(int i=0;i<bands;i++){
+        boolean enhanced=gpu!=null&&gpu.draw(c,phase,aspect);
+        if(!enhanced)for(int i=0;i<bands;i++){
             ribbon.rewind();
             for(int j=0;j<=samples;j++){
                 float x=j/(float)samples,y=ribbonY(x,phase,i);
@@ -75,6 +76,7 @@ final class ArtisticScenes {
             c.drawPath(ribbon,p);p.setShader(null);
         }
         p.setColor(0xff0b1c2a);c.drawPath(mountains,p);
+        return enhanced;
     }
     private void radial(Canvas c,Shader shader,float x,float y,float rx,float ry,int alpha){
         transform.reset();transform.setScale(rx,ry);transform.postTranslate(x,y);

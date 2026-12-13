@@ -69,3 +69,5 @@ Aquarium uses separate lazy procedural renderer with shaded fish silhouettes, ta
 Petersburg is an original stylized composite waterfront, not a geographically exact skyline. All profiles show Lakhta-inspired tower, fortress spire and St Isaac-inspired dome; only normal profile adds detailed facades and bridge ornament. Shared weather, night lighting and water reflection remain unchanged.
 
 On-demand diagnostic session uses one renderer with bounded CPU draw samples and process-local last result. Draw cadence is not display FPS; heap snapshot is process-wide. Normal use does not sample. Frame scheduling subtracts CPU draw cost from nominal interval; no measured performance claim or change to hardware tier.
+
+AGSL now includes optional aurora curtain overlay (Canvas stars and foreground remain) as well as abstract waves. Independent compatibility toggle leaves normal scene detail unchanged. Hidden Home memory pressure may drop unused optional renderer families, never active/pending fade resources. No guarantees about actual GPU memory reclaimed; hardware profiling still required.

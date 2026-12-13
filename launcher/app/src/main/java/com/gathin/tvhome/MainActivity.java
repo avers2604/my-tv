@@ -1527,6 +1527,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         heroArt.setImageDrawable(null);
         watchingStrip.trimMemory();
         if(wallpaperPlayer!=null)wallpaperPlayer.releaseForMemoryPressure();
+        if(homeLiveWeather!=null)homeLiveWeather.trimInactiveScenes();
         tileRefresh.invalidate();
     }
 

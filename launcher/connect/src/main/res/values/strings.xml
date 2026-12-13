@@ -41,4 +41,10 @@
     <string name="saved_save">Save verified TV identity</string>
     <string name="saved_name">TV name or room</string>
     <string name="saved_invalid">Invalid name or saved TV limit reached (8).</string>
+    <string name="trust_remember">Request trusted phone access</string>
+    <string name="trust_resume">Use saved phone access</string>
+    <string name="trust_connecting">Checking saved access…</string>
+    <string name="trust_saved">Trusted access saved. Volume control is active.</string>
+    <string name="trust_not_saved">Temporary access only; persistent grant not saved.</string>
+    <string name="trust_failed">Saved access unavailable. Try a new PIN; no automatic trust reset.</string>
 </resources>

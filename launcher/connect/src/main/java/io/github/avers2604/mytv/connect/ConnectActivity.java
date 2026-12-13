@@ -147,7 +147,7 @@ public final class ConnectActivity extends Activity {
             } else if (w == 2) askSave(tv.pin,tv.name);
             else new android.app.AlertDialog.Builder(this).setMessage(R.string.saved_forget_confirm)
                     .setPositiveButton(android.R.string.ok,(x,y)->{
-                        disconnect(); store(SavedTv.forget(saved(),tv.pin));
+                        disconnect(); new ConnectGrantVault(this).forget(tv.pin); store(SavedTv.forget(saved(),tv.pin));
                         status.setText(R.string.ready);
                     }).setNegativeButton(android.R.string.cancel,null).show();
         }).setNegativeButton(android.R.string.cancel,null).show();
@@ -198,6 +198,19 @@ public final class ConnectActivity extends Activity {
         code.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)});
         form.addView(address);form.addView(port);form.addView(pin);form.addView(code);
+        android.widget.CheckBox remember = new android.widget.CheckBox(this);
+        remember.setText(R.string.trust_remember);
+        remember.setVisibility(lockedPin ? android.view.View.VISIBLE : android.view.View.GONE);
+        form.addView(remember);
+        android.widget.CheckBox resume = new android.widget.CheckBox(this);
+        resume.setText(R.string.trust_resume);
+        boolean hasGrant = lockedPin && new ConnectGrantVault(this).has(selectedPin);
+        resume.setVisibility(hasGrant ? android.view.View.VISIBLE : android.view.View.GONE);
+        form.addView(resume);
+        resume.setOnCheckedChangeListener((b,on)->{
+            code.setEnabled(!on);remember.setEnabled(!on);
+            if(on)remember.setChecked(false);
+        });
         new android.app.AlertDialog.Builder(this).setTitle(R.string.probe_title)
             .setMessage(R.string.probe_help).setView(form).setNegativeButton(android.R.string.cancel,null)
             .setPositiveButton(android.R.string.ok,(d,w)->{
@@ -205,25 +218,39 @@ public final class ConnectActivity extends Activity {
                 ConnectProbe probe=new ConnectProbe();activeProbe=probe;
                 String ip=address.getText().toString().trim(),number=port.getText().toString().trim(),fingerprint=pin.getText().toString().trim();
                 String pairing = code.getText().toString();
-                boolean pairingRequested = !pairing.isEmpty();
-                status.setText(pairingRequested ? R.string.pair_wait : R.string.probe_running);
+                boolean resumeRequested = hasGrant && resume.isChecked();
+                boolean rememberRequested = lockedPin && remember.isChecked() && !resumeRequested && !pairing.isEmpty();
+                boolean pairingRequested = resumeRequested || !pairing.isEmpty();
+                status.setText(resumeRequested ? R.string.trust_connecting : pairingRequested ? R.string.pair_wait : R.string.probe_running);
                 Runnable deadline=probe::close;main.postDelayed(deadline,pairingRequested ? 70000 : 10000);
                 new Thread(()->{
                     boolean ok=false;
-                    try{ok=pairingRequested ? probe.pair(ip,Integer.parseInt(number),fingerprint,pairing)
-                            : probe.check(ip,Integer.parseInt(number),fingerprint);}catch(Exception ignored){}
+                    boolean grantStored = false;
+                    try{
+                        int portNumber=Integer.parseInt(number);
+                        ConnectGrantVault vault=new ConnectGrantVault(this);
+                        if(resumeRequested){
+                            String grant=vault.read(fingerprint);
+                            ok=grant!=null&&probe.resume(ip,portNumber,fingerprint,grant);
+                        }else if(rememberRequested){
+                            ok=probe.remember(ip,portNumber,fingerprint,pairing);
+                            String grant=probe.takeGrant();
+                            if(ok&&grant!=null)grantStored=vault.save(fingerprint,grant);
+                        }else ok=pairingRequested ? probe.pair(ip,portNumber,fingerprint,pairing) : probe.check(ip,portNumber,fingerprint);
+                    }catch(Exception ignored){}
                     final boolean verified=ok;
+                    final boolean remembered=grantStored;
                     main.post(()->{
                         main.removeCallbacks(deadline);
                         if(activeProbe!=probe)return;
                         if (verified && pairingRequested && started) {
-                            status.setText(R.string.pair_connected);
+                            status.setText(rememberRequested ? (remembered ? R.string.trust_saved : R.string.trust_not_saved) : R.string.pair_connected);
                             showControls(probe);
                             offerSave(fingerprint);
                         } else {
                             disconnect();
                             if(started) {
-                                status.setText(verified?R.string.probe_ok:R.string.probe_error);
+                                status.setText(verified?R.string.probe_ok:resumeRequested?R.string.trust_failed:R.string.probe_error);
                                 if (verified) offerSave(fingerprint);
                             }
                         }

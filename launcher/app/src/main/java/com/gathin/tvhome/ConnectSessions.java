@@ -71,12 +71,24 @@ final class ConnectSessions {
         long now = clock.getAsLong();
         expire(now);
         if (!validPeer(peer) || !peer.equals(pending) || sessions.size() >= MAX_SESSIONS) return null;
+        clearPairing();
+        return newSession(peer, now);
+    }
+
+    /** Caller must verify a stored, non-revoked grant on the same TLS channel first. */
+    synchronized String resumeVerified(String peer) {
+        long now = clock.getAsLong();
+        expire(now);
+        if (!validPeer(peer) || sessions.containsKey(peer) || sessions.size() >= MAX_SESSIONS) return null;
+        return newSession(peer, now);
+    }
+
+    private String newSession(String peer, long now) {
         byte[] secret = new byte[32];
         random.nextBytes(secret);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(secret);
         java.util.Arrays.fill(secret, (byte) 0);
         sessions.put(peer, new Session(hash(token), now));
-        clearPairing();
         return token;
     }
 

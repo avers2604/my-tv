@@ -112,3 +112,6 @@ ConnectSessions integrated with pinned TLS, local consent, strict volume-only co
 
 ## CON-01g: saved verified TVs
 Phone-local identity catalog, stable discovery hint, rediscovery after address changes, explicit confirmation with locked saved pin. Fresh TV PIN/approval still required; no permanent control grant. No APK requested. See CONNECT.md.
+
+## CON-01h: trusted phone grant
+Explicit persistent approval, hashed TV grant registry, Android Keystore encrypted phone vault, PIN-less explicit resume on pinned channel, TV-side individual revoke. Still foreground-only volume trial; service and reconnect automation remain separate. No APK requested. See CONNECT.md.

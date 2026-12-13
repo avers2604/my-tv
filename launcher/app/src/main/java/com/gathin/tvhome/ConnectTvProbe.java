@@ -33,8 +33,9 @@ final class ConnectTvProbe implements AutoCloseable {
     private String code;
     private AlertDialog approval;
     private CompletableFuture<String> pendingApproval;
+    private final ConnectTrustedPhones trusted;
     private final Runnable timeout=this::close;
-    private ConnectTvProbe(Activity a){activity=a;cm=a.getSystemService(ConnectivityManager.class);}
+    private ConnectTvProbe(Activity a){activity=a;cm=a.getSystemService(ConnectivityManager.class);trusted=new ConnectTrustedPhones(a);}
     static ConnectTvProbe show(Activity a){
         ConnectTvProbe p=new ConnectTvProbe(a);
         p.qrView = new android.widget.ImageView(a);
@@ -142,40 +143,54 @@ final class ConnectTvProbe implements AutoCloseable {
             ConnectWire.write(socket.getOutputStream(), ConnectWire.GREETING);
             String frame = ConnectWire.read(socket.getInputStream());
             if (frame == null) return; // old identity-only probe
-            String pin = ConnectWire.pairingCode(frame);
+            boolean resume = frame.startsWith("RESUME ");
+            String resumeSecret = resume ? frame.substring(7) : null;
+            String token;
+            String persistent = null;
+            if (resume) {
+                token = trusted.allows(resumeSecret) ? sessions.resumeVerified(peer) : null;
+            } else {
+            boolean remember = frame.matches("REMEMBER [0-9]{6}");
+            String pin = remember ? frame.substring(9) : ConnectWire.pairingCode(frame);
             if (pin == null || !sessions.requestPairing(peer, pin)) {
                 ConnectWire.write(socket.getOutputStream(), "DENIED"); return;
             }
             CompletableFuture<String> grant = new CompletableFuture<>();
+            java.util.concurrent.atomic.AtomicReference<String> remembered = new java.util.concurrent.atomic.AtomicReference<>();
             main.post(() -> {
                 if (grant.isDone() || closed || !dialog.isShowing() || !valid(network, local, prefix)) {
                     sessions.denyPairing(); grant.complete(null); return;
                 }
                 pendingApproval = grant;
-                approval = new AlertDialog.Builder(activity)
+                AlertDialog.Builder prompt = new AlertDialog.Builder(activity)
                         .setTitle(R.string.connect_pair_approval)
-                        .setMessage(activity.getString(R.string.connect_pair_peer, socket.getInetAddress().getHostAddress()))
+                        .setMessage(activity.getString(remember ? R.string.connect_trust_peer : R.string.connect_pair_peer, socket.getInetAddress().getHostAddress()))
                         .setPositiveButton(R.string.connect_pair_allow, (d,w) ->
                                 grant.complete(!closed && valid(network, local, prefix) ? sessions.approve(peer) : null))
-                        .setNegativeButton(android.R.string.cancel, (d,w) -> { sessions.denyPairing(); grant.complete(null); })
-                        .create();
+                        .setNegativeButton(android.R.string.cancel, (d,w) -> { sessions.denyPairing(); grant.complete(null); });
+                if (remember) prompt.setNeutralButton(R.string.connect_trust_allow, (d,w) -> {
+                    String session = !closed && valid(network, local, prefix) ? sessions.approve(peer) : null;
+                    if (session != null) remembered.set(trusted.issue());
+                    grant.complete(session);
+                });
+                approval = prompt.create();
                 approval.setOnDismissListener(d -> {
                     if (!grant.isDone()) { sessions.denyPairing(); grant.complete(null); }
                     if (pendingApproval == grant) { pendingApproval = null; approval = null; }
                 });
                 approval.show();
             });
-            String token;
-            try { token = grant.get(60, TimeUnit.SECONDS); }
+            try { token = grant.get(60, TimeUnit.SECONDS); persistent = remembered.get(); }
             catch (Exception expired) {
                 sessions.denyPairing(); grant.complete(null);
                 main.post(() -> { if (pendingApproval == grant && approval != null) approval.dismiss(); });
                 return;
             }
+            }
             if (token == null || closed || !valid(network, local, prefix)) {
                 ConnectWire.write(socket.getOutputStream(), "DENIED"); return;
             }
-            ConnectWire.write(socket.getOutputStream(), "GRANTED " + token);
+            ConnectWire.write(socket.getOutputStream(), "GRANTED " + token + (persistent == null ? "" : " " + persistent));
             socket.setSoTimeout(15000);
             main.post(() -> {
                 if (!closed && dialog.isShowing()) {
@@ -190,6 +205,7 @@ final class ConnectTvProbe implements AutoCloseable {
                 if (command == null) break;
                 FutureTask<String> job = new FutureTask<>(() -> {
                     if (closed || socket.isClosed() || !dialog.isShowing() || !valid(network, local, prefix)) return "DENIED";
+                    if (resume && !trusted.allows(resumeSecret)) return "DENIED";
                     TvAction action = sessions.authorize(peer, command.token, command.sequence, command.action);
                     if (action == null || !ConnectWire.volume(action.id)) return "DENIED";
                     return TvActionDispatcher.execute(activity, action).name();

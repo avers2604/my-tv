@@ -24,6 +24,24 @@ import java.util.List;
 /** Remote-friendly settings owned by the launcher; system settings stay one row away. */
 public final class LauncherSettingsActivity extends Activity {
     private ConnectTvProbe connectProbe;
+
+    private void showTrustedPhones() {
+        ConnectTrustedPhones phones=new ConnectTrustedPhones(this);
+        java.util.List<String> records=phones.list();
+        if(records.isEmpty()){
+            new AlertDialog.Builder(this).setTitle(R.string.connect_trust_title).setMessage(R.string.connect_trust_empty)
+                .setPositiveButton(android.R.string.ok,null).show();return;
+        }
+        String[] rows=new String[records.size()];
+        for(int i=0;i<rows.length;i++)rows[i]=getString(R.string.connect_trust_id,records.get(i).substring(0,12));
+        new AlertDialog.Builder(this).setTitle(R.string.connect_trust_title).setItems(rows,(d,w)->
+            new AlertDialog.Builder(this).setMessage(R.string.connect_trust_revoke)
+                .setPositiveButton(android.R.string.ok,(x,y)->{
+                    if(!phones.revoke(records.get(w)))Toast.makeText(this,R.string.not_available,Toast.LENGTH_SHORT).show();
+                    showTrustedPhones();
+                }).setNegativeButton(android.R.string.cancel,null).show())
+            .setNegativeButton(android.R.string.cancel,null).show();
+    }
     @Override protected void onStop() {
         if (connectProbe != null) { connectProbe.close(); connectProbe = null; }
         super.onStop();
@@ -236,6 +254,10 @@ public final class LauncherSettingsActivity extends Activity {
         findViewById(R.id.sourceRemoteChoice).setOnClickListener(v -> showSourceRemotePicker());
         findViewById(R.id.remoteHelperChoice).setOnClickListener(v -> showRemoteHelper());
         findViewById(R.id.remoteEditorChoice).setOnClickListener(v -> RemoteEditor.show(this, this::changed));
+        findViewById(R.id.connectTrustedChoice).setOnClickListener(v -> {
+            if (connectProbe != null) { connectProbe.close(); connectProbe = null; }
+            showTrustedPhones();
+        });
         findViewById(R.id.connectProbeChoice).setOnClickListener(v -> {
             if (connectProbe != null) connectProbe.close();
             connectProbe = ConnectTvProbe.show(this);

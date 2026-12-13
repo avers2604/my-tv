@@ -204,6 +204,12 @@
             android:text="@string/source_remote" />
 
         <TextView
+            android:id="@+id/connectTrustedChoice"
+            style="@style/SettingsRow"
+            android:layout_marginTop="10dp"
+            android:text="@string/connect_trust_title" />
+
+        <TextView
             android:id="@+id/connectProbeChoice"
             style="@style/SettingsRow"
             android:layout_marginTop="10dp"

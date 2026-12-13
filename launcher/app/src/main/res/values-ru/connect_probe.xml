@@ -13,4 +13,10 @@
     <string name="connect_pair_peer">Устройство с адресом %1$s запрашивает управление громкостью. Подтвердите только свой запрос.</string>
     <string name="connect_pair_allow">Разрешить</string>
     <string name="connect_pair_active">Временное управление громкостью активно. Закройте экран для отключения. Для повторного сопряжения откройте его заново.</string>
+    <string name="connect_trust_title">Connect: доверенные смартфоны</string>
+    <string name="connect_trust_empty">Доверенных смартфонов нет.</string>
+    <string name="connect_trust_id">Доступ смартфона %1$s</string>
+    <string name="connect_trust_revoke">Отозвать доступ смартфона? Потребуется новое сопряжение.</string>
+    <string name="connect_trust_peer">Устройство с адресом %1$s запрашивает постоянный доступ к громкости. Разрешите один раз или явно запомните смартфон.</string>
+    <string name="connect_trust_allow">Запомнить смартфон</string>
 </resources>

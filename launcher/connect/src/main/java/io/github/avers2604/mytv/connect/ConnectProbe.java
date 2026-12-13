@@ -53,19 +53,33 @@ final class ConnectProbe implements AutoCloseable {
     boolean check(String address,int port,String pin)throws Exception{
         try { open(address,port,pin); return true; } finally { close(); }
     }
+    private String newGrant;
+    synchronized String takeGrant(){String value=newGrant;newGrant=null;return value;}
     boolean pair(String address,int port,String pin,String code)throws Exception{
+        return authenticate(address,port,pin,"PAIR "+code);
+    }
+    boolean remember(String address,int port,String pin,String code)throws Exception{
+        return authenticate(address,port,pin,"REMEMBER "+code);
+    }
+    boolean resume(String address,int port,String pin,String grant)throws Exception{
+        return authenticate(address,port,pin,"RESUME "+grant);
+    }
+    private boolean authenticate(String address,int port,String pin,String request)throws Exception{
         boolean success=false;
         try {
-            if(ConnectWire.pairingCode("PAIR "+code)==null)return false;
+            if(!(request.matches("(PAIR|REMEMBER) [0-9]{6}") || (request.startsWith("RESUME ") && ConnectWire.token(request.substring(7)))))return false;
             SSLSocket socket=open(address,port,pin);
             socket.setSoTimeout(65000);
-            ConnectWire.write(socket.getOutputStream(),"PAIR "+code);
+            ConnectWire.write(socket.getOutputStream(),request);
             String reply=ConnectWire.read(socket.getInputStream());
-            if(reply==null||!reply.startsWith("GRANTED ")||!ConnectWire.token(reply.substring(8)))return false;
+            if(reply==null)return false;
+            String[] fields=reply.split(" ",-1);
+            if(fields.length<2||fields.length>3||!"GRANTED".equals(fields[0])||!ConnectWire.token(fields[1]))return false;
+            if(fields.length==3&&(!request.startsWith("REMEMBER ")||!ConnectWire.token(fields[2])))return false;
             socket.setSoTimeout(3000);
             synchronized(this){
                 if(closed)return false;
-                channel=socket;token=reply.substring(8);success=true;
+                channel=socket;token=fields[1];newGrant=fields.length==3?fields[2]:null;success=true;
             }
             return true;
         } finally { if(!success)close(); }
@@ -84,7 +98,7 @@ final class ConnectProbe implements AutoCloseable {
         } catch(Exception failure){close();throw failure;}
     }
     @Override public synchronized void close(){
-        closed=true;token=null;channel=null;
+        closed=true;token=null;channel=null;newGrant=null;
         try{if(active!=null)active.close();}catch(IOException ignored){}active=null;
     }
 }

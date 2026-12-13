@@ -41,4 +41,10 @@
     <string name="saved_save">Сохранить проверенный телевизор</string>
     <string name="saved_name">Название телевизора или комнаты</string>
     <string name="saved_invalid">Некорректное название или достигнут лимит (8 телевизоров).</string>
+    <string name="trust_remember">Запросить доверенный доступ смартфона</string>
+    <string name="trust_resume">Использовать сохранённый доступ</string>
+    <string name="trust_connecting">Проверка сохранённого доступа…</string>
+    <string name="trust_saved">Доверенный доступ сохранён. Управление громкостью активно.</string>
+    <string name="trust_not_saved">Только временный доступ; постоянный ключ не сохранён.</string>
+    <string name="trust_failed">Сохранённый доступ недоступен. Попробуйте новый PIN; доверие автоматически не сбрасывается.</string>
 </resources>

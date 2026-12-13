@@ -13,4 +13,10 @@
     <string name="connect_pair_peer">A device at %1$s requested volume control. Approve only your own request.</string>
     <string name="connect_pair_allow">Allow</string>
     <string name="connect_pair_active">Temporary volume control active. Close this screen to disconnect. Reopen to pair again.</string>
+    <string name="connect_trust_title">Connect: trusted phones</string>
+    <string name="connect_trust_empty">No trusted phones.</string>
+    <string name="connect_trust_id">Phone access ID %1$s</string>
+    <string name="connect_trust_revoke">Revoke this phone grant? It will require a new pairing.</string>
+    <string name="connect_trust_peer">Device at %1$s requests persistent volume control. Allow once or explicitly remember this phone.</string>
+    <string name="connect_trust_allow">Remember phone</string>
 </resources>

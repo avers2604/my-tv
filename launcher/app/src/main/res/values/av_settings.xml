@@ -1,3 +1,36 @@
 <resources>
     <string name="av_native_settings">Native TCL TV settings</string>
+    <string name="av_calibration">Screen and sound tests</string>
+    <string name="av_test_navigation">Left / Right: test · OK: hide guide · Back: exit</string>
+    <string name="av_audio_navigation">Left / Right: test · OK: play / stop · Back: exit</string>
+    <string name="av_test_header">%1$d / %2$d · %3$s</string>
+    <string name="av_test_audio_unavailable">Audio test unavailable</string>
+    <string-array name="av_test_titles">
+        <item>Grayscale</item>
+        <item>Near black</item>
+        <item>Near white</item>
+        <item>Color bars</item>
+        <item>Screen boundaries</item>
+        <item>Red</item>
+        <item>Green</item>
+        <item>Blue</item>
+        <item>Black</item>
+        <item>White</item>
+        <item>Left channel</item>
+        <item>Right channel</item>
+    </string-array>
+    <string-array name="av_test_hints">
+        <item>Check that adjacent gray steps are distinguishable.</item>
+        <item>Look for dark steps without raising black excessively.</item>
+        <item>Look for bright steps without losing highlights.</item>
+        <item>Visual check of basic colors; not a calibrated reference.</item>
+        <item>Check whether the outer frame and inner guides are visible.</item>
+        <item>Inspect for visible defects.</item>
+        <item>Inspect for visible defects.</item>
+        <item>Inspect for visible defects.</item>
+        <item>Inspect black uniformity in a dark room.</item>
+        <item>Inspect white uniformity briefly; leave the pattern when done.</item>
+        <item>Set a comfortable low volume. OK plays a short left-channel tone.</item>
+        <item>Set a comfortable low volume. OK plays a short right-channel tone.</item>
+    </string-array>
 </resources>

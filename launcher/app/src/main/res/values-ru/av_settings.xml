@@ -1,3 +1,36 @@
 <resources>
     <string name="av_native_settings">Родные настройки TCL</string>
+    <string name="av_calibration">Проверка экрана и звука</string>
+    <string name="av_test_navigation">Влево / вправо: тест · OK: скрыть подсказку · Назад: выход</string>
+    <string name="av_audio_navigation">Влево / вправо: тест · OK: сигнал / стоп · Назад: выход</string>
+    <string name="av_test_header">%1$d / %2$d · %3$s</string>
+    <string name="av_test_audio_unavailable">Звуковой тест недоступен</string>
+    <string-array name="av_test_titles">
+        <item>Градации серого</item>
+        <item>Детали в тенях</item>
+        <item>Детали в светах</item>
+        <item>Цветовые полосы</item>
+        <item>Границы экрана</item>
+        <item>Красный</item>
+        <item>Зелёный</item>
+        <item>Синий</item>
+        <item>Чёрный</item>
+        <item>Белый</item>
+        <item>Левый канал</item>
+        <item>Правый канал</item>
+    </string-array>
+    <string-array name="av_test_hints">
+        <item>Проверьте, различимы ли соседние оттенки серого.</item>
+        <item>Проверьте тёмные ступени, не завышая уровень чёрного.</item>
+        <item>Проверьте светлые ступени без потери деталей.</item>
+        <item>Визуальная проверка основных цветов, не эталонная калибровка.</item>
+        <item>Проверьте видимость внешней рамки и внутренних направляющих.</item>
+        <item>Проверьте видимые дефекты экрана.</item>
+        <item>Проверьте видимые дефекты экрана.</item>
+        <item>Проверьте видимые дефекты экрана.</item>
+        <item>Проверьте равномерность чёрного в затемнённой комнате.</item>
+        <item>Кратко проверьте равномерность белого и выйдите из теста.</item>
+        <item>Установите комфортную низкую громкость. OK — короткий сигнал слева.</item>
+        <item>Установите комфортную низкую громкость. OK — короткий сигнал справа.</item>
+    </string-array>
 </resources>

@@ -33,4 +33,28 @@
         <item>Set a comfortable low volume. OK plays a short left-channel tone.</item>
         <item>Set a comfortable low volume. OK plays a short right-channel tone.</item>
     </string-array>
+    <string name="av_profiles">Audio and picture profiles</string>
+    <string name="av_profile_selected">Scenario: %1$s</string>
+    <string name="av_profile_night">Night recommendation (21–07): %1$s</string>
+    <string name="av_profile_recommended">Recommended: %1$s</string>
+    <string name="av_profile_scenario">Choose viewing scenario</string>
+    <string name="av_profile_disclaimer">Recommendation only. My TV has not applied or read hardware settings. Change supported settings in the native TV menu.</string>
+    <string-array name="av_profile_names">
+        <item>TV / Tricolor</item>
+        <item>Cinema / online video</item>
+        <item>Sport</item>
+        <item>Night</item>
+        <item>Music</item>
+        <item>Games</item>
+        <item>Eco</item>
+    </string-array>
+    <string-array name="av_profile_descriptions">
+        <item>Use Standard or Movie picture, moderate sharpness, and auto volume or clear dialogue if available. For compressed TV channels test low noise reduction.</item>
+        <item>Use Movie picture, natural color and comfortable warm white. Avoid excessive sharpening and motion smoothing. Choose clear dialogue or the cinema sound preset.</item>
+        <item>Try supported motion processing and compare with it off. Keep colors natural; avoid excessive sharpening.</item>
+        <item>Reduce panel backlight or luminance in the native menu. Use night sound or auto volume if available.</item>
+        <item>Choose the music sound preset if available. Adjust bass conservatively. Use the native audio-only mode if present.</item>
+        <item>Use the native game mode on the chosen input if available. Avoid extra processing that increases latency.</item>
+        <item>Try the native energy saving mode and comfortable panel luminance. Do not alter hardware calibration.</item>
+    </string-array>
 </resources>

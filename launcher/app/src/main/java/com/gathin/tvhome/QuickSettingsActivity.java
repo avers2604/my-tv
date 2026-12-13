@@ -91,6 +91,8 @@ public final class QuickSettingsActivity extends Activity {
         addRow(rows, R.drawable.ic_settings, R.string.quick_sound, 0, SystemSettings.soundIntent(this));
         addRow(rows, R.drawable.ic_picture, R.string.av_calibration, 0,
                 new Intent(this, AvCalibrationActivity.class));
+        addRow(rows, R.drawable.ic_picture, R.string.av_profiles, null,
+                () -> AvProfiles.show(this));
         Intent nativeAv = SystemSettings.tclNativeAvIntent(this);
         if (nativeAv != null) {
             addRow(rows, R.drawable.ic_picture, R.string.av_native_settings, 0, nativeAv);

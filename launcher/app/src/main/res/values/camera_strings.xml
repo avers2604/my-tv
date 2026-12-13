@@ -69,4 +69,8 @@
     <string name="camera_grid_inactive">%1$s\nInactive · select to watch</string>
     <string name="camera_grid_empty">Empty</string>
     <string name="camera_grid_no_profiles">Add a camera profile first.</string>
+    <string name="camera_inset">Camera window on Home</string>
+    <string name="camera_inset_expand">Full screen</string>
+    <string name="camera_inset_close">Close</string>
+    <string name="camera_inset_small">Home window is too small for a camera inset.</string>
 </resources>

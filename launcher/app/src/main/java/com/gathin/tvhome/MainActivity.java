@@ -145,6 +145,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private AppAdapter adapter;
     private RecyclerView grid;
     private FrameLayout root;
+    private HomeCameraInset cameraInset;
+    private String pendingCameraInset;
+    private android.app.AlertDialog cameraInsetChooser;
     private WallpaperPlayer wallpaperPlayer;
     private GlassView glass;
     private View ambient;
@@ -1445,6 +1448,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         handler.removeCallbacks(updateCheck);
         inFront = false;
         remoteHomeFocused = false;
+        pendingCameraInset=null;
+        if(cameraInsetChooser!=null){cameraInsetChooser.dismiss();cameraInsetChooser=null;}
+        closeCameraInset();
         watchingStrip.pause();
         // No UP reaches a paused Home, so a vendor-key hold it saw go down would still open its app later.
         // Only Home's own share is dropped: a key service that saw the same DOWN keeps its hold.
@@ -1517,10 +1523,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         super.onWindowFocusChanged(hasFocus);
         remoteHomeFocused = hasFocus && resumed;
         if (hasFocus) {
+            root.post(this::openPendingCameraInset);
             startPendingSettingsReorder();
             if (libraryFocusPending && appLibrary == null) focusLibrary();
             showCardPrompt();
         } else {
+            closeCameraInset();
             cancelHoldOk();   // a dialog or another window took the remote while OK was held
         }
     }
@@ -1542,6 +1550,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     @Override
     protected void onDestroy() {
+        pendingCameraInset=null;
+        if(cameraInsetChooser!=null){cameraInsetChooser.dismiss();cameraInsetChooser=null;}
+        closeCameraInset();
         watchingStrip.close();
         handler.removeCallbacks(vpnTimeout);
         super.onDestroy();
@@ -1950,6 +1961,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        if(cameraInset!=null){closeCameraInset();return;}
         // Home screen: Back goes nowhere, unless back_opens_clock is on.
         if (backOpensClock) startActivity(new Intent(this, ClockActivity.class));
     }
@@ -3829,6 +3841,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private void openInput(String inputId) {
+        closeCameraInset();
         if (!inputPlayback.open(inputId)) Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
     }
 
@@ -4109,6 +4122,50 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     // ---- launcher settings and module cards -------------------------------------------------------
 
     /** top_menu: the gear's dropdown, standing in for the Inputs, Wi-Fi and Settings pills. */
+    private void closeCameraInset(){
+        HomeCameraInset old=cameraInset;
+        cameraInset=null;if(old!=null)old.close();
+    }
+
+    private void chooseCameraInset(){
+        if(!resumed||isFinishing())return;
+        closeCameraInset();pendingCameraInset=null;
+        if(cameraInsetChooser!=null)cameraInsetChooser.dismiss();
+        CameraVault vault=new CameraVault(this);
+        java.util.List<String> ids=new java.util.ArrayList<>(),labels=new java.util.ArrayList<>();
+        for(String id:vault.ids()){CameraProfile p=vault.read(id);if(p!=null){ids.add(id);labels.add(p.name);}}
+        if(ids.isEmpty()){
+            new android.app.AlertDialog.Builder(this).setTitle(R.string.camera_inset)
+                .setMessage(R.string.camera_grid_no_profiles)
+                .setPositiveButton(R.string.camera_title,(d,w)->open(new Intent(this,CameraSettingsActivity.class)))
+                .setNegativeButton(android.R.string.cancel,null).show();return;
+        }
+        android.app.AlertDialog chooser=new android.app.AlertDialog.Builder(this).setTitle(R.string.camera_inset)
+            .setItems(labels.toArray(new String[0]),(d,w)->{
+                if(resumed&&!isFinishing()){pendingCameraInset=ids.get(w);root.post(this::openPendingCameraInset);}
+            }).setNegativeButton(android.R.string.cancel,null).create();
+        cameraInsetChooser=chooser;
+        chooser.setOnDismissListener(d->{if(cameraInsetChooser==chooser)cameraInsetChooser=null;root.post(this::openPendingCameraInset);});
+        chooser.show();
+    }
+
+    private void openPendingCameraInset(){
+        if(pendingCameraInset==null||cameraInsetChooser!=null||
+            !CameraInsetPolicy.mayOpen(resumed,hasWindowFocus(),isFinishing()))return;
+        String id=pendingCameraInset;pendingCameraInset=null;
+        CameraProfile p=new CameraVault(this).read(id);
+        if(p==null)return;
+        closeCameraInset();
+        cameraInset=new HomeCameraInset(this,root,p,()->{
+            cameraInset=null;
+            if(resumed&&hasWindowFocus()&&btnSettings!=null)btnSettings.requestFocus();
+        },()->{
+            if(resumed&&hasWindowFocus()&&!isFinishing())
+                open(new Intent(this,CameraPreviewActivity.class).putExtra(CameraPreviewActivity.EXTRA_ID,id));
+        });
+        cameraInset.show();
+    }
+
     private void showTopMenu() {
         View anchor = findViewById(R.id.btnSettings);
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
@@ -4116,6 +4173,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         PopupWindow popup = glassPopup(panel, (int) (220 * density));
         // Inputs opens its own list once this one has closed.
         if (showInputsMenuRow) addInputRow(rows, popup, R.drawable.ic_input, getString(R.string.inputs), -1, () -> root.post(this::showInputs));
+        addInputRow(rows, popup, R.drawable.ic_picture, getString(R.string.camera_inset), -1, () -> root.post(this::chooseCameraInset));
         addInputRow(rows, popup, R.drawable.ic_wifi, getString(R.string.quick_network), -1, this::openNetworkPill);
         CharSequence network = wifiIconOnly ? btnWifi.getContentDescription() : btnWifi.getText();
         if (!TextUtils.isEmpty(network)) {
@@ -4160,6 +4218,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 if (vendor != null) open(vendor);
             });
         }
+        addSettingsMenuRow(rows, popup, R.string.camera_inset, () -> root.post(this::chooseCameraInset));
         if (moduleCards) addSettingsMenuRow(rows, popup, R.string.module_cards, this::showModuleCards);
         if (dockRow) addSettingsMenuRow(rows, popup, R.string.dock_edit, this::startDockEdit);
         addSettingsMenuRow(rows, popup, R.string.reorder, this::toggleReorder);

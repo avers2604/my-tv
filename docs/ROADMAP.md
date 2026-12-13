@@ -206,3 +206,6 @@ Explicit legacy login and read-only bounded camera lighting query; reported fiel
 
 ## CAM-04a/b: camera grid and image fit
 1/2/4 cells, pages up to eight profiles, only selected stream live, inactive placeholders, release before switch, fit video ratio. Preserve PTZ and single-cell native PiP. Next: in-launcher inset with a single decoder and explicit lifecycle; optional simultaneous streams only after decoder/RAM measurements. No APK.
+
+## CAM-04c: Home-only camera inset
+Explicit local selection from Home gear menu, one muted secure video surface inside launcher, compatible API26+ path (Android11 target). Close on focus loss/pause/input/resize/back; full-screen transition releases first. Not OS PiP or HDMI overlay; no persistent/automatic playback. Next: Ambient standalone camera mode and hardware-gated multi-stream. No APK.

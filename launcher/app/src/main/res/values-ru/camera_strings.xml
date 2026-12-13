@@ -69,4 +69,8 @@
     <string name="camera_grid_inactive">%1$s\nНеактивна · нажмите для просмотра</string>
     <string name="camera_grid_empty">Пусто</string>
     <string name="camera_grid_no_profiles">Сначала добавьте профиль камеры.</string>
+    <string name="camera_inset">Камера в окне на главном экране</string>
+    <string name="camera_inset_expand">На весь экран</string>
+    <string name="camera_inset_close">Закрыть</string>
+    <string name="camera_inset_small">Недостаточно места для маленького окна камеры.</string>
 </resources>

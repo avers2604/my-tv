@@ -40,6 +40,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       modules: ${{ steps.changed.outputs.modules }}
+      acceptance: ${{ steps.changed.outputs.acceptance }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,6 +56,7 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           SELECTED: ${{ inputs.module }}
+          ACCEPTANCE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/design/pure-ambient' && github.event.head_commit.message == 'acceptance: build Java test APKs 2026-12-14' }}
           EXCLUDE_WINTER: ${{ github.ref == 'refs/heads/design/pure-ambient' || github.base_ref == 'design/pure-ambient' || github.head_ref == 'design/pure-ambient' }}
         shell: bash
         run: |
@@ -62,7 +64,10 @@ jobs:
           scope=()
           if [[ "$EXCLUDE_WINTER" == true ]]; then scope+=(--exclude-winter); fi
           all=$(python3 .github/ci/select_modules.py "${scope[@]}" --all)
-          if [[ "$EVENT" == workflow_dispatch ]]; then
+          echo "acceptance=$ACCEPTANCE" >> "$GITHUB_OUTPUT"
+          if [[ "$ACCEPTANCE" == true ]]; then
+            modules='["tv","connect"]'
+          elif [[ "$EVENT" == workflow_dispatch ]]; then
             case "$SELECTED" in
               tv|connect|winter) modules="[\"$SELECTED\"]" ;;
               *) modules="$all" ;;
@@ -209,3 +214,64 @@ jobs:
             ${{ matrix.module == 'winter' && 'addons/winter-cabin/app' || matrix.module == 'connect' && 'launcher/connect' || 'launcher/app' }}/build/reports/
             ${{ matrix.module == 'winter' && 'addons/winter-cabin/app' || matrix.module == 'connect' && 'launcher/connect' || 'launcher/app' }}/build/test-results/
           if-no-files-found: warn
+
+  acceptance-apks:
+    needs: [select, verify]
+    if: needs.select.outputs.acceptance == 'true' && needs.verify.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;34.0.0'
+      - name: Assemble locked release variants
+        working-directory: launcher
+        run: bash ./gradlew --no-daemon :app:assembleRelease :connect:assembleRelease
+      - name: Sign acceptance APKs and verify package identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
+          out="$RUNNER_TEMP/mytv-java-acceptance"
+          mkdir -p "$out"
+          # A new disposable key; not the user's production/previous installation key.
+          keytool -genkeypair -keystore "$RUNNER_TEMP/acceptance.p12" -storetype PKCS12 \
+            -storepass acceptance-test -keypass acceptance-test -alias acceptance \
+            -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=My TV Java Acceptance TEST ONLY" -noprompt
+          sign() {
+            local dir="$1" name="$2" pkg="$3"
+            shopt -s nullglob
+            local apks=("$dir"/*.apk)
+            [[ "${#apks[@]}" -eq 1 ]]
+            "$sdk/zipalign" -f -p 4 "${apks[0]}" "$RUNNER_TEMP/$name-aligned.apk"
+            "$sdk/apksigner" sign --ks "$RUNNER_TEMP/acceptance.p12" --ks-key-alias acceptance \
+              --ks-pass pass:acceptance-test --key-pass pass:acceptance-test \
+              --out "$out/$name.apk" "$RUNNER_TEMP/$name-aligned.apk"
+            "$sdk/apksigner" verify --verbose --print-certs "$out/$name.apk" > "$out/$name-signature.txt"
+            "$sdk/zipalign" -c -p 4 "$out/$name.apk"
+            "$sdk/aapt" dump badging "$out/$name.apk" > "$out/$name-badging.txt"
+            grep -F "package: name='$pkg'" "$out/$name-badging.txt"
+            grep -Fx "sdkVersion:'30'" "$out/$name-badging.txt"
+            if grep -q '^application-debuggable' "$out/$name-badging.txt"; then exit 1; fi
+          }
+          sign launcher/app/build/outputs/apk/release My-TV-4.4-java-acceptance io.github.avers2604.mytv
+          sign launcher/connect/build/outputs/apk/release My-TV-Connect-0.1-java-acceptance io.github.avers2604.mytv.connect
+          cp docs/JAVA_ACCEPTANCE_RU.md "$out/PROGRAMMA_ISPYTANIY.md"
+          printf 'revision=%s\nvariant=release\nsigning=disposable acceptance key; not production\n' "$GITHUB_SHA" > "$out/BUILD.txt"
+          cd "$out"
+          sha256sum *.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          rm -f "$RUNNER_TEMP/acceptance.p12"
+      - name: Upload Java acceptance package
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-tv-java-acceptance
+          path: ${{ runner.temp }}/mytv-java-acceptance/
+          if-no-files-found: error
+          retention-days: 30

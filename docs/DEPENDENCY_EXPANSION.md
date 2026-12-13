@@ -200,3 +200,6 @@ Shared catalog at gradle/libs.versions.toml. AGP 8.7.3 / compileSdk 35, Gradle 8
 
 ## LIB-09a — first activated feature dependencies
 DocumentFile 1.0.1, ExifInterface 1.3.7, Palette 1.0.0 added with real manual Ambient slideshow uses. Kept previously planned conservative pins, not claimed latest. SDK 35 toolchain CI #86 succeeded across all modules; new dependency CI pending. No APK. Remaining Glide, focus, profiles, noise work still planned.
+
+## LIB-10a — use existing renderer for tiny hero backdrops
+Async preparation and latest-only queue implemented, byte-bound cache and Trace span. Glide deferred to local file/URI loader comparison: existing drawable snapshot remains on UI thread, but blur processing now moves to worker. No extra dependency for a 48x27 generated backdrop. Measure before claiming improvement.

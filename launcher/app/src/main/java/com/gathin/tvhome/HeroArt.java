@@ -19,37 +19,51 @@ final class HeroArt {
     private HeroArt() {
     }
 
-    /** The softened artwork, about 5 KB; null when there is nothing to draw. */
-    static Bitmap from(Drawable live) {
-        if (live == null) return null;
-        // Draw a private copy: changing the bounds of the drawable a tile shows would blank the tile.
-        Drawable d = live.getConstantState() != null ? live.getConstantState().newDrawable().mutate() : live;
-        Rect saved = new Rect(d.getBounds());
-        Bitmap big = Bitmap.createBitmap(W * 4, H * 4, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(big);
-        c.drawColor(Color.BLACK);
-        d.setBounds(0, 0, big.getWidth(), big.getHeight());
-        d.draw(c);
-        d.setBounds(saved);
-        // Halve twice: each filtered halving averages 2×2 pixels, where one 4× step would skip most of them.
-        Bitmap half = Bitmap.createScaledBitmap(big, W * 2, H * 2, true);
-        big.recycle();
-        Bitmap small = Bitmap.createScaledBitmap(half, W, H, true);
-        half.recycle();
-
-        int[] px = new int[W * H];
-        small.getPixels(px, 0, W, 0, 0, W, H);
-        saturate(px);
-        // Three box passes approximate a gaussian, so the stretched image shows no seams between pixels.
-        int[] scratch = new int[px.length];
-        for (int pass = 0; pass < 3; pass++) {
-            boxBlur(px, scratch, W, H, true);
-            boxBlur(scratch, px, W, H, false);
+    /** Snapshot on the UI thread, never hand a shared Drawable to a worker. */
+    static Bitmap snapshot(Drawable live) {
+        if(live==null)return null;
+        Bitmap big=null;
+        try{
+            Drawable d=live.getConstantState()!=null?live.getConstantState().newDrawable().mutate():live;
+            Rect saved=new Rect(d.getBounds());
+            big=Bitmap.createBitmap(W*4,H*4,Bitmap.Config.ARGB_8888);
+            Canvas canvas=new Canvas(big);canvas.drawColor(Color.BLACK);
+            try{d.setBounds(0,0,big.getWidth(),big.getHeight());d.draw(canvas);}
+            finally{d.setBounds(saved);}
+            return big;
+        }catch(RuntimeException|OutOfMemoryError e){
+            if(big!=null)big.recycle();
+            return null;
         }
-        Bitmap out = small.isMutable() ? small : small.copy(Bitmap.Config.ARGB_8888, true);
-        if (out != small) small.recycle();
-        out.setPixels(px, 0, W, 0, 0, W, H);
-        return out;
+    }
+
+    /** Consume a private snapshot on the worker; preserve the original blur algorithm. */
+    static Bitmap soften(Bitmap big) {
+        Bitmap half=null,small=null,out=null;
+        boolean success=false;
+        try{
+            // Halve twice: each filtered halving averages 2×2 pixels.
+            half=Bitmap.createScaledBitmap(big,W*2,H*2,true);
+            small=Bitmap.createScaledBitmap(half,W,H,true);
+            int[] px=new int[W*H];
+            small.getPixels(px,0,W,0,0,W,H);
+            saturate(px);
+            int[] scratch=new int[px.length];
+            for(int pass=0;pass<3;pass++){
+                boxBlur(px,scratch,W,H,true);
+                boxBlur(scratch,px,W,H,false);
+            }
+            out=small.isMutable()?small:small.copy(Bitmap.Config.ARGB_8888,true);
+            if(out==null)return null;
+            out.setPixels(px,0,W,0,0,W,H);
+            success=true;
+            return out;
+        }finally{
+            big.recycle();
+            if(half!=null)half.recycle();
+            if(small!=null&&small!=out)small.recycle();
+            if(!success&&out!=null)out.recycle();
+        }
     }
 
     private static void saturate(int[] px) {

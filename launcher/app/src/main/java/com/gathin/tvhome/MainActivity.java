@@ -173,10 +173,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean heroDotsShown = true;
     /** The artwork's opacity behind the cinematic shelf (config.xml cinematic_art); 0 leaves it out. */
     private float heroArtAlpha = 0.5f;
-    /** Softened artwork per app (HeroArt, about 5 KB each), made the first time its dock tile is focused. */
-    private final android.util.LruCache<String, Bitmap> heroArtCache = new android.util.LruCache<>(32);
-    /** The app whose artwork heroArt shows, so focusing it again only fades it back in. */
-    private String heroArtKey;
+    /** Private image preparation, a byte-bounded cache and latest-only focus requests. */
+    private final HeroArtLoader heroArtLoader = new HeroArtLoader();
     /** The focus glow's colour while the cinematic shelf tints it, 0 for plain white glass. */
     private int glassAccent;
     private int ambientColor = -1;
@@ -1261,6 +1259,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 break;
         }
         if (openLiveTvAfterBoot()) return;
+        if(cinematic&&heroArtAlpha>0f&&heroShown&&grid.hasFocus())showHeroArt(lastFocused);
         watchingStrip.refresh();
         refreshWeather();
         handler.postDelayed(updateCheck, 2000);
@@ -1358,6 +1357,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             heroShown = false;
             hero.setAlpha(0f);
             ambient.setAlpha(0f);
+            heroArtLoader.cancel();
             heroArt.animate().cancel();
             heroArt.setAlpha(0f);
         }
@@ -1408,8 +1408,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         final int returnSlot = lastFocused;
         final List<Cards.Card> none = Collections.emptyList();
         // An updated app may bring new artwork; the backdrop is cheap to make again.
-        heroArtCache.evictAll();
-        heroArtKey = null;
+        heroArtLoader.clear();
         // One LEANBACK query for both the tiles and the card checks.
         final List<ResolveInfo> leanback = getPackageManager().queryIntentActivities(
                 new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), 0);
@@ -1455,6 +1454,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     protected void onPause() {
         super.onPause();
         resumed = false;
+        heroArtLoader.cancel();
         handler.removeCallbacks(weatherRefresh);
         handler.removeCallbacks(updateCheck);
         inFront = false;
@@ -1522,8 +1522,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // they hold) would stay attached until Home comes back. setAdapter(null) recycles them now.
         grid.setAdapter(null);
         grid.getRecycledViewPool().clear();
-        heroArtCache.evictAll();
-        heroArtKey = null;
+        heroArtLoader.clear();
         heroArt.setImageDrawable(null);
         watchingStrip.trimMemory();
         if(wallpaperPlayer!=null)wallpaperPlayer.releaseForMemoryPressure();
@@ -1568,6 +1567,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     @Override
     protected void onDestroy() {
+        heroArtLoader.close();
         pendingCameraInset=null;
         if(cameraInsetChooser!=null){cameraInsetChooser.dismiss();cameraInsetChooser=null;}
         closeCameraInset();
@@ -2533,31 +2533,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         return scrim;
     }
 
-    /** Swaps the backdrop to this app's artwork: fade out, swap, fade in, the way the shelf's name changes. */
+    /** Focus responds immediately; only the latest private backdrop result can update the shelf. */
     private void showHeroArt(int position) {
-        String key = adapter.keyAt(position);
-        if (key == null) return;
-        heroArt.animate().cancel();
-        if (key.equals(heroArtKey)) {
+        String key=adapter.keyAt(position);
+        if(key==null||!resumed)return;
+        heroArtLoader.request(key,adapter.artworkAt(position),next->{
+            if(!resumed||isFinishing()||isDestroyed())return;
+            heroArt.animate().cancel();
+            // No delayed swap callback: it could survive a subsequent D-pad request.
+            heroArt.setImageBitmap(next);
+            if(animations&&!reducedMotion)heroArt.setAlpha(0f);
             fadeHeroArt(420);
-            return;
-        }
-        Bitmap art = heroArtCache.get(key);
-        if (art == null) {
-            art = HeroArt.from(adapter.artworkAt(position));
-            if (art != null) heroArtCache.put(key, art);
-        }
-        heroArtKey = key;
-        final Bitmap next = art;
-        if (!animations || reducedMotion || heroArt.getAlpha() == 0f) {
-            heroArt.setImageBitmap(next);
-            fadeHeroArt(600);
-            return;
-        }
-        heroArt.animate().alpha(0f).setDuration(140).withEndAction(() -> {
-            heroArt.setImageBitmap(next);
-            heroArt.animate().alpha(heroArtAlpha).setDuration(420).start();
-        }).start();
+        });
     }
 
     private void fadeHeroArt(int ms) {
@@ -2698,6 +2685,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         hero.animate().cancel();
         ambient.animate().cancel();
         hero.setAlpha(0f);
+        heroArtLoader.cancel();
         heroArt.animate().cancel();
         heroArt.setAlpha(0f);
         heroShown = false;
@@ -2724,6 +2712,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private void hideHero() {
+        heroArtLoader.cancel();
         if (!heroShown) return;
         stopAmbientAnimation();
         hero.animate().cancel();

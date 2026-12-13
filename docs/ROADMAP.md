@@ -293,3 +293,6 @@ Added 19 candidate groups with specific tasks, priorities, and integration gates
 
 ## LIB-06 — final extended search
 Added procedural noise (FastNoise Lite first), GLES math, optional texture compression, platform ImageDecoder/RenderNode, profiling and dependency governance tools; five upstream launcher references for comparison. See docs/DEPENDENCY_EXPANSION.md. No dependency added to APK, no builds. Next consolidate and implement prioritized compatible batches; keep no-server, Android 11+, Java/XML and weak-only Lite constraints.
+
+## LIB-07a — source comparison begun
+Reviewed selected source files and licenses of DpadRecyclerView, FastNoiseLite, TV-Home, OpenTV, SimonsLauncher and local My TV paths; inspected metadata for remaining projects. Findings and concrete implementation tasks: docs/LIBRARY_SOURCE_REVIEW.md. RecyclerView 1.4 requires compileSdk 35+, upstream Dpad source uses 36. Prioritize compatible toolchain migration, async first wallpaper decode, isolated D-pad prototype and pinned licensed noise adapter. GPL projects UX only. No external code, dependency changes or APK.

@@ -1,11 +1,16 @@
 <resources>
     <string name="connect_probe_title">Connect: identity test</string>
     <string name="connect_probe_starting">Preparing local TLS identity…</string>
-    <string name="connect_probe_details">Enter these values in My TV Connect within two minutes.\n\nAddress: %1$s\nPort: %2$d\nSHA-256 fingerprint:\n%3$s\n\nIdentity test only. No control commands.</string>
+    <string name="connect_probe_details">Enter these values in My TV Connect within two minutes.\n\nAddress: %1$s\nPort: %2$d\nSHA-256 fingerprint:\n%3$s\n\nIdentity test or temporary volume control with local approval.</string>
     <string name="connect_probe_error">Could not start the test. Check Wi-Fi or Ethernet and VPN configuration.</string>
     <string name="connect_discovery_name">Discovery name: %1$s</string>
     <string name="connect_discovery_unavailable">Automatic discovery unavailable. Manual entry remains available.</string>
     <string name="connect_qr_title">QR code</string>
     <string name="connect_qr_manual">Manual details</string>
-    <string name="connect_qr_instruction">Scan this code in My TV Connect within two minutes. Identity test only.</string>
+    <string name="connect_qr_instruction">Scan this code in My TV Connect within two minutes. Temporary volume control requires local approval.</string>
+    <string name="connect_pair_code">Pairing code: %1$s</string>
+    <string name="connect_pair_approval">Allow temporary phone control?</string>
+    <string name="connect_pair_peer">A device at %1$s requested volume control. Approve only your own request.</string>
+    <string name="connect_pair_allow">Allow</string>
+    <string name="connect_pair_active">Temporary volume control active. Close this screen to disconnect. Reopen to pair again.</string>
 </resources>

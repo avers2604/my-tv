@@ -8,8 +8,14 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import javax.net.ssl.*;
+import io.github.avers2604.mytv.protocol.ConnectWire;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.UUID;
+import java.security.SecureRandom;
 
-/** Explicit foreground-only TLS diagnostic; no command or credential input. */
+/** Explicit foreground-only, two-minute pairing and volume trial. */
 final class ConnectTvProbe implements AutoCloseable {
     private final Activity activity;
     private final Handler main=new Handler(Looper.getMainLooper());
@@ -22,6 +28,10 @@ final class ConnectTvProbe implements AutoCloseable {
     private android.widget.ImageView qrView;
     private String manualDetails;
     private boolean showQr;
+    private final ConnectSessions sessions = new ConnectSessions(SystemClock::elapsedRealtime, new SecureRandom());
+    private String code;
+    private AlertDialog approval;
+    private CompletableFuture<String> pendingApproval;
     private final Runnable timeout=this::close;
     private ConnectTvProbe(Activity a){activity=a;cm=a.getSystemService(ConnectivityManager.class);}
     static ConnectTvProbe show(Activity a){
@@ -79,6 +89,7 @@ final class ConnectTvProbe implements AutoCloseable {
                 server.setEnabledProtocols(protocols.toArray(new String[0]));server.setEnabledCipherSuites(suites.toArray(new String[0]));
                 server.bind(new InetSocketAddress(local,0),2);server.setSoTimeout(750);
                 int port=server.getLocalPort();
+                code = sessions.beginPairing();
                 android.graphics.Bitmap qr = null;
                 try { qr = ConnectQrBitmap.create(io.github.avers2604.mytv.protocol.ConnectQr.encode(local.getHostAddress(), port, id.fingerprint)); }
                 catch (Exception ignored) { /* manual mode stays available */ }
@@ -86,7 +97,7 @@ final class ConnectTvProbe implements AutoCloseable {
                 main.post(() -> {
                     if (closed || !dialog.isShowing()) return;
                     String details = activity.getString(R.string.connect_probe_details,
-                            local.getHostAddress(), port, id.fingerprint);
+                            local.getHostAddress(), port, id.fingerprint) + "\n\n" + activity.getString(R.string.connect_pair_code, code);
                     manualDetails = details;
                     if (qrBitmap != null) {
                         qrView.setImageBitmap(qrBitmap);
@@ -112,8 +123,7 @@ final class ConnectTvProbe implements AutoCloseable {
                         if(!ConnectLan.sameSubnet(local,socket.getInetAddress(),prefix))continue;
                         socket.setSoTimeout(3000);socket.startHandshake();
                         if(!closed&&valid(network,local,prefix)){
-                            socket.getOutputStream().write("MYTV-CONNECT-PROBE-1\n".getBytes(StandardCharsets.US_ASCII));
-                            socket.getOutputStream().flush();
+                            serve(socket, network, local, prefix);
                         }
                     }catch(SocketTimeoutException ignored){}catch(IOException ignored){if(closed||server.isClosed())break;}
                     finally{synchronized(this){client=null;}}
@@ -125,20 +135,94 @@ final class ConnectTvProbe implements AutoCloseable {
         }
         main.post(this::close);
     }
+    private void serve(SSLSocket socket, Network network, InetAddress local, int prefix) throws IOException {
+        String peer = UUID.randomUUID().toString(); // connection-local identity; never a client-provided ID
+        try {
+            ConnectWire.write(socket.getOutputStream(), ConnectWire.GREETING);
+            String frame = ConnectWire.read(socket.getInputStream());
+            if (frame == null) return; // old identity-only probe
+            String pin = ConnectWire.pairingCode(frame);
+            if (pin == null || !sessions.requestPairing(peer, pin)) {
+                ConnectWire.write(socket.getOutputStream(), "DENIED"); return;
+            }
+            CompletableFuture<String> grant = new CompletableFuture<>();
+            main.post(() -> {
+                if (closed || !dialog.isShowing() || !valid(network, local, prefix)) {
+                    sessions.denyPairing(); grant.complete(null); return;
+                }
+                pendingApproval = grant;
+                approval = new AlertDialog.Builder(activity)
+                        .setTitle(R.string.connect_pair_approval)
+                        .setMessage(activity.getString(R.string.connect_pair_peer, socket.getInetAddress().getHostAddress()))
+                        .setPositiveButton(R.string.connect_pair_allow, (d,w) ->
+                                grant.complete(!closed && valid(network, local, prefix) ? sessions.approve(peer) : null))
+                        .setNegativeButton(android.R.string.cancel, (d,w) -> { sessions.denyPairing(); grant.complete(null); })
+                        .create();
+                approval.setOnDismissListener(d -> {
+                    if (!grant.isDone()) { sessions.denyPairing(); grant.complete(null); }
+                    if (pendingApproval == grant) { pendingApproval = null; approval = null; }
+                });
+                approval.show();
+            });
+            String token;
+            try { token = grant.get(60, TimeUnit.SECONDS); }
+            catch (Exception expired) {
+                sessions.denyPairing(); grant.complete(null);
+                main.post(() -> { if (pendingApproval == grant && approval != null) approval.dismiss(); });
+                return;
+            }
+            if (token == null || closed || !valid(network, local, prefix)) {
+                ConnectWire.write(socket.getOutputStream(), "DENIED"); return;
+            }
+            ConnectWire.write(socket.getOutputStream(), "GRANTED " + token);
+            socket.setSoTimeout(15000);
+            main.post(() -> {
+                if (!closed && dialog.isShowing()) {
+                    qrView.setVisibility(android.view.View.GONE);
+                    dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(false);
+                    dialog.setMessage(activity.getString(R.string.connect_pair_active));
+                }
+            });
+            while (!closed && valid(network, local, prefix)) {
+                ConnectWire.Command command = ConnectWire.command(ConnectWire.read(socket.getInputStream()));
+                if (command == null) break;
+                FutureTask<String> job = new FutureTask<>(() -> {
+                    if (closed || socket.isClosed() || !dialog.isShowing() || !valid(network, local, prefix)) return "DENIED";
+                    TvAction action = sessions.authorize(peer, command.token, command.sequence, command.action);
+                    if (action == null || !ConnectWire.volume(action.id)) return "DENIED";
+                    return TvActionDispatcher.execute(activity, action).name();
+                });
+                main.post(job);
+                String result;
+                try { result = job.get(2, TimeUnit.SECONDS); }
+                catch (Exception timeout) { job.cancel(false); break; }
+                ConnectWire.write(socket.getOutputStream(), result);
+                if ("DENIED".equals(result)) break;
+            }
+        } finally {
+            sessions.revoke(peer);
+            // Once a valid code has been consumed, the owner must reopen the screen for another pair.
+        }
+    }
+
     private void renderQr() {
         if (closed || manualDetails == null) return;
         qrView.setVisibility(showQr ? android.view.View.VISIBLE : android.view.View.GONE);
-        dialog.setMessage(showQr ? activity.getString(R.string.connect_qr_instruction) : manualDetails);
+        dialog.setMessage(showQr ? activity.getString(R.string.connect_qr_instruction)
+                + "\n" + activity.getString(R.string.connect_pair_code, code) : manualDetails);
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setText(showQr ? R.string.connect_qr_manual : R.string.connect_qr_title);
     }
 
     @Override public void close(){
         synchronized(this){
             if(closed)return;closed=true;
+            sessions.stop();
             try{if(client!=null)client.close();}catch(IOException ignored){}
             try{if(listener!=null)listener.close();}catch(IOException ignored){}
         }
         main.removeCallbacks(timeout);
+        if (pendingApproval != null) pendingApproval.complete(null);
+        if (approval != null) approval.dismiss();
         if (advertisement != null) { advertisement.close(); advertisement = null; }
         if(qrView!=null)qrView.setImageDrawable(null);
         if(dialog!=null&&dialog.isShowing())dialog.dismiss();

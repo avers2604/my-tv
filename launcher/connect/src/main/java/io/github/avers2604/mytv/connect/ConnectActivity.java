@@ -33,6 +33,8 @@ public final class ConnectActivity extends Activity {
     private TextView status;
     private LinearLayout devices;
     private Button scan;
+    private LinearLayout controls;
+    private boolean commandBusy;
     private boolean started;
     private final Runnable timeout = () -> stopDiscovery(R.string.scan_finished);
 
@@ -71,6 +73,9 @@ public final class ConnectActivity extends Activity {
         devices = new LinearLayout(this);
         devices.setOrientation(LinearLayout.VERTICAL);
         layout.addView(devices);
+        controls = new LinearLayout(this);
+        controls.setOrientation(LinearLayout.VERTICAL);
+        layout.addView(controls);
         setContentView(scroll);
     }
 
@@ -115,28 +120,77 @@ public final class ConnectActivity extends Activity {
         address.setText(selectedAddress);
         pin.setText(selectedPin);
         if (selectedPort > 0) port.setText(Integer.toString(selectedPort));
-        form.addView(address);form.addView(port);form.addView(pin);
+        android.widget.EditText code = new android.widget.EditText(this);
+        code.setHint(R.string.pair_code); code.setSingleLine(true);
+        code.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)});
+        form.addView(address);form.addView(port);form.addView(pin);form.addView(code);
         new android.app.AlertDialog.Builder(this).setTitle(R.string.probe_title)
             .setMessage(R.string.probe_help).setView(form).setNegativeButton(android.R.string.cancel,null)
             .setPositiveButton(android.R.string.ok,(d,w)->{
-                if(activeProbe!=null)activeProbe.close();
+                disconnect();
                 ConnectProbe probe=new ConnectProbe();activeProbe=probe;
                 String ip=address.getText().toString().trim(),number=port.getText().toString().trim(),fingerprint=pin.getText().toString().trim();
-                status.setText(R.string.probe_running);
-                Runnable deadline=probe::close;main.postDelayed(deadline,10000);
+                String pairing = code.getText().toString();
+                boolean pairingRequested = !pairing.isEmpty();
+                status.setText(pairingRequested ? R.string.pair_wait : R.string.probe_running);
+                Runnable deadline=probe::close;main.postDelayed(deadline,pairingRequested ? 70000 : 10000);
                 new Thread(()->{
                     boolean ok=false;
-                    try{ok=probe.check(ip,Integer.parseInt(number),fingerprint);}catch(Exception ignored){}
+                    try{ok=pairingRequested ? probe.pair(ip,Integer.parseInt(number),fingerprint,pairing)
+                            : probe.check(ip,Integer.parseInt(number),fingerprint);}catch(Exception ignored){}
                     final boolean verified=ok;
                     main.post(()->{
                         main.removeCallbacks(deadline);
                         if(activeProbe!=probe)return;
-                        activeProbe=null;
-                        if(started)status.setText(verified?R.string.probe_ok:R.string.probe_error);
+                        if (verified && pairingRequested && started) {
+                            status.setText(R.string.pair_connected);
+                            showControls(probe);
+                        } else {
+                            disconnect();
+                            if(started)status.setText(verified?R.string.probe_ok:R.string.probe_error);
+                        }
                     });
                 },"MyTV-phone-probe").start();
             }).show();
     }
+    private void disconnect() {
+        if(activeProbe!=null){activeProbe.close();activeProbe=null;}
+        commandBusy=false;
+        if(controls!=null)controls.removeAllViews();
+    }
+
+    private void showControls(ConnectProbe probe) {
+        controls.removeAllViews();
+        String[] ids={"mytv:volume_down","mytv:mute","mytv:volume_up"};
+        int[] labels={R.string.pair_volume_down,R.string.pair_mute,R.string.pair_volume_up};
+        for(int i=0;i<ids.length;i++){
+            String action=ids[i];Button b=new Button(this);b.setText(labels[i]);
+            b.setOnClickListener(v->send(probe,action));controls.addView(b);
+        }
+        Button end=new Button(this);end.setText(R.string.pair_disconnect);
+        end.setOnClickListener(v->{disconnect();status.setText(R.string.ready);});controls.addView(end);
+    }
+
+    private void send(ConnectProbe probe,String action){
+        if(commandBusy||!started||activeProbe!=probe)return;
+        commandBusy=true;
+        Runnable deadline=probe::close;main.postDelayed(deadline,5000);
+        new Thread(()->{
+            String result=null;
+            try{result=probe.command(action);}catch(Exception ignored){}
+            final String response=result;
+            main.post(()->{
+                main.removeCallbacks(deadline);
+                if(activeProbe!=probe)return;
+                commandBusy=false;
+                if(response==null){disconnect();status.setText(R.string.probe_error);}
+                else status.setText("SENT".equals(response)?R.string.pair_sent:
+                        "FIXED_VOLUME".equals(response)?R.string.pair_fixed:R.string.pair_unavailable);
+            });
+        },"MyTV-volume-command").start();
+    }
+
     private TextView label(int size, int color) {
         TextView v = new TextView(this);
         v.setTextSize(size); v.setTextColor(color);
@@ -147,7 +201,7 @@ public final class ConnectActivity extends Activity {
     @Override protected void onStart() { super.onStart(); started = true; }
     @Override protected void onStop() {
         started = false;
-        if(activeProbe!=null){activeProbe.close();activeProbe=null;}
+        disconnect();
         cancelResolve();
         stopDiscovery(R.string.ready);
         names.clear(); render();

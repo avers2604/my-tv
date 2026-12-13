@@ -22,4 +22,14 @@
     <string name="qr_scan">Сканировать QR-код ТВ</string>
     <string name="qr_prompt">Наведите камеру на код своего телевизора</string>
     <string name="qr_error">Некорректный QR-код My TV или сканер недоступен. Используйте ручной ввод.</string>
+    <string name="pair_code">Шестизначный код ТВ (необязательно для проверки)</string>
+    <string name="pair_wait">Подтвердите запрос на телевизоре…</string>
+    <string name="pair_connected">Временное сопряжение подтверждено. Только громкость.</string>
+    <string name="pair_volume_down">Тише</string>
+    <string name="pair_volume_up">Громче</string>
+    <string name="pair_mute">Включить / выключить звук</string>
+    <string name="pair_disconnect">Отключиться</string>
+    <string name="pair_sent">Команда передана аудиосистеме Android.</string>
+    <string name="pair_fixed">Телевизор сообщает о фиксированной громкости.</string>
+    <string name="pair_unavailable">Управление громкостью недоступно.</string>
 </resources>

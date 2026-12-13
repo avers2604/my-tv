@@ -2,14 +2,18 @@ package io.github.avers2604.mytv.connect;
 import java.net.*;
 import java.io.IOException;
 import java.security.cert.*;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import javax.net.ssl.*;
+import io.github.avers2604.mytv.protocol.ConnectWire;
 
+/** Single connection, single in-flight operation; token never persisted. */
 final class ConnectProbe implements AutoCloseable {
     private Socket active;
     private boolean closed;
+    private SSLSocket channel;
+    private String token;
+    private long sequence;
     static X509TrustManager trust(String pin){
         if(ConnectIdentity.parse(pin)==null)throw new IllegalArgumentException("Invalid pin");
         return new X509TrustManager(){
@@ -30,26 +34,57 @@ final class ConnectProbe implements AutoCloseable {
         if(!(x==10||(x==172&&y>=16&&y<=31)||(x==192&&y==168)))throw new IllegalArgumentException("Private LAN required");
         return InetAddress.getByAddress(b);
     }
-    boolean check(String address,int port,String pin)throws Exception{
+    private SSLSocket open(String address,int port,String pin)throws Exception{
         InetAddress ip=privateAddress(address);
         if(port<1024||port>65535)throw new IllegalArgumentException("Invalid port");
         SSLContext tls=SSLContext.getInstance("TLS");tls.init(null,new TrustManager[]{trust(pin)},null);
-        try(Socket tcp=new Socket()){
-            synchronized(this){if(closed)return false;active=tcp;}
-            tcp.connect(new InetSocketAddress(ip,port),3000);
-            try(SSLSocket socket=(SSLSocket)tls.getSocketFactory().createSocket(tcp,address,port,true)){
-                synchronized(this){if(closed)return false;active=socket;}
-                socket.setSoTimeout(3000);List<String> protocols=new ArrayList<>();
-                for(String s:socket.getSupportedProtocols())if("TLSv1.2".equals(s)||"TLSv1.3".equals(s))protocols.add(s);
-                if(protocols.isEmpty())return false;
-                socket.setEnabledProtocols(protocols.toArray(new String[0]));socket.startHandshake();
-                for(byte b:"MYTV-CONNECT-PROBE-1\n".getBytes(StandardCharsets.US_ASCII))
-                    if(socket.getInputStream().read()!=(b&255))return false;
-                return true;
+        Socket tcp=new Socket();
+        synchronized(this){if(closed){tcp.close();throw new IOException("Closed");}active=tcp;}
+        tcp.connect(new InetSocketAddress(ip,port),3000);
+        SSLSocket socket=(SSLSocket)tls.getSocketFactory().createSocket(tcp,address,port,true);
+        synchronized(this){if(closed){socket.close();throw new IOException("Closed");}active=socket;}
+        socket.setSoTimeout(3000);List<String> protocols=new ArrayList<>();
+        for(String s:socket.getSupportedProtocols())if("TLSv1.2".equals(s)||"TLSv1.3".equals(s))protocols.add(s);
+        if(protocols.isEmpty())throw new IOException("No TLS");
+        socket.setEnabledProtocols(protocols.toArray(new String[0]));socket.startHandshake();
+        if(!ConnectWire.GREETING.equals(ConnectWire.read(socket.getInputStream())))throw new IOException("Unexpected greeting");
+        return socket;
+    }
+    boolean check(String address,int port,String pin)throws Exception{
+        try { open(address,port,pin); return true; } finally { close(); }
+    }
+    boolean pair(String address,int port,String pin,String code)throws Exception{
+        boolean success=false;
+        try {
+            if(ConnectWire.pairingCode("PAIR "+code)==null)return false;
+            SSLSocket socket=open(address,port,pin);
+            socket.setSoTimeout(65000);
+            ConnectWire.write(socket.getOutputStream(),"PAIR "+code);
+            String reply=ConnectWire.read(socket.getInputStream());
+            if(reply==null||!reply.startsWith("GRANTED ")||!ConnectWire.token(reply.substring(8)))return false;
+            socket.setSoTimeout(3000);
+            synchronized(this){
+                if(closed)return false;
+                channel=socket;token=reply.substring(8);success=true;
             }
-        }finally{close();}
+            return true;
+        } finally { if(!success)close(); }
+    }
+    String command(String action)throws Exception{
+        SSLSocket socket;String secret;long next;
+        synchronized(this){
+            if(closed||channel==null||token==null||!ConnectWire.volume(action))throw new IOException("Unavailable");
+            socket=channel;secret=token;next=++sequence;
+        }
+        try {
+            ConnectWire.write(socket.getOutputStream(),"CMD "+next+" "+secret+" "+action);
+            String reply=ConnectWire.read(socket.getInputStream());
+            if("SENT".equals(reply)||"FIXED_VOLUME".equals(reply)||"UNAVAILABLE".equals(reply))return reply;
+            throw new IOException("Command denied or disconnected");
+        } catch(Exception failure){close();throw failure;}
     }
     @Override public synchronized void close(){
-        closed=true;try{if(active!=null)active.close();}catch(IOException ignored){}active=null;
+        closed=true;token=null;channel=null;
+        try{if(active!=null)active.close();}catch(IOException ignored){}active=null;
     }
 }

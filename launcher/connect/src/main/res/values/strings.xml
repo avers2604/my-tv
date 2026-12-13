@@ -22,4 +22,14 @@
     <string name="qr_scan">Scan TV QR code</string>
     <string name="qr_prompt">Scan only the code on your own TV</string>
     <string name="qr_error">Invalid My TV QR code or scanner unavailable. Manual entry remains available.</string>
+    <string name="pair_code">Six-digit TV code (optional for identity test)</string>
+    <string name="pair_wait">Confirm the request on your TV…</string>
+    <string name="pair_connected">Temporary connection approved. Volume control only.</string>
+    <string name="pair_volume_down">Volume down</string>
+    <string name="pair_volume_up">Volume up</string>
+    <string name="pair_mute">Mute / unmute</string>
+    <string name="pair_disconnect">Disconnect</string>
+    <string name="pair_sent">Command sent to Android audio system.</string>
+    <string name="pair_fixed">TV reports fixed volume.</string>
+    <string name="pair_unavailable">Volume command unavailable.</string>
 </resources>

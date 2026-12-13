@@ -106,3 +106,6 @@ Shared strict QR codec, TV QR image and phone in-app scanner with explicit confi
 
 ## CI policy (owner approved 13.12.2026)
 Ordinary pushes/PRs: testReleaseUnitTest and lintRelease only for affected Android modules, no assembleDebug or assembleRelease. TV and Connect tested independently; shared launcher code/build config checks both, Winter Cabin only its own changes. Documentation/wallpaper-only changes skip Android CI. Unknown shared changes and unavailable diff fall back to all modules. Gradle cache enabled. Manual Validate My TV workflow: select all or one module; optional debug APK build/artifact, default on. Build My TV release workflow is manual only (tag push no longer starts it); explicit dispatch on a version tag retains existing tagged publication logic, signing key and artifact. No new release or tag created. This is branch-local until merged. Selector unit tests cover module boundaries and fallback.
+
+## CON-01f: temporary pairing + volume trial
+ConnectSessions integrated with pinned TLS, local consent, strict volume-only command frames and native dispatcher. Phone shows three volume controls after approval. Foreground, one connection, short timeout; no permanent pairing/HDMI access. Tests added; no APK build requested. See CONNECT.md.

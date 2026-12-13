@@ -1,11 +1,16 @@
 <resources>
     <string name="connect_probe_title">Connect: проверка соединения</string>
     <string name="connect_probe_starting">Подготовка локального TLS-сертификата…</string>
-    <string name="connect_probe_details">Введите эти данные в My TV Connect в течение двух минут.\n\nАдрес: %1$s\nПорт: %2$d\nОтпечаток SHA-256:\n%3$s\n\nТолько проверка соединения. Без управления.</string>
+    <string name="connect_probe_details">Введите эти данные в My TV Connect в течение двух минут.\n\nАдрес: %1$s\nПорт: %2$d\nОтпечаток SHA-256:\n%3$s\n\nПроверка соединения или временное управление громкостью с подтверждением.</string>
     <string name="connect_probe_error">Не удалось начать проверку. Проверьте Wi-Fi или Ethernet и настройки VPN.</string>
     <string name="connect_discovery_name">Имя для поиска: %1$s</string>
     <string name="connect_discovery_unavailable">Автоматический поиск недоступен. Используйте ручной ввод.</string>
     <string name="connect_qr_title">QR-код</string>
     <string name="connect_qr_manual">Ручной ввод</string>
-    <string name="connect_qr_instruction">Отсканируйте код в My TV Connect в течение двух минут. Только проверка подлинности.</string>
+    <string name="connect_qr_instruction">Отсканируйте код в My TV Connect в течение двух минут. Управление громкостью требует подтверждения.</string>
+    <string name="connect_pair_code">Код сопряжения: %1$s</string>
+    <string name="connect_pair_approval">Разрешить временное управление?</string>
+    <string name="connect_pair_peer">Устройство с адресом %1$s запрашивает управление громкостью. Подтвердите только свой запрос.</string>
+    <string name="connect_pair_allow">Разрешить</string>
+    <string name="connect_pair_active">Временное управление громкостью активно. Закройте экран для отключения. Для повторного сопряжения откройте его заново.</string>
 </resources>

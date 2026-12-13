@@ -3,7 +3,7 @@
 Scope: branch design/pure-ambient at e713bbf, source/tree and selected implementation review, not a complete security audit or hardware certification.
 
 ## Inventory
-- TV module: Java 17, AGP/SDK configuration, min 26 / compile-target 34, applicationId io.github.avers2604.mytv by default, version 4.4/code 25. Preserve signing identity.
+- TV module: Java 17, AGP/SDK configuration, min 30 / compile-target 34, applicationId io.github.avers2604.mytv by default, version 4.4/code 25. Preserve signing identity.
 - TV direct dependencies: ZXing Core 3.5.4, RecyclerView 1.3.2, DynamicAnimation 1.0.0, Media3 common/exoplayer/RTSP 1.4.1 (camera only). Tests: JUnit 4.13.2, org.json 20240303.
 - Connect phone: protobuf plugin 0.9.5, protoc and javalite 4.34.1, ZXing Core 3.5.4 and embedded 4.3.0. Separate app, no external server.
 - 180 TV Java source files; 124 Java test source files across tree (before this change; not test-case count). MainActivity ~240 KB, Config ~64 KB: prioritize small controller extractions only with regression tests.
@@ -27,3 +27,5 @@ Scope: branch design/pure-ambient at e713bbf, source/tree and selected implement
 
 ## Before any release
 Run existing CI on all three modules without build_apk, complete hardware acceptance, inspect actual resolved dependency graph and advisories, review manifest exported components and permission gates, verify backup restore and installed-version upgrade, then explicitly decide release version/signing/build. All unresolved hardware checks remain NOT RUN. No merge, APK, publishing or version bump in this audit.
+
+2026-12-13 owner-approved minimum Android 11 for TV, Connect and Winter; actual device versions must be verified. CI #84 TV test compilation failed on checked JSONException; fixed in subsequent commit, verification pending.

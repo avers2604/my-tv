@@ -7,10 +7,10 @@ import java.util.*;
 import static org.junit.Assert.*;
 
 public class AmbientBackupTest {
-    @Test public void oldBackupDoesNotChangeAmbient(){
+    @Test public void oldBackupDoesNotChangeAmbient() throws Exception {
         assertTrue(AmbientBackup.decode(new JSONObject().put("format",1)).isEmpty());
     }
-    @Test public void roundTripPortableSceneSettings(){
+    @Test public void roundTripPortableSceneSettings() throws Exception {
         Map<String,Object> input=new HashMap<>();
         input.put(HomeLiveWallpaper.KEY,HomeLiveWallpaper.WEATHER);
         input.put(LiveSceneOptions.SCENE,"live_fireplace");
@@ -26,7 +26,7 @@ public class AmbientBackupTest {
         AmbientBackup.encode(json,input);
         assertEquals(input,AmbientBackup.decode(json));
     }
-    @Test public void deviceSpecificSettingsAreNotPortable(){
+    @Test public void deviceSpecificSettingsAreNotPortable() throws Exception {
         Map<String,Object> input=new HashMap<>();
         input.put(GpuScenePolicy.KEY,false);
         input.put("performance_mode","lite");
@@ -36,7 +36,7 @@ public class AmbientBackupTest {
         assertEquals(0,json.length());
         assertTrue(AmbientBackup.decode(new JSONObject().put(GpuScenePolicy.KEY,false)).isEmpty());
     }
-    @Test public void invalidValuesRejected(){
+    @Test public void invalidValuesRejected() throws Exception {
         reject(new JSONObject().put(LiveSceneOptions.SCENE,"unknown"));
         reject(new JSONObject().put(ScenePlayback.INTERVAL,6));
         reject(new JSONObject().put(ScenePlayback.DAY_START,1440));
@@ -45,7 +45,7 @@ public class AmbientBackupTest {
         reject(new JSONObject().put(ScenePlayback.FAVORITES,new JSONArray()));
         reject(new JSONObject().put(ScenePlayback.DAY_START,420).put(ScenePlayback.NIGHT_START,420));
     }
-    private static void reject(JSONObject json){
+    private static void reject(JSONObject json) throws Exception {
         try{AmbientBackup.decode(json);fail("invalid backup accepted");}
         catch(IllegalArgumentException expected){}
     }

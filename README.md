@@ -1,6 +1,6 @@
 # My TV
 
-Лаунчер для Android TV 8.0 и новее на базе [CleanYourTV](https://github.com/Gathin23/cleanyourtv/tree/1c3254d68d3f0e530de8d31e0076d179cd578ab9/launcher).
+Лаунчер для Android TV 11 и новее на базе [CleanYourTV](https://github.com/Gathin23/cleanyourtv/tree/1c3254d68d3f0e530de8d31e0076d179cd578ab9/launcher).
 
 ## Установка лаунчера
 
@@ -162,7 +162,7 @@ My TV сравнивает версии в именах APK. Перед уста
 ## Заставка Winter Cabin
 
 Анимированная зимняя комната со снегом за окном, камином и огоньками на ёлке.
-Заставка работает как отдельное приложение на Android TV 8.0 и новее.
+Заставка работает как отдельное приложение на Android TV 11 и новее.
 
 1. Установи APK на телевизор обычным для тебя способом. Через ADB подойдёт
    `adb install winter-cabin.apk`.

@@ -8,7 +8,7 @@ android {
     compileSdk 34
     defaultConfig {
         applicationId 'io.github.avers2604.mytv.connect'
-        minSdk 26
+        minSdk 30
         targetSdk 34
         versionCode 1
         versionName '0.1-dev'

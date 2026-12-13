@@ -11,7 +11,7 @@ android {
         // Xiaomi: docs/devices/xiaomi-mitv-aetp0-dofus.md (com.ts.launcher).
         // ColorOS TV: docs/devices/oppo-k9-55-oppocnm632.md (com.oneplus.tv.launcher2).
         applicationId providers.gradleProperty('launcherApplicationId').getOrElse('io.github.avers2604.mytv')
-        minSdk 26
+        minSdk 30
         targetSdk 34
         versionCode 25
         versionName '4.4'

@@ -22,7 +22,9 @@ final class LiveWeatherView extends View {
     private final WaterAtmosphere atmosphere;
     private ArtisticScenes artistic;
     private GpuAbstractEffect.Backend gpuAbstract;
-    private boolean gpuAbstractAttempted;
+    private boolean gpuAbstractAttempted,gpuUsed;
+    private AmbientFrameStats benchmark;
+    private final long totalRamMiB;
     private IndoorScenes indoor;
     private AquariumScene aquarium;
     private LiveSceneOptions.Scene selectedScene=LiveSceneOptions.Scene.LAKE;
@@ -62,6 +64,7 @@ final class LiveWeatherView extends View {
         ActivityManager manager=context.getSystemService(ActivityManager.class);
         ActivityManager.MemoryInfo info=new ActivityManager.MemoryInfo();
         if(manager!=null)manager.getMemoryInfo(info);
+        totalRamMiB=info.totalMem/(1024*1024L);
         weak=manager!=null&&PerformancePolicy.lite(PerformancePolicy.AUTO,manager.isLowRamDevice(),info.totalMem);
         landscape=new LandscapeLayers(weak);
         backdrops=new ScenicBackdrops(weak);
@@ -74,6 +77,17 @@ final class LiveWeatherView extends View {
         cloudX=px.clone();fogX=px.clone();
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);setFocusable(false);
     }
+    void enableBenchmark(){benchmark=new AmbientFrameStats();}
+    void finishBenchmark(){
+        if(benchmark==null)return;
+        AmbientFrameStats.Result stats=benchmark.result();
+        if(stats.frames>0){
+            Runtime runtime=Runtime.getRuntime();
+            AmbientBenchmark.last=new AmbientBenchmark.Report(selectedScene.id,gpuUsed?"AGSL":"Canvas",weak,getWidth(),getHeight(),
+                (runtime.totalMemory()-runtime.freeMemory())/(1024*1024L),totalRamMiB,stats);
+        }
+        benchmark=null;
+    }
     void setScene(String id){explicitScene=LiveSceneOptions.scene(id);sync();}
     /** Detached, non-animated thumbnail; never schedules callbacks or network I/O. */
     void prepareThumbnail(String id){active=false;motionEnabled=false;explicitScene=LiveSceneOptions.scene(id);sync();readWeather();}
@@ -84,7 +98,9 @@ final class LiveWeatherView extends View {
         return active&&isAttachedToWindow()&&getWindowVisibility()==VISIBLE&&hasWindowFocus()&&isShown();
     }
     private void sync(){
+        if(rotation==null)return; // View constructor may dispatch a visibility callback.
         removeCallbacks(frame);removeCallbacks(weatherTick);lastFrame=0;
+        if(benchmark!=null)benchmark.breakSequence();
         rotation.visibility(running(),SystemClock.uptimeMillis());
         if(running()){readWeather();invalidate();postDelayed(weatherTick,60_000L);}
     }
@@ -197,6 +213,9 @@ final class LiveWeatherView extends View {
         float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;
         long now=SystemClock.uptimeMillis();
         boolean visible=running();
+        boolean measure=visible&&benchmark!=null&&!benchmark.full();
+        long drawStart=measure?System.nanoTime():0;
+        gpuUsed=false;
         float dt=visible&&motionEnabled&&lastFrame>0?Math.min(0.1f,Math.max(0,(now-lastFrame)/1000f)):0;
         lastFrame=visible?now:0;step(dt);
         int saved=canvas.save();canvas.scale(w,h);
@@ -209,7 +228,8 @@ final class LiveWeatherView extends View {
                 case AURORA:artistic.aurora(canvas,landscapePhase);break;
                 case SPACE:artistic.space(canvas,landscapePhase,w/h);break;
                 default:
-                    if(gpuAbstract==null||!gpuAbstract.draw(canvas,landscapePhase,w/h))
+                    gpuUsed=gpuAbstract!=null&&gpuAbstract.draw(canvas,landscapePhase,w/h);
+                    if(!gpuUsed)
                         artistic.abstractScene(canvas,landscapePhase);
             }
         }else{
@@ -260,6 +280,7 @@ final class LiveWeatherView extends View {
         int shade=SceneFade.combinedAlpha(homeShade,sceneFade.opacity());
         if(shade>0){paint.setColor(shade<<24);canvas.drawRect(0,0,1,1,paint);}
         canvas.restoreToCount(saved);removeCallbacks(frame);
-        if(running()&&motionEnabled)postDelayed(frame,LiveWeatherPolicy.frameMs(weak));
+        if(measure)benchmark.record(drawStart,System.nanoTime()-drawStart);
+        if(running()&&motionEnabled)postDelayed(frame,AmbientFrameStats.delay(LiveWeatherPolicy.frameMs(weak),SystemClock.uptimeMillis()-now));
     }
 }

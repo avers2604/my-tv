@@ -110,6 +110,7 @@ public final class QuickSettingsActivity extends Activity {
             getString(HomeLiveWallpaper.enabled(choices.getString(HomeLiveWallpaper.KEY,HomeLiveWallpaper.STATIC))
                 ?R.string.on:R.string.off),()->showHomeWallpaperChoice(choices));
         addRow(rows,R.drawable.ic_settings,R.string.ambient_effects,null,()->showLiveEffects(choices));
+        addRow(rows,R.drawable.ic_settings,R.string.ambient_benchmark,null,this::showAmbientBenchmark);
         int sleepMinutes = SleepTimer.minutesLeft(this);
         TextView sleepStatus = addRow(rows, R.drawable.ic_settings, R.string.sleep_timer,
                 sleepMinutes > 0 ? getString(R.string.watch_remaining, sleepMinutes) : getString(R.string.off),
@@ -303,6 +304,29 @@ public final class QuickSettingsActivity extends Activity {
             case WINDOW:return R.string.ambient_scene_window;
             default:return R.string.ambient_scene_lake;
         }
+    }
+
+    private void showAmbientBenchmark(){
+        AmbientBenchmark.Report report=AmbientBenchmark.last;
+        String message=getString(R.string.ambient_benchmark_hint);
+        if(report!=null){
+            message+="\n\n"+getString(R.string.ambient_benchmark_result,
+                getString(sceneLabel(LiveSceneOptions.scene(report.scene))),report.backend,report.weak?"Lite":"Full",
+                report.width,report.height,report.stats.frames,report.stats.drawsPerSecond,
+                report.stats.meanMs,report.stats.p95Ms,report.heapMiB,report.totalRamMiB);
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.ambient_benchmark).setMessage(message)
+            .setPositiveButton(R.string.ambient_benchmark_run,(d,w)->{
+                LiveSceneOptions.Scene[] scenes=LiveSceneOptions.Scene.values();
+                new AlertDialog.Builder(this).setTitle(R.string.ambient_benchmark_run)
+                    .setItems(liveLabels(),(dialog,index)->{
+                        Intent target=new Intent(this,ClockActivity.class)
+                            .putExtra(AmbientCatalog.EXTRA_SCENE,scenes[index].id)
+                            .putExtra(ClockActivity.EXTRA_BENCHMARK,true);
+                        try{startActivity(target);finish();}
+                        catch(ActivityNotFoundException|SecurityException e){Toast.makeText(this,R.string.not_available,Toast.LENGTH_SHORT).show();}
+                    }).setNegativeButton(android.R.string.cancel,null).show();
+            }).setNegativeButton(android.R.string.cancel,null).show();
     }
 
     private void showLiveEffects(SharedPreferences choices){

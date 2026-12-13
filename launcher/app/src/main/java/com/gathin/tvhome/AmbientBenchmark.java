@@ -1,0 +1,18 @@
+package com.gathin.tvhome;
+
+/** Last explicitly requested benchmark, in memory only. Never transmitted or persisted. */
+final class AmbientBenchmark {
+    private AmbientBenchmark(){}
+    static volatile Report last;
+    static final class Report {
+        final String scene,backend;
+        final boolean weak;
+        final int width,height;
+        final long heapMiB,totalRamMiB;
+        final AmbientFrameStats.Result stats;
+        Report(String scene,String backend,boolean weak,int width,int height,long heapMiB,long totalRamMiB,AmbientFrameStats.Result stats){
+            this.scene=scene;this.backend=backend;this.weak=weak;this.width=width;this.height=height;
+            this.heapMiB=heapMiB;this.totalRamMiB=totalRamMiB;this.stats=stats;
+        }
+    }
+}

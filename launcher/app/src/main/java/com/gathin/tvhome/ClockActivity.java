@@ -23,6 +23,7 @@ public class ClockActivity extends Activity {
     private boolean sceneOnly,preview,previewOkDown;
     private String selectedScene;
     static final String EXTRA_PREVIEW="com.gathin.tvhome.live_preview";
+    static final String EXTRA_BENCHMARK="com.gathin.tvhome.live_benchmark";
 
     @Override
     @SuppressWarnings("deprecation")
@@ -36,7 +37,8 @@ public class ClockActivity extends Activity {
         String selected=getIntent().getStringExtra(AmbientCatalog.EXTRA_SCENE);
         selectedScene=selected;
         preview=getIntent().getBooleanExtra(EXTRA_PREVIEW,false)&&LiveSceneOptions.isScene(selected);
-        sceneOnly=preview||LiveSceneOptions.sceneOnly(selected);
+        boolean benchmark=getIntent().getBooleanExtra(EXTRA_BENCHMARK,false)&&LiveSceneOptions.isScene(selected);
+        sceneOnly=preview||benchmark||LiveSceneOptions.sceneOnly(selected);
         if(sceneOnly)findViewById(R.id.dreamContent).setVisibility(View.GONE);
         if(LiveSceneOptions.isScene(selected)){
             scene.useBlackBackground();
@@ -44,6 +46,7 @@ public class ClockActivity extends Activity {
             android.widget.FrameLayout parent=(android.widget.FrameLayout)background.getParent();
             liveWeather=new LiveWeatherView(this);
             liveWeather.setScene(selected);
+            if(benchmark)liveWeather.enableBenchmark();
             parent.addView(liveWeather,parent.indexOfChild(background)+1,
                 new android.widget.FrameLayout.LayoutParams(-1,-1));
         }else if(AmbientCatalog.blackClock(selected))scene.useBlackBackground();
@@ -60,7 +63,7 @@ public class ClockActivity extends Activity {
     @Override
     protected void onPause() {
         previewOkDown=false;
-        if(liveWeather!=null)liveWeather.setActive(false);
+        if(liveWeather!=null){liveWeather.setActive(false);liveWeather.finishBenchmark();}
         scene.stop();
         super.onPause();
         finish();   // never left behind in the back stack

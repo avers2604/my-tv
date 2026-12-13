@@ -37,4 +37,8 @@
     <string name="ambient_day_start">Day starts at</string>
     <string name="ambient_night_start">Night starts at</string>
     <string name="ambient_schedule_invalid">Choose different start times</string>
+    <string name="ambient_benchmark">Live scene diagnostics</string>
+    <string name="ambient_benchmark_run">Test a scene</string>
+    <string name="ambient_benchmark_hint">Open a scene and let it animate for about 20–40 seconds, then press Back. Reopen this menu to read the last test. Up to 600 draws; CPU recording and draw callbacks, not GPU display FPS. Results stay in memory only.</string>
+    <string name="ambient_benchmark_result">%1$s · %2$s · %3$s\nView: %4$d × %5$d\nDraws: %6$d · %7$.1f/s\nCPU mean: %8$.2f ms · p95: %9$.2f ms\nJava heap used: %10$d MiB · device RAM: %11$d MiB</string>
 </resources>

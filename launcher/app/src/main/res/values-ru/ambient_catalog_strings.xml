@@ -37,4 +37,8 @@
     <string name="ambient_day_start">Начало дня</string>
     <string name="ambient_night_start">Начало ночи</string>
     <string name="ambient_schedule_invalid">Время начала должно различаться</string>
+    <string name="ambient_benchmark">Диагностика живых сцен</string>
+    <string name="ambient_benchmark_run">Проверить сцену</string>
+    <string name="ambient_benchmark_hint">Откройте сцену на 20–40 секунд, затем нажмите Назад. Повторно откройте это меню для просмотра результата. До 600 отрисовок; измеряется время CPU и частота вызовов отрисовки, а не FPS экрана. Результат только в оперативной памяти.</string>
+    <string name="ambient_benchmark_result">%1$s · %2$s · %3$s\nРазмер: %4$d × %5$d\nОтрисовок: %6$d · %7$.1f/с\nCPU среднее: %8$.2f мс · p95: %9$.2f мс\nJava heap: %10$d МиБ · ОЗУ: %11$d МиБ</string>
 </resources>

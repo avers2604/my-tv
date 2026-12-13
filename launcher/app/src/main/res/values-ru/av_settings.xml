@@ -89,4 +89,9 @@
     <string name="av_output_arc_reported">Android сообщает о выходе ARC или eARC. Активный маршрут не подтверждён.</string>
     <string name="av_output_arc_unknown">ARC не заявлен Android. Это не исключает ARC под управлением прошивки.</string>
     <string name="av_output_formats">Заявленные форматы</string>
+    <string name="av_cap_pip">Картинка в картинке (PiP)</string>
+    <string name="av_cap_pip_feature">Системная функция PiP</string>
+    <string name="av_cap_pip_candidate">Возможна штатная поддержка PiP для приложений Android TV 14+. Вход в режим и одновременное воспроизведение не проверены.</string>
+    <string name="av_cap_pip_legacy">Штатный путь PiP для Android TV 14+ недоступен. Возможности конкретной прошивки проверяются отдельно.</string>
+    <string name="av_cap_pip_limit">Отчёт не подтверждает наложение поверх HDMI, доступ к видео другого приложения или наличие второго аппаратного декодера.</string>
 </resources>

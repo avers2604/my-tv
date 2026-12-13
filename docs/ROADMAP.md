@@ -173,3 +173,9 @@ Per-widget native TV selection, volume +/-/mute and open remote through visible 
 
 ## CON-02m: quick settings tile
 Open saved native TV remote from Android shade, explicit TV selection and lockscreen checks, no direct commands or background work. Standard TileService, Android 14+ PendingIntent path. Next: configurable buttons and TV profiles, then modern UI. No APK requested.
+
+## CON-02n: profiles and shortcut row
+Per-TV certificate-bound name and three configurable native keys; update widget and tile labels. Fix previous tile lint error on pre-34 compatibility branch. No APK.
+
+## PiP — owner-requested extension
+Primary assumed use case: camera preview while watching TV/HDMI or using other apps, not capture of protected third-party content. Read-only PiP capability in Audio & Vision diagnostics implemented. Official Android TV PiP path is compatible API34+ devices (https://developer.android.com/training/tv/get-started/multitasking); Android 11 devices require verified vendor-specific support. Plan: camera-owned RTSP preview with single low-resolution substream and explicit open/close; in-launcher inset as universal fallback; TV native PiP with eligible category and feature/runtime checks where available; verify HDMI coexistence and hardware decoder limits on each TCL/iFFALCON. No root, overlay permission, HDMI capture or second decoder assumptions. Phone PiP compact remote is a separate candidate; standard PiP supports limited system actions rather than full interactive remote. No actual PiP video/player implementation in this increment. Voice remains excluded.

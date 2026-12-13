@@ -53,7 +53,7 @@ public final class RemoteTileActivity extends Activity {
                     startActivity(new Intent(this,ConnectActivity.class));finish();
                 }).setNegativeButton(android.R.string.cancel,null).create();
         }else{
-            choice=new AlertDialog.Builder(this).setTitle(R.string.tile_choose).setItems(addresses,(d,w)->{
+            choice=new AlertDialog.Builder(this).setTitle(R.string.tile_choose).setItems(new NativeTvProfiles(this).labels(addresses),(d,w)->{
                 if(!unlocked())return;
                 RemoteTileStore store=new RemoteTileStore(this);
                 if(!store.select(addresses[w])){status.setText(R.string.widget_setup_required);return;}
@@ -72,7 +72,7 @@ public final class RemoteTileActivity extends Activity {
         RemoteWidgetTarget verified=new RemoteTileStore(this).selected();
         if(verified==null||!verified.nonce.equals(target.nonce)){status.setText(R.string.widget_setup_required);return;}
         if(remote!=null)remote.close();
-        status.setText(getString(R.string.tile_selected,verified.address));
+        status.setText(getString(R.string.tile_selected,new NativeTvProfiles(this).label(verified.address,verified.pin)));
         remote=NativeRemoteDialog.show(this,verified.address);
     }
     @Override protected void onPause(){

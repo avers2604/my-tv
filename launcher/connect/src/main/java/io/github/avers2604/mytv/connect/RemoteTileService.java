@@ -18,7 +18,7 @@ public final class RemoteTileService extends TileService {
         // INACTIVE means a launcher shortcut, not a reported TV power/connection state.
         tile.setState(Tile.STATE_INACTIVE);
         if(Build.VERSION.SDK_INT>=29)
-            tile.setSubtitle(target==null?getString(R.string.tile_choose):target.address);
+            tile.setSubtitle(target==null?getString(R.string.tile_choose):new NativeTvProfiles(this).label(target.address,target.pin));
         tile.setContentDescription(getString(R.string.tile_title));
         tile.updateTile();
     }
@@ -27,6 +27,8 @@ public final class RemoteTileService extends TileService {
         if(isLocked())unlockAndRun(()->{if(!isLocked())open();});
         else open();
     }
+    // The Intent overload is required below API 34; the PendingIntent overload is unavailable there.
+    @android.annotation.SuppressLint("StartActivityAndCollapseDeprecated")
     @SuppressWarnings("deprecation")
     private void open(){
         Intent intent=new Intent(this,RemoteTileActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

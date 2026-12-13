@@ -58,6 +58,15 @@ final class AvDiagnostics {
                             : R.string.performance_normal)).append('\n');
         } catch (RuntimeException e) { unavailable(c, out); }
 
+        out.append('\n').append(c.getString(R.string.av_cap_pip)).append('\n');
+        try {
+            boolean reported=c.getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE);
+            out.append(c.getString(R.string.av_cap_pip_feature)).append(": ")
+                .append(c.getString(reported?R.string.av_cap_reported:R.string.av_cap_none)).append('\n');
+            out.append(c.getString(Build.VERSION.SDK_INT>=34&&reported?R.string.av_cap_pip_candidate:R.string.av_cap_pip_legacy)).append('\n');
+        } catch (RuntimeException unavailable) { unavailable(c,out); }
+        out.append(c.getString(R.string.av_cap_pip_limit)).append('\n');
+
         out.append('\n').append(c.getString(R.string.av_cap_display)).append('\n');
         try {
             if (display != null) {

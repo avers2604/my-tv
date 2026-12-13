@@ -20,7 +20,7 @@ public final class RemoteWidgetConfigActivity extends Activity {
             return;
         }
         new AlertDialog.Builder(this).setTitle(R.string.widget_choose)
-            .setItems(addresses,(d,w)->{
+            .setItems(new NativeTvProfiles(this).labels(addresses),(d,w)->{
                 String address=addresses[w];
                 RemoteWidgetTarget target=RemoteWidgetTarget.of(address,store.pin(address));
                 if(!RemoteWidgetProvider.bind(this,id,target)){finish();return;}

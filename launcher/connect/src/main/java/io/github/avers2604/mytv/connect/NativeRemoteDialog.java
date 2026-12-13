@@ -20,7 +20,12 @@ final class NativeRemoteDialog implements AutoCloseable {
     private Button unifiedButton,keyboardButton;
     private AlertDialog keyboardDialog;
     private EditText keyboardInput;
-    private String nativePin;
+    private String nativePin, nativeAddress;
+    private NativeTvProfiles profiles;
+    private LinearLayout shortcutRows;
+    private TextView profileName;
+    private AlertDialog profileEditor;
+    private final List<Button> shortcutButtons=new ArrayList<>();
     private LinearLayout appRows;
     private final List<Button> appButtons=new ArrayList<>();
     private boolean closed,busy,ready;
@@ -47,7 +52,7 @@ final class NativeRemoteDialog implements AutoCloseable {
             return;
         }
         replace(new AlertDialog.Builder(activity).setTitle(R.string.native_control_title)
-            .setItems(addresses,(d,w)->{
+            .setItems(new NativeTvProfiles(activity).labels(addresses),(d,w)->{
                 if(!closed)open(addresses[w],store.pin(addresses[w]));
             }).setNegativeButton(android.R.string.cancel,null).create());
         // Override list listener: AlertDialog's default auto-dismiss must not close the new dialog.
@@ -61,7 +66,12 @@ final class NativeRemoteDialog implements AutoCloseable {
         LinearLayout layout=new LinearLayout(activity);layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(12,8,12,8);scroll.addView(layout);
         status=new TextView(activity);status.setText(R.string.native_control_connecting);layout.addView(status);
-        nativePin=pin;
+        nativePin=pin;nativeAddress=address;
+        profiles=new NativeTvProfiles(activity);
+        profileName=new TextView(activity);layout.addView(profileName);
+        Button customize=new Button(activity);customize.setText(R.string.profile_edit);customize.setOnClickListener(v->editProfile());layout.addView(customize);
+        shortcutRows=new LinearLayout(activity);shortcutRows.setOrientation(LinearLayout.HORIZONTAL);layout.addView(shortcutRows);
+        renderProfile();
         favorites=new NativeAppFavorites(activity,pin);
         Button apps=new Button(activity);apps.setText(R.string.native_apps_title);
         layout.addView(apps);
@@ -248,6 +258,68 @@ final class NativeRemoteDialog implements AutoCloseable {
             });
         },"MyTV-native-ime").start();
     }
+    private int shortcutLabel(NativeTvProfile.Shortcut s){
+        switch(s){
+            case HDMI1:return R.string.native_hdmi1;
+            case HDMI2:return R.string.native_hdmi2;
+            case HDMI3:return R.string.native_hdmi3;
+            case HDMI4:return R.string.native_hdmi4;
+            case SOURCE:return R.string.native_input;
+            case HOME:return R.string.native_key_home;
+            case BACK:return R.string.native_key_back;
+            case PLAY:return R.string.native_key_play;
+            case MUTE:return R.string.pair_mute;
+            case CHANNEL_UP:return R.string.native_channel_up;
+            case CHANNEL_DOWN:return R.string.native_channel_down;
+            default:return R.string.profile_none;
+        }
+    }
+    private void renderProfile(){
+        NativeTvProfile profile=profiles.get(nativePin);
+        profileName.setText(profiles.label(nativeAddress,nativePin));
+        for(Button button:shortcutButtons)keys.remove(button);
+        shortcutButtons.clear();shortcutRows.removeAllViews();
+        for(NativeTvProfile.Shortcut s:new NativeTvProfile.Shortcut[]{profile.first,profile.second,profile.third}){
+            if(s.key==null)continue;
+            Button button=new Button(activity);button.setText(shortcutLabel(s));button.setEnabled(false);
+            button.setOnClickListener(v->send(s.key));shortcutRows.addView(button,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
+            keys.put(button,s.key);shortcutButtons.add(button);
+        }
+        update();
+    }
+    private void editProfile(){
+        if(closed)return;
+        NativeTvProfile profile=profiles.get(nativePin);
+        LinearLayout form=new LinearLayout(activity);form.setOrientation(LinearLayout.VERTICAL);
+        EditText name=new EditText(activity);name.setSingleLine(true);name.setHint(R.string.profile_name);
+        name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(40)});name.setText(profile.name);form.addView(name);
+        NativeTvProfile.Shortcut[] options=NativeTvProfile.Shortcut.values();
+        String[] labels=new String[options.length];
+        for(int i=0;i<options.length;i++)labels[i]=activity.getString(shortcutLabel(options[i]));
+        Spinner[] slots=new Spinner[3];
+        NativeTvProfile.Shortcut[] current={profile.first,profile.second,profile.third};
+        for(int i=0;i<3;i++){
+            TextView label=new TextView(activity);label.setText(activity.getString(R.string.profile_slot,i+1));form.addView(label);
+            Spinner spinner=new Spinner(activity);slots[i]=spinner;
+            ArrayAdapter<String> adapter=new ArrayAdapter<>(activity,android.R.layout.simple_spinner_item,labels);
+            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            spinner.setAdapter(adapter);spinner.setSelection(current[i].ordinal());form.addView(spinner);
+        }
+        AlertDialog editor=new AlertDialog.Builder(activity).setTitle(R.string.profile_edit).setView(form)
+            .setPositiveButton(android.R.string.ok,null).setNegativeButton(android.R.string.cancel,null).create();
+        profileEditor=editor;editor.setOnDismissListener(d->{if(profileEditor==editor)profileEditor=null;});editor.show();
+        editor.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            if(closed){editor.dismiss();return;}
+            NativeTvProfile next=NativeTvProfile.of(name.getText().toString(),options[slots[0].getSelectedItemPosition()],
+                options[slots[1].getSelectedItemPosition()],options[slots[2].getSelectedItemPosition()]);
+            if(next==null||!profiles.save(nativePin,next)){name.setError(activity.getString(R.string.profile_invalid));return;}
+            editor.dismiss();renderProfile();
+            android.appwidget.AppWidgetManager manager=android.appwidget.AppWidgetManager.getInstance(activity);
+            int[] ids=manager.getAppWidgetIds(new android.content.ComponentName(activity,RemoteWidgetProvider.class));
+            for(int id:ids)RemoteWidgetProvider.update(activity,id);
+            android.service.quicksettings.TileService.requestListeningState(activity,new android.content.ComponentName(activity,RemoteTileService.class));
+        });
+    }
     private void update(){
         for(Map.Entry<Button,RemoteKeyCode> entry:keys.entrySet())
             entry.getKey().setEnabled(ready&&!busy&&session!=null&&session.supports(entry.getValue()));
@@ -285,6 +357,7 @@ final class NativeRemoteDialog implements AutoCloseable {
     }
     @Override public void close(){
         if(closed)return;closed=true;main.removeCallbacks(connectDeadline);closeKeyboard();
+        if(profileEditor!=null){profileEditor.dismiss();profileEditor=null;}
         if(unifiedCatalog!=null){unifiedCatalog.close();unifiedCatalog=null;}
         if(session!=null){session.close();session=null;}
         if(dialog!=null&&dialog.isShowing()){dialog.setOnDismissListener(null);dialog.dismiss();}

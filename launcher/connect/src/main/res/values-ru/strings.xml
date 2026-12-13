@@ -174,4 +174,9 @@
     <string name="tile_help">Добавьте плитку «Пульт My TV» через редактор быстрых настроек Android. Нажатие открывает выбранный пульт, но не отправляет команду и не показывает состояние питания ТВ.</string>
     <string name="tile_selected">Выбранный ТВ: %1$s</string>
     <string name="tile_open_app">Открыть My TV Connect</string>
+    <string name="profile_edit">Профиль ТВ и быстрые кнопки</string>
+    <string name="profile_name">Название ТВ или комнаты (необязательно)</string>
+    <string name="profile_slot">Кнопка %1$d</string>
+    <string name="profile_none">Не назначена</string>
+    <string name="profile_invalid">Некорректное название или достигнут лимит профилей.</string>
 </resources>

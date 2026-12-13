@@ -89,4 +89,9 @@
     <string name="av_output_arc_reported">ARC or eARC output is listed by Android; active routing is not confirmed.</string>
     <string name="av_output_arc_unknown">ARC output not reported. This does not rule out vendor-managed ARC.</string>
     <string name="av_output_formats">Reported encodings</string>
+    <string name="av_cap_pip">Picture-in-picture (PiP)</string>
+    <string name="av_cap_pip_feature">Android PiP feature</string>
+    <string name="av_cap_pip_candidate">Candidate for Android TV 14+ app PiP; actual entry and simultaneous playback not tested.</string>
+    <string name="av_cap_pip_legacy">Standard Android TV 14+ PiP path unavailable. Vendor-specific features require separate verification.</string>
+    <string name="av_cap_pip_limit">This does not prove HDMI overlay, access to another app video, or simultaneous decoder capacity.</string>
 </resources>

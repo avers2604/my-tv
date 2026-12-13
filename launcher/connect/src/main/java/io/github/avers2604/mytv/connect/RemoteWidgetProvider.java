@@ -27,7 +27,7 @@ public final class RemoteWidgetProvider extends AppWidgetProvider {
         RemoteWidgetTarget target=target(context,id);
         RemoteViews views=new RemoteViews(context.getPackageName(),R.layout.remote_widget);
         boolean valid=target!=null&&target.matches(target.nonce,new NativePairedTv(context).pin(target.address));
-        views.setTextViewText(R.id.widget_target,valid?target.address:context.getString(R.string.widget_setup_required));
+        views.setTextViewText(R.id.widget_target,valid?new NativeTvProfiles(context).label(target.address,target.pin):context.getString(R.string.widget_setup_required));
         int[] ids={R.id.widget_remote,R.id.widget_down,R.id.widget_mute,R.id.widget_up};
         RemoteWidgetTarget.Action[] actions={RemoteWidgetTarget.Action.REMOTE,RemoteWidgetTarget.Action.DOWN,RemoteWidgetTarget.Action.MUTE,RemoteWidgetTarget.Action.UP};
         for(int i=0;i<ids.length;i++){

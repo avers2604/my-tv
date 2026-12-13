@@ -174,4 +174,9 @@
     <string name="tile_help">Add My TV remote from the system quick settings editor. Tapping the tile opens the selected remote; it does not report TV power or send a command.</string>
     <string name="tile_selected">Selected TV: %1$s</string>
     <string name="tile_open_app">Open My TV Connect</string>
+    <string name="profile_edit">TV profile and shortcuts</string>
+    <string name="profile_name">TV or room name (optional)</string>
+    <string name="profile_slot">Shortcut %1$d</string>
+    <string name="profile_none">Not assigned</string>
+    <string name="profile_invalid">Invalid name or profile storage limit reached.</string>
 </resources>

@@ -74,4 +74,11 @@
     <string name="camera_inset_close">Закрыть</string>
     <string name="camera_inset_small">Недостаточно места для маленького окна камеры.</string>
     <string name="camera_ambient_shortcut">Камеры</string>
+    <string name="camera_white_on">Включить белую подсветку</string>
+    <string name="camera_white_off">Выключить белую подсветку</string>
+    <string name="camera_white_confirm">Изменить режим белой подсветки с %1$s на %2$s? Настройка камеры записывается один раз. Результат проверяется повторным чтением, фактическое состояние LED не измеряется.</string>
+    <string name="camera_white_changing">Изменение настройки подсветки. При отмене после отправки камера всё равно может применить команду.</string>
+    <string name="camera_white_verified">Камера сообщила запрошенный режим белой подсветки. Фактическое состояние LED не измеряется.</string>
+    <string name="camera_white_not_sent">Запись не отправлена: режим изменился, конфигурация не поддерживается или нет подключения. Повторите диагностику.</string>
+    <string name="camera_white_uncertain">Команда могла быть применена. Результат не подтверждён чтением. Автоматического повтора нет; выполните диагностику.</string>
 </resources>

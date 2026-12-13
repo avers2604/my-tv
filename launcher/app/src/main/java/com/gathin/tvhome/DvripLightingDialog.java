@@ -5,7 +5,7 @@ import android.text.InputType;
 import android.view.WindowManager;
 import android.widget.*;
 
-/** No persistent additional DVRIP credentials; one explicit check per dialog. */
+/** No persistent additional DVRIP credentials; explicit read and confirmed single change. */
 final class DvripLightingDialog implements AutoCloseable {
     private final Activity activity;private final CameraProfile camera;
     private AlertDialog dialog;private EditText user,password;
@@ -53,10 +53,38 @@ final class DvripLightingDialog implements AutoCloseable {
                             found.white==null?unknown:found.white,found.dayNight==null?unknown:found.dayNight,
                             found.legacy==null?unknown:found.legacy);
                         if(!found.paramRead||!found.paramExRead)text+="\n"+activity.getString(R.string.camera_dvrip_partial);
-                        message(text);
+                        String target=DvripWhiteLight.opposite(found.white);
+                        if(target==null){message(text);return;}
+                        replace(new AlertDialog.Builder(activity).setTitle(R.string.camera_dvrip).setMessage(text)
+                            .setPositiveButton("Open".equals(target)?R.string.camera_white_on:R.string.camera_white_off,
+                                (d,w)->{}).setNegativeButton(android.R.string.cancel,null).create());
+                        if(dialog!=null)dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->
+                            confirmWhite(u,p,found.white,target));
                     }
                 });
             },"MyTV-dvrip-lighting").start();
+        });
+    }
+    private void confirmWhite(String u,String p,String expected,String target){
+        replace(new AlertDialog.Builder(activity).setTitle(R.string.camera_dvrip)
+            .setMessage(activity.getString(R.string.camera_white_confirm,expected,target))
+            .setPositiveButton(android.R.string.ok,null).setNegativeButton(android.R.string.cancel,null).create());
+        if(dialog==null)return;
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            if(closed)return;
+            replace(new AlertDialog.Builder(activity).setTitle(R.string.camera_dvrip)
+                .setMessage(R.string.camera_white_changing).setNegativeButton(android.R.string.cancel,null).create());
+            DvripLightingClient current=new DvripLightingClient(activity,camera);client=current;
+            new Thread(()->{
+                DvripLightingClient.Change result=DvripLightingClient.Change.NOT_SENT;
+                try{if(!closed)result=current.setWhite(u,p,expected,target);}catch(Exception ignored){}
+                final DvripLightingClient.Change outcome=result;
+                activity.runOnUiThread(()->{
+                    if(closed||activity.isFinishing())return;
+                    message(activity.getString(outcome==DvripLightingClient.Change.VERIFIED?R.string.camera_white_verified:
+                        outcome==DvripLightingClient.Change.NOT_SENT?R.string.camera_white_not_sent:R.string.camera_white_uncertain));
+                });
+            },"MyTV-dvrip-white").start();
         });
     }
     private void message(String text){

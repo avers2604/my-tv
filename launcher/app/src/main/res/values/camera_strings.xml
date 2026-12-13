@@ -74,4 +74,11 @@
     <string name="camera_inset_close">Close</string>
     <string name="camera_inset_small">Home window is too small for a camera inset.</string>
     <string name="camera_ambient_shortcut">Cameras</string>
+    <string name="camera_white_on">Turn white light on</string>
+    <string name="camera_white_off">Turn white light off</string>
+    <string name="camera_white_confirm">Change reported white-light mode from %1$s to %2$s? This writes camera settings once. The result is checked by reading the setting again; actual LED state is not measured.</string>
+    <string name="camera_white_changing">Changing white-light setting. If cancelled after sending, the camera may still apply it.</string>
+    <string name="camera_white_verified">Camera reports the requested white-light setting. Actual LED state is not measured.</string>
+    <string name="camera_white_not_sent">No settings write was sent: mode changed, unsupported configuration, or connection failed. Run diagnostics again.</string>
+    <string name="camera_white_uncertain">The command may have been applied. Readback was not verified. No automatic retry; run diagnostics again.</string>
 </resources>

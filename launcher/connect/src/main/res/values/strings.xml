@@ -8,4 +8,12 @@
     <string name="scan_finished">Search finished. Found names are not verified.</string>
     <string name="scan_error">Local discovery unavailable. Check network and Android permissions.</string>
     <string name="unverified_device">%1$s · Unverified</string>
+    <string name="probe_title">Verify TV connection</string>
+    <string name="probe_address">TV IPv4 address</string>
+    <string name="probe_port">TV port</string>
+    <string name="probe_pin">SHA-256 fingerprint</string>
+    <string name="probe_help">Use only the exact values shown on your TV.</string>
+    <string name="probe_running">Verifying identity…</string>
+    <string name="probe_ok">TV identity verified. Control is not enabled yet.</string>
+    <string name="probe_error">Verification failed. Check the TV values and local network.</string>
 </resources>

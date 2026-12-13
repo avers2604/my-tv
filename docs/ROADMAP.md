@@ -94,3 +94,6 @@ Added ConnectSessions and unit tests. No network listener, browser UI or command
 
 ## CON-01b: direct native Android client
 Owner asked for no external server. Native phone app replaces browser-first as initial direction, with listener embedded in each TV only after TLS and lifecycle gates. Added :connect Android module, foreground NSD candidate discovery and certificate fingerprint validation utility; no command connection, advertisement, QR or active remote yet. No new TV permissions or services. Phone uses INTERNET only; no new third-party dependencies. See CONNECT.md.
+
+## CON-01c: temporary pinned TLS identity diagnostic
+TV and phone opt-in diagnostic with manual address/port/pin, dedicated Keystore identity, strict local subnet and short lifetime. No actual remote commands or pairing. Unit tests for address policy and rejection of invalid trust. Device compatibility pending. See CONNECT.md.

@@ -50,6 +50,10 @@ public final class ConnectActivity extends Activity {
             if (discovery == null) startDiscovery(); else stopDiscovery(R.string.scan_finished);
         });
         layout.addView(scan);
+        Button probe=new Button(this);
+        probe.setText(R.string.probe_title);
+        probe.setOnClickListener(v->showProbe());
+        layout.addView(probe);
         status = label(16, 0xffcbd9e8);
         status.setText(R.string.ready);
         layout.addView(status);
@@ -59,6 +63,36 @@ public final class ConnectActivity extends Activity {
         setContentView(scroll);
     }
 
+    private ConnectProbe activeProbe;
+    private void showProbe(){
+        LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(20),dp(8),dp(20),dp(8));
+        android.widget.EditText address=new android.widget.EditText(this),port=new android.widget.EditText(this),pin=new android.widget.EditText(this);
+        address.setHint(R.string.probe_address);address.setSingleLine(true);
+        port.setHint(R.string.probe_port);port.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        pin.setHint(R.string.probe_pin);pin.setSingleLine(true);
+        form.addView(address);form.addView(port);form.addView(pin);
+        new android.app.AlertDialog.Builder(this).setTitle(R.string.probe_title)
+            .setMessage(R.string.probe_help).setView(form).setNegativeButton(android.R.string.cancel,null)
+            .setPositiveButton(android.R.string.ok,(d,w)->{
+                if(activeProbe!=null)activeProbe.close();
+                ConnectProbe probe=new ConnectProbe();activeProbe=probe;
+                String ip=address.getText().toString().trim(),number=port.getText().toString().trim(),fingerprint=pin.getText().toString().trim();
+                status.setText(R.string.probe_running);
+                Runnable deadline=probe::close;main.postDelayed(deadline,10000);
+                new Thread(()->{
+                    boolean ok=false;
+                    try{ok=probe.check(ip,Integer.parseInt(number),fingerprint);}catch(Exception ignored){}
+                    final boolean verified=ok;
+                    main.post(()->{
+                        main.removeCallbacks(deadline);
+                        if(activeProbe!=probe)return;
+                        activeProbe=null;
+                        if(started)status.setText(verified?R.string.probe_ok:R.string.probe_error);
+                    });
+                },"MyTV-phone-probe").start();
+            }).show();
+    }
     private TextView label(int size, int color) {
         TextView v = new TextView(this);
         v.setTextSize(size); v.setTextColor(color);
@@ -69,6 +103,7 @@ public final class ConnectActivity extends Activity {
     @Override protected void onStart() { super.onStart(); started = true; }
     @Override protected void onStop() {
         started = false;
+        if(activeProbe!=null){activeProbe.close();activeProbe=null;}
         stopDiscovery(R.string.ready);
         names.clear(); render();
         super.onStop();

@@ -8,4 +8,12 @@
     <string name="scan_finished">Поиск завершён. Найденные имена не подтверждены.</string>
     <string name="scan_error">Локальный поиск недоступен. Проверьте сеть и разрешения Android.</string>
     <string name="unverified_device">%1$s · Не проверено</string>
+    <string name="probe_title">Проверить подключение ТВ</string>
+    <string name="probe_address">IPv4-адрес ТВ</string>
+    <string name="probe_port">Порт ТВ</string>
+    <string name="probe_pin">Отпечаток SHA-256</string>
+    <string name="probe_help">Используйте только точные данные с экрана телевизора.</string>
+    <string name="probe_running">Проверка подлинности ТВ…</string>
+    <string name="probe_ok">Подлинность ТВ проверена. Управление пока не подключено.</string>
+    <string name="probe_error">Проверка не пройдена. Проверьте данные на ТВ и сеть.</string>
 </resources>

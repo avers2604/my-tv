@@ -23,6 +23,11 @@ import java.util.List;
 
 /** Remote-friendly settings owned by the launcher; system settings stay one row away. */
 public final class LauncherSettingsActivity extends Activity {
+    private ConnectTvProbe connectProbe;
+    @Override protected void onStop() {
+        if (connectProbe != null) { connectProbe.close(); connectProbe = null; }
+        super.onStop();
+    }
     @Override
     protected void attachBaseContext(android.content.Context base) {
         super.attachBaseContext(LauncherLocale.wrap(base));   // locale
@@ -231,6 +236,10 @@ public final class LauncherSettingsActivity extends Activity {
         findViewById(R.id.sourceRemoteChoice).setOnClickListener(v -> showSourceRemotePicker());
         findViewById(R.id.remoteHelperChoice).setOnClickListener(v -> showRemoteHelper());
         findViewById(R.id.remoteEditorChoice).setOnClickListener(v -> RemoteEditor.show(this, this::changed));
+        findViewById(R.id.connectProbeChoice).setOnClickListener(v -> {
+            if (connectProbe != null) connectProbe.close();
+            connectProbe = ConnectTvProbe.show(this);
+        });
         findViewById(R.id.defaultHomeChoice).setOnClickListener(v ->
                 open(new Intent(this, HomeSettingsActivity.class)));
         findViewById(R.id.tvSettingsChoice).setOnClickListener(v ->

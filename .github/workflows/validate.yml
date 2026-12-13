@@ -130,6 +130,18 @@ jobs:
             bash ./gradlew --no-daemon --console=plain "${tasks}:dependencies" --configuration "$cfg" > "$dir/build/reports/dependencies/$cfg.txt"
           done
           python3 "$GITHUB_WORKSPACE/.github/ci/dependency_sbom.py" "$dir/build/reports/dependencies/releaseRuntimeClasspath.json" --module "$MODULE" --revision "$GITHUB_SHA"
+          python3 "$GITHUB_WORKSPACE/.github/ci/dependency_lock_candidate.py" "$dir/build/reports/dependencies"
+      - name: Collect observed artifact checksums and POM license evidence
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          case "$MODULE" in
+            tv) cd launcher; tasks=":app" ;;
+            connect) cd launcher; tasks=":connect" ;;
+            winter) cd addons/winter-cabin; tasks=":app" ;;
+            *) exit 1 ;;
+          esac
+          bash ./gradlew --no-daemon --console=plain -I "$GITHUB_WORKSPACE/.github/ci/dependency_evidence.gradle" "${tasks}:myTvDependencyEvidence"
       - name: Review merged release manifest
         env:
           MODULE: ${{ matrix.module }}

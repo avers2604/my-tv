@@ -53,3 +53,5 @@ JNI-01: isolated host experiment only. Before Java release, close Android CI, re
 HW-01: prepared local read-only ADB inventory tool and four-TV physical Java acceptance protocol, all actual device tests NOT RUN. Host JNI and ARM cross-link passed at 4d6a618, Android #102 in progress when reviewed. No APK built. See docs/PHYSICAL_ACCEPTANCE.md. Open OSV/license/checksum and release identity gates unchanged.
 
 SEC-01 / LIB-15e: previous CI #103 all modules passed. Tightened merged-manifest checks for AndroidX and OSV response validation; OSV enabled on acceptance branch pushes, no APK. Await actual CI and advisory report, no vulnerability-free claim. Licenses/checksum approval and hardware gates still open.
+
+SEC-02: candidate release compile/runtime Gradle lockfile and observed SHA-256/POM license evidence exporter. No approved hashes, active locks or complete license audit yet; CI evidence pending. No APK or device work.

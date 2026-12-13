@@ -1,0 +1,89 @@
+import groovy.json.JsonOutput
+import java.security.MessageDigest
+import javax.xml.parsers.DocumentBuilderFactory
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedArtifactResult
+import org.gradle.maven.MavenModule
+import org.gradle.maven.MavenPomArtifact
+
+// Evidence from resolved bytes and published POMs; not approved dependency verification metadata.
+def sha256 = { File f ->
+    def digest = MessageDigest.getInstance('SHA-256')
+    f.withInputStream { stream ->
+        byte[] buffer = new byte[65536]
+        int n
+        while ((n = stream.read(buffer)) != -1) digest.update(buffer, 0, n)
+    }
+    digest.digest().encodeHex().toString()
+}
+def licenses = { File f ->
+    if (f.length() > 2_000_000) throw new GradleException('POM too large')
+    def factory = DocumentBuilderFactory.newInstance()
+    factory.setNamespaceAware(true)
+    factory.setFeature('http://apache.org/xml/features/disallow-doctype-decl', true)
+    factory.setFeature('http://xml.org/sax/features/external-general-entities', false)
+    factory.setFeature('http://xml.org/sax/features/external-parameter-entities', false)
+    factory.setAttribute(javax.xml.XMLConstants.ACCESS_EXTERNAL_DTD, '')
+    factory.setAttribute(javax.xml.XMLConstants.ACCESS_EXTERNAL_SCHEMA, '')
+    def root = factory.newDocumentBuilder().parse(f).documentElement
+    def children = { node, String name ->
+        (0..<node.childNodes.length).collect { node.childNodes.item(it) }.findAll {
+            it.nodeType == org.w3c.dom.Node.ELEMENT_NODE && it.localName == name
+        }
+    }
+    children(root,'licenses').collectMany { children(it,'license') }.collect { license ->
+        [name:children(license,'name').find()?.textContent?.trim()?.take(500),
+         url:children(license,'url').find()?.textContent?.trim()?.take(1000)]
+    }
+}
+gradle.projectsEvaluated {
+    gradle.rootProject.allprojects.each { p ->
+        if (p.configurations.findByName('releaseRuntimeClasspath') == null) return
+        p.tasks.register('myTvDependencyEvidence') {
+            doLast {
+                def reportDir = p.layout.buildDirectory.dir('reports/dependencies').get().asFile
+                reportDir.mkdirs()
+                def coordinate = { id -> [group:id.group,name:id.module,version:id.version] }
+                def ids = [] as Set
+                def binaries = []
+                ['releaseRuntimeClasspath','releaseCompileClasspath'].each { name ->
+                    def cfg = p.configurations.getByName(name)
+                    ids.addAll(cfg.incoming.resolutionResult.allComponents.collect { it.id }
+                        .findAll { it instanceof ModuleComponentIdentifier })
+                    // Legacy resolvedArtifacts gives resolved AAR/JAR files, not APK contents.
+                    cfg.resolvedConfiguration.resolvedArtifacts.each { artifact ->
+                        def id=artifact.id.componentIdentifier
+                        if (!(id instanceof ModuleComponentIdentifier)) throw new GradleException('Non-Maven artifact')
+                        def f=artifact.file
+                        binaries << (coordinate(id)+[configuration:name,file:f.name,bytes:f.length(),sha256:sha256(f)])
+                    }
+                }
+                def pomRows = []
+                def query = p.dependencies.createArtifactResolutionQuery().forComponents(ids)
+                    .withArtifacts(MavenModule,MavenPomArtifact).execute()
+                def resolved = query.resolvedComponents.collectEntries { [(it.id):it] }
+                ids.each { id ->
+                    def component = resolved[id]
+                    def artifacts = component == null ? [] : component.getArtifacts(MavenPomArtifact)
+                    def poms = artifacts.findAll { it instanceof ResolvedArtifactResult }
+                    if (poms.size()!=1) {
+                        pomRows << (coordinate(id)+[status:'missing-or-unresolved',licenses:[]])
+                    } else {
+                        def f=poms.first().file
+                        def declared=[]
+                        def status='declared-needs-review'
+                        try {
+                            declared=licenses(f)
+                            if (declared.empty) status='no-direct-license-declaration'
+                        } catch (Exception ignored) { status='unreadable-pom' }
+                        pomRows << (coordinate(id)+[status:status,file:f.name,sha256:sha256(f),licenses:declared])
+                    }
+                }
+                def key = { row -> [row.group,row.name,row.version,row.configuration ?: '',row.file ?: ''].join(':') }
+                def report = [schema:1,module:p.path,scope:'observed release compile/runtime artifacts; unapproved hashes and direct POM licenses',
+                    binaries:binaries.sort { key(it) },poms:pomRows.sort { key(it) }]
+                new File(reportDir,'artifact-evidence.json').text=JsonOutput.prettyPrint(JsonOutput.toJson(report))+'\n'
+            }
+        }
+    }
+}

@@ -377,6 +377,10 @@ Host CI #3 measured reference Java vs standalone Rust: HD 6.348/3.035 ms, FHD 14
 ## SEC-01 / LIB-15e — actual advisory check and AndroidX protection guard
 Prior CI #103 all modules passed. Validate two AndroidX merged-manifest additions against exact signature and DUMP requirements; guard malformed or empty OSV results; four new regression tests. OSV runs on acceptance branch pushes or manual opt-in, not PR or installed application. Actual scan/CI pending, license/checksum review and physical acceptance remain open. No APK, no Rust/Kotlin changes.
 
+
+## SEC-02 — release dependency review candidates
+Generate review-only lockfile from selected compile/runtime versions; reject dynamic/snapshot/ambiguous coordinates. Resolve actual binary/POM artifact evidence, SHA-256, sizes, declared license metadata; secure XML parser and explicit missing state. Four host regression tests for lock candidate. No auto-trust or activated locks, no APK or native/Kotlin changes. Actual CI evidence and upstream review pending.
+
 ## FINAL-KOTLIN — заключительный этап (решение владельца 13.12.2026)
 Owner decision 2026-12-13: Kotlin migration is the final planned development phase, strictly AFTER actual physical-TV acceptance of the Java version and remediation of discovered issues. Until that gate, continue Java/XML, including library integration and optimization. No early application-code conversion.
 - Входной критерий: завершены предыдущие работы; зафиксированы проверенная Java-версия и фактические результаты на iFFALCON iFF65Q72, iFF50Q72, TCL 32S65A (при поддержке Android 11+) и TCL Smart TV Pro / BeyondTV4 / AR04; устранены блокирующие дефекты HDMI/CEC/ARC, пульта, приложений, запуска, сна, Ambient и Connect. Если устройство не соответствует minSdk 30, явно зафиксировать несовместимость и согласовать замену тестового устройства, не снижать minSdk автоматически. CI не заменяет проверку на ТВ. Отдельная ветка миграции и сохранённый проверенный Java APK с известной подписью/ревизией.

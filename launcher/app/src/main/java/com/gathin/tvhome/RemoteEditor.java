@@ -81,6 +81,22 @@ final class RemoteEditor {
     static void show(Activity a, Runnable changed) {
         RemoteKeys.cancelDoublePresses();
         List<RemoteBinding> current = bindings(a);
+        RemoteVisualEditor.show(a, current,
+                b -> a.getString(R.string.remote_edit_tap, label(a, b.tap)) + "\n"
+                        + a.getString(R.string.remote_edit_double, label(a, b.twice)) + "\n"
+                        + a.getString(R.string.remote_edit_hold, label(a, b.hold)),
+                physical -> {
+                    int count = RemoteLayout.count(current, physical);
+                    RemoteBinding b = RemoteLayout.unique(current, physical);
+                    if (count > 1) showList(a, changed);
+                    else if (b != null) edit(a, changed, b);
+                    else capture(a, changed, physical);
+                }, () -> showList(a, changed));
+    }
+
+    private static void showList(Activity a, Runnable changed) {
+        RemoteKeys.cancelDoublePresses();
+        List<RemoteBinding> current = bindings(a);
         String[] rows = new String[current.size() + 2];
         rows[0] = a.getString(R.string.remote_edit_add);
         rows[1] = a.getString(R.string.remote_edit_brand);

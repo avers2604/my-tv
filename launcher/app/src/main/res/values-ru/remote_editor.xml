@@ -22,4 +22,11 @@
     <string name="remote_edit_phone_app">Мобильное приложение</string>
     <string name="remote_edit_no_apps">Нет доступных приложений для запуска.</string>
     <string name="remote_edit_missing_app">Недоступно: %1$s</string>
+    <string name="remote_visual_list">Все назначения</string>
+    <string name="remote_visual_learned">Кнопка обучена</string>
+    <string name="remote_visual_unlearned">Не обучена</string>
+    <string name="remote_visual_multiple">Несколько назначений</string>
+    <string name="remote_visual_multiple_help">Откройте список назначений для выбора точного кода кнопки.</string>
+    <string name="remote_visual_learn_help">Нажмите OK, затем нажмите эту физическую кнопку для определения её кода.</string>
+    <string name="remote_visual_help">Стрелки выбирают фирменную кнопку, OK открывает редактор. Остальные кнопки на схеме защищены. В списке также доступны цветные кнопки и F1–F12.</string>
 </resources>

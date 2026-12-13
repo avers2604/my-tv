@@ -22,4 +22,11 @@
     <string name="remote_edit_phone_app">Phone app</string>
     <string name="remote_edit_no_apps">No visible launchable applications.</string>
     <string name="remote_edit_missing_app">Unavailable: %1$s</string>
+    <string name="remote_visual_list">All assignments</string>
+    <string name="remote_visual_learned">Learned button</string>
+    <string name="remote_visual_unlearned">Not learned</string>
+    <string name="remote_visual_multiple">Several learned keys</string>
+    <string name="remote_visual_multiple_help">Open all assignments to choose the exact key code.</string>
+    <string name="remote_visual_learn_help">Press OK, then press this physical button to learn its actual code.</string>
+    <string name="remote_visual_help">Use arrows to select a branded button and OK to edit. Other buttons in the drawing are protected. The list also includes color and function keys.</string>
 </resources>

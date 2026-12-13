@@ -11,6 +11,8 @@ recyclerview = "1.4.0"
 dpadRecyclerView = "1.4.3"
 dynamicAnimation = "1.0.0"
 media3 = "1.4.1"
+# GHSA-xxph-c9ww-hj94 / CVE-2026-102554: patched Android variant.
+guavaAndroid = "33.7.2-android"
 protobuf = "4.34.1"
 protobufPlugin = "0.9.5"
 junit = "4.13.2"

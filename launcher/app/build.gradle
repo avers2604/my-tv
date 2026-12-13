@@ -73,6 +73,12 @@ android {
 }
 
 dependencies {
+    constraints {
+        implementation('com.google.guava:guava') {
+            version { strictly(libs.versions.guavaAndroid.get()) }
+            because('GHSA-xxph-c9ww-hj94 / CVE-2026-102554: patched Android variant; transitive Media3 dependency')
+        }
+    }
     implementation libs.zxing.core
     implementation libs.androidx.recyclerview
     // Isolated manual focus comparison; main Home grid unchanged.

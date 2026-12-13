@@ -57,3 +57,5 @@ SEC-01 / LIB-15e: previous CI #103 all modules passed. Tightened merged-manifest
 SEC-02: candidate release compile/runtime Gradle lockfile and observed SHA-256/POM license evidence exporter. No approved hashes, active locks or complete license audit yet; CI evidence pending. No APK or device work.
 
 SEC-03: diagnosed CI #104 Winter false rejection from downloaded artifact: zero release Maven components. Narrow confirmed-empty status not-applicable; evidence consistency checks and clear CI summary. Prior Connect OSV passed, TV job #104 cancelled by newer push. Actual #105/new CI and license/hash review pending; no APK.
+
+SEC-04: CI #105 detected Guava 33.0.0-android GHSA-xxph-c9ww-hj94 (via Media3). Strict constraint to upstream fixed 33.7.2-android; new CI/OSV/physical regression pending. Connect prior scan no known matches; Winter empty graph corrected SEC-03. Old evidence obsolete after upgrade. No APK.

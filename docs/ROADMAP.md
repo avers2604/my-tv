@@ -385,6 +385,10 @@ Generate review-only lockfile from selected compile/runtime versions; reject dyn
 ## SEC-03 — correct empty Winter OSV graph and validate evidence
 CI #104 Winter artifact confirmed empty release Maven graph, scanner incorrectly rejected it. Permit only confirmed empty Winter inventory plus matching BOM; explicit not-applicable, no clean scan claim. Cross-check artifact evidence against exact resolved coordinates, detect conflicting checksums/duplicates, missing POM rows; report missing binary observations and review counts. Added six regression tests. No active locks, trusted hashes, APK or hardware checks. New CI pending.
 
+
+## SEC-04 — remediate actual OSV finding
+CI #105 reports retrieved: TV 66 OSV queries, Guava 33.0.0-android GHSA-xxph-c9ww-hj94 / CVE-2026-102554 via Media3 common. Strict version constraint to 33.7.2-android (upstream fix); keep Media3 unchanged. Connect 3 queries no known matches; Winter empty graph fixed SEC-03. New resolved graph, tests, OSV, physical RTSP regression and fresh review pending. Evidence counts recorded in docs/DEPENDENCY_SECURITY.md. No active locks/checksum approval/APK/Kotlin migration.
+
 ## FINAL-KOTLIN — заключительный этап (решение владельца 13.12.2026)
 Owner decision 2026-12-13: Kotlin migration is the final planned development phase, strictly AFTER actual physical-TV acceptance of the Java version and remediation of discovered issues. Until that gate, continue Java/XML, including library integration and optimization. No early application-code conversion.
 - Входной критерий: завершены предыдущие работы; зафиксированы проверенная Java-версия и фактические результаты на iFFALCON iFF65Q72, iFF50Q72, TCL 32S65A (при поддержке Android 11+) и TCL Smart TV Pro / BeyondTV4 / AR04; устранены блокирующие дефекты HDMI/CEC/ARC, пульта, приложений, запуска, сна, Ambient и Connect. Если устройство не соответствует minSdk 30, явно зафиксировать несовместимость и согласовать замену тестового устройства, не снижать minSdk автоматически. CI не заменяет проверку на ТВ. Отдельная ветка миграции и сохранённый проверенный Java APK с известной подписью/ревизией.

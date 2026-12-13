@@ -88,6 +88,8 @@ final class Config {
     final String inputUriScheme;
     final int columns;
     final boolean animations;
+    /** User/theme motion preference before forced Lite UI simplifications. */
+    final boolean liveSceneMotion;
     final boolean advancedEffects;
     final int rowsBelowDock;
     final boolean shamsiDate;
@@ -293,7 +295,7 @@ final class Config {
                    String liveTvAction, String liveTvInputId, Map<String, String> launchActions, Map<String, String> appLabels,
                    Map<String, String> appBanners, String sourcePanelService, String sourcePanelAction,
                    String sourcePanelExtra, boolean coocaaSources, String inputAction, List<String> inputSources,
-                   String inputUriScheme, int columns, int rowsBelowDock, boolean animations, boolean advancedEffects,
+                   String inputUriScheme, int columns, int rowsBelowDock, boolean animations, boolean liveSceneMotion, boolean advancedEffects,
                    boolean shamsiDate, String greetingName, boolean moduleCards, boolean reducedMotion, boolean bootToLiveTv, boolean openOnStartChoice, boolean dockTitle, boolean dockRow, boolean topMenu, boolean launcherSettingsButton, boolean reorderButton, boolean showNetworkPill, boolean showInputsPill, boolean iconOnlyButtons, boolean iconOnlyInputs, boolean libraryButton, boolean showLibraryPill, int wifiLabelWidth, boolean alwaysShowNames, boolean wallpaperTrueColor, boolean focusOvershoot, String vpnApp,
                    boolean showHomeSettingsShortcut, boolean showStats, String gameDay, boolean appLibrary, boolean appLibrarySelection, boolean libraryOkOpens, boolean uniformTiles, int backgroundColor, int skyIntensity,
                    int[] settingsKeycodes, boolean settingsKeyPanel, boolean restoreKeyServices, boolean wallpaperEnabled, File wallpaper, List<File> wallpapers,
@@ -332,6 +334,7 @@ final class Config {
         this.columns = columns;
         this.rowsBelowDock = rowsBelowDock;
         this.animations = animations;
+        this.liveSceneMotion = liveSceneMotion;
         this.advancedEffects = advancedEffects;
         this.shamsiDate = shamsiDate;
         this.lunarDate = lunarDate;
@@ -769,6 +772,7 @@ final class Config {
             gameDay = "";
         }
 
+        boolean liveSceneMotion=AmbientLifecycle.motion(animations,reducedMotion,false);
         // Effective rendering policy only: never overwrite the user's saved appearance or HDMI choices.
         if (PerformanceMode.isLite(ctx)) {
             animations = false;
@@ -792,7 +796,7 @@ final class Config {
 
         return new Config(dock, fillDock, hidden, libraryApps, libraryExcludedApps, liveTv, liveTvAction, liveTvInputId, packageMap(launchActions), packageMap(appLabels),
                 packageMap(appBanners), panelService, panelAction, panelExtra, coocaaSources, inputAction, inputSources, inputUriScheme, Math.max(1, columns),
-                Math.max(0, rowsBelow), animations, advancedEffects, shamsi, greetingName, moduleCards, reducedMotion, bootToLiveTv,
+                Math.max(0, rowsBelow), animations, liveSceneMotion, advancedEffects, shamsi, greetingName, moduleCards, reducedMotion, bootToLiveTv,
                 openOnStartChoice, dockTitle, dockRow, topMenu, launcherSettingsButton, reorderButton, showNetworkPill, showInputsPill,
                 iconOnlyButtons, iconOnlyInputs, libraryButton, showLibraryPill, wifiLabelWidth, alwaysShowNames, wallpaperTrueColor, focusOvershoot,
                 vpn, homeSettings, showStats, gameDay, library, librarySelection, libraryOkOpens, uniformTiles, background,

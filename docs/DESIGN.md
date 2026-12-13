@@ -71,3 +71,5 @@ Petersburg is an original stylized composite waterfront, not a geographically ex
 On-demand diagnostic session uses one renderer with bounded CPU draw samples and process-local last result. Draw cadence is not display FPS; heap snapshot is process-wide. Normal use does not sample. Frame scheduling subtracts CPU draw cost from nominal interval; no measured performance claim or change to hardware tier.
 
 AGSL now includes optional aurora curtain overlay (Canvas stars and foreground remain) as well as abstract waves. Independent compatibility toggle leaves normal scene detail unchanged. Hidden Home memory pressure may drop unused optional renderer families, never active/pending fade resources. No guarantees about actual GPU memory reclaimed; hardware profiling still required.
+
+Lifecycle: require display ON plus active/visible/focused/attached, attached-only display listener, recheck scheduled frames. Respect user/theme motion before forced Lite UI flags; benchmark alone explicitly animates. Preview requires matching fresh OK while focused. Physical acceptance checklist AMBIENT_ACCEPTANCE.md not yet run.

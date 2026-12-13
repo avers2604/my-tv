@@ -570,7 +570,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         sky.setIntensity(liveHome?0:cfg.skyIntensity);
         if(liveHome){
             homeLiveWeather=new LiveWeatherView(this);
-            homeLiveWeather.setMotionEnabled(HomeLiveWallpaper.animated(cfg.animations,cfg.reducedMotion));
+            homeLiveWeather.setMotionEnabled(cfg.liveSceneMotion);
             homeLiveWeather.setHomeShade(Math.max(35,cfg.wallpaperDim));
             root.addView(homeLiveWeather,root.indexOfChild(sky)+1,
                 new FrameLayout.LayoutParams(-1,-1));

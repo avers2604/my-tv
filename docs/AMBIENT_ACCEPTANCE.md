@@ -1,0 +1,30 @@
+# Ambient hardware acceptance matrix
+
+Status: NOT RUN on physical TVs. CI tests cover pure logic, not driver, HDMI, rendering or power behavior.
+
+## Devices
+- iFFALCON iFF65Q72 (4K): verify actual API, RAM and view dimensions; ARC soundbar remains untouched.
+- iFFALCON iFF50Q72 (4K): same checks; do not assume identical firmware.
+- TCL 32S65A (HD): verify low-RAM flag/RAM; Lite only if detection qualifies.
+
+Record firmware, Android API, scene, AGSL toggle and backend. View dimensions are not necessarily panel resolution.
+
+## Test sequence on every TV
+1. Browse all nine scenes by D-pad. Verify responsiveness and thumbnails.
+2. Preview each scene; Back leaves preferences untouched; fresh matching OK applies. Confirm no clock in previews, pure firebox and pure window in manual Ambient.
+3. Switch between Home, HDMI/Tricolor, streaming app, settings and Home 10 times. No automatic Ambient launch or persisted key action over other sources.
+4. Turn display off/on, enter standby, wake to configured source, repeat 10 times. Verify no recurring live-render callbacks while display is off. Some firmware may misreport display state; use traces rather than assuming success.
+5. Exercise fixed, weather, shuffle (5 minute visible interval), day/night, stale weather and manual override. Confirm toggles and hidden-time exclusion.
+6. Disable animations and repeat Home, manual Ambient and preview. Explicit diagnostic intentionally animates.
+7. For each scene run diagnostics for 20–40 seconds; collect up to 600 samples, draw callback rate, elapsed CPU-side draw recording mean/p95 and process Java heap snapshot. Compare AGSL on/off for abstract/aurora if eligible.
+8. Run 30-minute rotation and 30-minute single-scene soak, then repeat HDMI transitions and memory trim. Check crash/ANR, memory trend, thermal and presentation timing using adb tools where firmware exposes them.
+9. Verify static wallpaper recovery and original HDMI/ARC volume operation.
+
+## Acceptance targets, not measurements
+- No crash/ANR, persistent black screen, wake regression or unintended HDMI interception.
+- Full aims at 30 draw callbacks/s, Lite at 15. Measure actual presentation separately.
+- CPU-side draw recording p95 below nominal 33/66 ms is preliminary, not proof of GPU/display FPS.
+- No growing retained memory across repeated scene/source switches. Heap report is process-wide; GPU/native memory requires external measurement.
+- Actual energy consumption requires external measurement; callback suppression alone does not establish watt savings.
+
+All device rows remain NOT RUN until actual testing.

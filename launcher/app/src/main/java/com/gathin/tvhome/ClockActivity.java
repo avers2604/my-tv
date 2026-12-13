@@ -20,7 +20,8 @@ public class ClockActivity extends Activity {
 
     private ClockScene scene;
     private LiveWeatherView liveWeather;
-    private boolean sceneOnly,preview,previewOkDown;
+    private boolean sceneOnly,preview;
+    private int previewOkDown=-1;
     private String selectedScene;
     static final String EXTRA_PREVIEW="com.gathin.tvhome.live_preview";
     static final String EXTRA_BENCHMARK="com.gathin.tvhome.live_benchmark";
@@ -30,7 +31,8 @@ public class ClockActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.dream_clock);
-        ClockFormat.apply(getWindow().getDecorView(), Config.load(this).clockFormat);
+        Config cfg=Config.load(this);
+        ClockFormat.apply(getWindow().getDecorView(),cfg.clockFormat);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE);
         scene = new ClockScene(getWindow().getDecorView());
@@ -46,6 +48,7 @@ public class ClockActivity extends Activity {
             android.widget.FrameLayout parent=(android.widget.FrameLayout)background.getParent();
             liveWeather=new LiveWeatherView(this);
             liveWeather.setScene(selected);
+            liveWeather.setMotionEnabled(benchmark||cfg.liveSceneMotion);
             if(benchmark)liveWeather.enableBenchmark();
             parent.addView(liveWeather,parent.indexOfChild(background)+1,
                 new android.widget.FrameLayout.LayoutParams(-1,-1));
@@ -62,11 +65,16 @@ public class ClockActivity extends Activity {
 
     @Override
     protected void onPause() {
-        previewOkDown=false;
+        previewOkDown=-1;
         if(liveWeather!=null){liveWeather.setActive(false);liveWeather.finishBenchmark();}
         scene.stop();
         super.onPause();
         finish();   // never left behind in the back stack
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus){
+        super.onWindowFocusChanged(hasFocus);
+        if(!hasFocus)previewOkDown=-1;
     }
 
     @Override
@@ -75,11 +83,11 @@ public class ClockActivity extends Activity {
         if(preview){
             int code=event.getKeyCode();
             boolean ok=code==KeyEvent.KEYCODE_DPAD_CENTER||code==KeyEvent.KEYCODE_ENTER||code==KeyEvent.KEYCODE_NUMPAD_ENTER;
-            if(event.getAction()==KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0)previewOkDown=ok;
+            if(event.getAction()==KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0)previewOkDown=ok?code:-1;
             if(event.getAction()==KeyEvent.ACTION_UP){
-                if(ok&&previewOkDown&&!event.isCanceled())QuickSettingsActivity.applyHomeScene(
+                if(ok&&hasWindowFocus()&&AmbientLifecycle.applyKey(previewOkDown,code,event.isCanceled()))QuickSettingsActivity.applyHomeScene(
                     getSharedPreferences(Config.SETTINGS_NAME,MODE_PRIVATE),selectedScene);
-                previewOkDown=false;finish();
+                previewOkDown=-1;finish();
             }
             return true;
         }

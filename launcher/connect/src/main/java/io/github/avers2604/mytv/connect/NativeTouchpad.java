@@ -21,6 +21,7 @@ final class NativeTouchpad extends Button {
             32f*getResources().getDisplayMetrics().density);
         setText(R.string.native_touchpad);
         setAllCaps(false);
+        setContentDescription(context.getString(R.string.native_touchpad));
         setOnClickListener(v->send.accept(RemoteKeyCode.KEYCODE_DPAD_CENTER));
     }
     @Override public boolean onTouchEvent(MotionEvent e){

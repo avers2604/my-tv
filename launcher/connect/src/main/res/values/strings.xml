@@ -179,4 +179,12 @@
     <string name="profile_slot">Shortcut %1$d</string>
     <string name="profile_none">Not assigned</string>
     <string name="profile_invalid">Invalid name or profile storage limit reached.</string>
+    <string name="remote_navigation">Navigation</string>
+    <string name="remote_volume_media">Sound and playback</string>
+    <string name="remote_tv_controls">TV and inputs</string>
+    <string name="remote_tools">Apps, keyboard and settings</string>
+    <string name="remote_show_touchpad">Show touchpad</string>
+    <string name="remote_hide_touchpad">Hide touchpad</string>
+    <string name="remote_collapsed">Collapsed</string>
+    <string name="remote_expanded">Expanded</string>
 </resources>

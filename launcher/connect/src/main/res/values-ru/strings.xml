@@ -179,4 +179,12 @@
     <string name="profile_slot">Кнопка %1$d</string>
     <string name="profile_none">Не назначена</string>
     <string name="profile_invalid">Некорректное название или достигнут лимит профилей.</string>
+    <string name="remote_navigation">Навигация</string>
+    <string name="remote_volume_media">Звук и воспроизведение</string>
+    <string name="remote_tv_controls">Каналы и источники</string>
+    <string name="remote_tools">Приложения, клавиатура и настройки</string>
+    <string name="remote_show_touchpad">Показать тачпад</string>
+    <string name="remote_hide_touchpad">Скрыть тачпад</string>
+    <string name="remote_collapsed">Свёрнуто</string>
+    <string name="remote_expanded">Развёрнуто</string>
 </resources>

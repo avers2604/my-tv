@@ -59,3 +59,6 @@ System-bound TileService protected by BIND_QUICK_SETTINGS_TILE, no network/comma
 
 ## CON-02n: native TV profiles
 Local per-certificate room/name and three optional typed shortcuts; default empty profile preserves all previous buttons. Labels reused in native selection, widget and tile. Explicit edits only, no automatic input or power command, no arbitrary action or package injection. Existing exact pin checks and native feature gating retained. Profile count bounded at 32; management/cleanup and richer layouts are follow-up. Fix StartActivityAndCollapseDeprecated lint for the guarded pre-34 overload only (API34+ uses immutable PendingIntent). No APK.
+
+## CON-02o: modern remote UI
+Presentation-only reorganization of the native remote and shared style helper. No changes to protocol, authorization, command replay or storage. Existing TV selection, shortcuts, favorite apps, catalog, keyboard, navigation, volume, media, channel, HDMI and numeric keys preserved. Physical rendering/accessibility tests pending; no APK.

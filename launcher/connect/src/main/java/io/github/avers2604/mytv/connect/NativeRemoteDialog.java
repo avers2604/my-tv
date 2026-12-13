@@ -64,45 +64,41 @@ final class NativeRemoteDialog implements AutoCloseable {
         if(ConnectIdentity.parse(pin)==null){fail(R.string.native_control_pair_first);return;}
         ScrollView scroll=new ScrollView(activity);
         LinearLayout layout=new LinearLayout(activity);layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(12,8,12,8);scroll.addView(layout);
+        layout.setPadding(RemoteUi.dp(activity,12),RemoteUi.dp(activity,12),RemoteUi.dp(activity,12),RemoteUi.dp(activity,16));
+        layout.setBackgroundColor(RemoteUi.BACKGROUND);scroll.setBackgroundColor(RemoteUi.BACKGROUND);scroll.setFillViewport(true);scroll.addView(layout);
         status=new TextView(activity);status.setText(R.string.native_control_connecting);layout.addView(status);
         nativePin=pin;nativeAddress=address;
         profiles=new NativeTvProfiles(activity);
-        profileName=new TextView(activity);layout.addView(profileName);
-        Button customize=new Button(activity);customize.setText(R.string.profile_edit);customize.setOnClickListener(v->editProfile());layout.addView(customize);
+        profileName=new TextView(activity);RemoteUi.text(profileName,true);layout.addView(profileName);RemoteUi.text(status,false);
         shortcutRows=new LinearLayout(activity);shortcutRows.setOrientation(LinearLayout.HORIZONTAL);layout.addView(shortcutRows);
         renderProfile();
-        favorites=new NativeAppFavorites(activity,pin);
-        Button apps=new Button(activity);apps.setText(R.string.native_apps_title);
-        layout.addView(apps);
-        unifiedButton=new Button(activity);unifiedButton.setText(R.string.unified_title);
-        unifiedButton.setEnabled(false);unifiedButton.setOnClickListener(v->{
-            if(closed||!ready||busy)return;
-            if(unifiedCatalog!=null)unifiedCatalog.close();
-            unifiedCatalog=UnifiedCatalogDialog.show(activity,nativePin);
-        });
-        layout.addView(unifiedButton);
-        keyboardButton=new Button(activity);keyboardButton.setText(R.string.native_keyboard);
-        keyboardButton.setEnabled(false);keyboardButton.setOnClickListener(v->keyboard());
-        layout.addView(keyboardButton);
-        appRows=new LinearLayout(activity);appRows.setOrientation(LinearLayout.VERTICAL);appRows.setVisibility(View.GONE);
-        layout.addView(appRows);renderApps();
-        apps.setOnClickListener(v->appRows.setVisibility(appRows.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE));
-        row(layout,new int[]{R.string.native_key_back,R.string.native_key_home,R.string.native_key_power},
+        RemoteUi.section(layout,R.string.remote_navigation);
+        LinearLayout navigation=new LinearLayout(activity);navigation.setOrientation(LinearLayout.VERTICAL);RemoteUi.card(navigation);layout.addView(navigation);
+        row(navigation,new int[]{R.string.native_key_back,R.string.native_key_home,R.string.native_key_power},
             new RemoteKeyCode[]{RemoteKeyCode.KEYCODE_BACK,RemoteKeyCode.KEYCODE_HOME,RemoteKeyCode.KEYCODE_POWER});
-        row(layout,new int[]{0,R.string.native_key_up,0},
+        row(navigation,new int[]{0,R.string.native_key_up,0},
             new RemoteKeyCode[]{null,RemoteKeyCode.KEYCODE_DPAD_UP,null});
-        row(layout,new int[]{R.string.native_key_left,R.string.native_key_ok,R.string.native_key_right},
+        row(navigation,new int[]{R.string.native_key_left,R.string.native_key_ok,R.string.native_key_right},
             new RemoteKeyCode[]{RemoteKeyCode.KEYCODE_DPAD_LEFT,RemoteKeyCode.KEYCODE_DPAD_CENTER,RemoteKeyCode.KEYCODE_DPAD_RIGHT});
-        row(layout,new int[]{0,R.string.native_key_down,0},
+        row(navigation,new int[]{0,R.string.native_key_down,0},
             new RemoteKeyCode[]{null,RemoteKeyCode.KEYCODE_DPAD_DOWN,null});
         touchpad=new NativeTouchpad(activity,this::send);touchpad.setEnabled(false);
-        layout.addView(touchpad,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-            Math.round(112*activity.getResources().getDisplayMetrics().density)));
+        RemoteUi.button(touchpad,false,false);
+        Button navMode=new Button(activity);navMode.setText(R.string.remote_show_touchpad);RemoteUi.button(navMode,false,false);
+        layout.addView(navMode);
+        touchpad.setVisibility(View.GONE);
+        layout.addView(touchpad,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,RemoteUi.dp(activity,128)));
+        navMode.setOnClickListener(v->{
+            boolean show=touchpad.getVisibility()!=View.VISIBLE;
+            touchpad.setVisibility(show?View.VISIBLE:View.GONE);
+            navMode.setText(show?R.string.remote_hide_touchpad:R.string.remote_show_touchpad);
+        });
+        RemoteUi.section(layout,R.string.remote_volume_media);
         row(layout,new int[]{R.string.pair_volume_down,R.string.pair_mute,R.string.pair_volume_up},
             new RemoteKeyCode[]{RemoteKeyCode.KEYCODE_VOLUME_DOWN,RemoteKeyCode.KEYCODE_VOLUME_MUTE,RemoteKeyCode.KEYCODE_VOLUME_UP});
         row(layout,new int[]{R.string.native_key_prev,R.string.native_key_play,R.string.native_key_next},
             new RemoteKeyCode[]{RemoteKeyCode.KEYCODE_MEDIA_PREVIOUS,RemoteKeyCode.KEYCODE_MEDIA_PLAY_PAUSE,RemoteKeyCode.KEYCODE_MEDIA_NEXT});
+        RemoteUi.section(layout,R.string.remote_tv_controls);
         row(layout,new int[]{R.string.native_channel_down,R.string.native_input,R.string.native_channel_up},
             new RemoteKeyCode[]{RemoteKeyCode.KEYCODE_CHANNEL_DOWN,RemoteKeyCode.KEYCODE_TV_INPUT,RemoteKeyCode.KEYCODE_CHANNEL_UP});
         row(layout,new int[]{R.string.native_rewind,R.string.native_stop,R.string.native_forward},
@@ -111,7 +107,7 @@ final class NativeRemoteDialog implements AutoCloseable {
         LinearLayout extra=new LinearLayout(activity);extra.setOrientation(LinearLayout.VERTICAL);
         extra.setVisibility(View.GONE);
         Button more=new Button(activity);more.setText(R.string.native_more_keys);
-        more.setOnClickListener(v->extra.setVisibility(extra.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE));
+        RemoteUi.button(more,false,false);more.setOnClickListener(v->RemoteUi.toggle(more,extra));
         layout.addView(more);layout.addView(extra);
         row(extra,new int[]{R.string.native_hdmi1,R.string.native_hdmi2},
             new RemoteKeyCode[]{RemoteKeyCode.KEYCODE_TV_INPUT_HDMI_1,RemoteKeyCode.KEYCODE_TV_INPUT_HDMI_2});
@@ -124,8 +120,32 @@ final class NativeRemoteDialog implements AutoCloseable {
         row(extra,new int[]{R.string.native_digit7,R.string.native_digit8,R.string.native_digit9},
             new RemoteKeyCode[]{RemoteKeyCode.KEYCODE_7,RemoteKeyCode.KEYCODE_8,RemoteKeyCode.KEYCODE_9});
         row(extra,new int[]{0,R.string.native_digit0,0},new RemoteKeyCode[]{null,RemoteKeyCode.KEYCODE_0,null});
+        RemoteUi.section(layout,R.string.remote_tools);
+        LinearLayout tools=new LinearLayout(activity);tools.setOrientation(LinearLayout.VERTICAL);RemoteUi.card(tools);
+        layout.addView(tools);
+        Button customize=new Button(activity);customize.setText(R.string.profile_edit);customize.setOnClickListener(v->editProfile());tools.addView(customize);RemoteUi.button(customize,false,false);
+        favorites=new NativeAppFavorites(activity,pin);
+        Button apps=new Button(activity);apps.setText(R.string.native_apps_title);
+        tools.addView(apps);RemoteUi.button(apps,false,false);
+        unifiedButton=new Button(activity);unifiedButton.setText(R.string.unified_title);
+        unifiedButton.setEnabled(false);unifiedButton.setOnClickListener(v->{
+            if(closed||!ready||busy)return;
+            if(unifiedCatalog!=null)unifiedCatalog.close();
+            unifiedCatalog=UnifiedCatalogDialog.show(activity,nativePin);
+        });
+        tools.addView(unifiedButton);RemoteUi.button(unifiedButton,false,false);
+        keyboardButton=new Button(activity);keyboardButton.setText(R.string.native_keyboard);
+        keyboardButton.setEnabled(false);keyboardButton.setOnClickListener(v->keyboard());
+        tools.addView(keyboardButton);RemoteUi.button(keyboardButton,false,false);
+        appRows=new LinearLayout(activity);appRows.setOrientation(LinearLayout.VERTICAL);appRows.setVisibility(View.GONE);
+        tools.addView(appRows);renderApps();
+        apps.setOnClickListener(v->RemoteUi.toggle(apps,appRows));
         replace(new AlertDialog.Builder(activity).setTitle(R.string.native_control_title)
             .setView(scroll).setNegativeButton(R.string.pair_disconnect,null).create());
+        if(dialog.getWindow()!=null){
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(RemoteUi.BACKGROUND));
+            dialog.getWindow().setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT,android.view.WindowManager.LayoutParams.MATCH_PARENT);
+        }
         session=new NativeRemoteSession(main,new NativeRemoteSession.Listener(){
             public void state(boolean state){
                 if(closed)return;
@@ -143,9 +163,9 @@ final class NativeRemoteDialog implements AutoCloseable {
         LinearLayout row=new LinearLayout(activity);row.setOrientation(LinearLayout.HORIZONTAL);layout.addView(row);
         for(int i=0;i<codes.length;i++){
             RemoteKeyCode key=codes[i];
-            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1);
+            LinearLayout.LayoutParams params=RemoteUi.weighted(activity);
             if(key==null){row.addView(new View(activity),params);continue;}
-            Button button=new Button(activity);button.setText(labels[i]);button.setEnabled(false);
+            Button button=new Button(activity);button.setText(labels[i]);RemoteUi.button(button,key==RemoteKeyCode.KEYCODE_DPAD_CENTER,key==RemoteKeyCode.KEYCODE_POWER);button.setEnabled(false);
             button.setOnClickListener(v->send(key));
             button.setOnLongClickListener(v->{
                 if(session!=null&&session.supportsHold(key)){send(key,true);return true;}
@@ -156,16 +176,16 @@ final class NativeRemoteDialog implements AutoCloseable {
     }
     private void renderApps(){
         appRows.removeAllViews();appButtons.clear();
-        TextView help=new TextView(activity);help.setText(R.string.native_apps_help);appRows.addView(help);
+        TextView help=new TextView(activity);help.setText(R.string.native_apps_help);RemoteUi.text(help,false);appRows.addView(help);
         for(NativeAppShortcut shortcut:favorites.list()){
             LinearLayout row=new LinearLayout(activity);row.setOrientation(LinearLayout.HORIZONTAL);appRows.addView(row);
             Button launch=new Button(activity);launch.setAllCaps(false);launch.setText(shortcut.name);
-            launch.setEnabled(false);launch.setOnClickListener(v->launchApp(shortcut.pkg));
+            RemoteUi.button(launch,false,false);launch.setEnabled(false);launch.setOnClickListener(v->launchApp(shortcut.pkg));
             row.addView(launch,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));appButtons.add(launch);
-            Button edit=new Button(activity);edit.setText(R.string.native_app_edit);edit.setOnClickListener(v->editApp(shortcut));
+            Button edit=new Button(activity);edit.setText(R.string.native_app_edit);RemoteUi.button(edit,false,false);edit.setOnClickListener(v->editApp(shortcut));
             row.addView(edit);
         }
-        Button add=new Button(activity);add.setText(R.string.native_app_add);add.setOnClickListener(v->editApp(null));appRows.addView(add);
+        Button add=new Button(activity);add.setText(R.string.native_app_add);RemoteUi.button(add,false,false);add.setOnClickListener(v->editApp(null));appRows.addView(add);
         update();
     }
     private void editApp(NativeAppShortcut previous){
@@ -281,8 +301,8 @@ final class NativeRemoteDialog implements AutoCloseable {
         shortcutButtons.clear();shortcutRows.removeAllViews();
         for(NativeTvProfile.Shortcut s:new NativeTvProfile.Shortcut[]{profile.first,profile.second,profile.third}){
             if(s.key==null)continue;
-            Button button=new Button(activity);button.setText(shortcutLabel(s));button.setEnabled(false);
-            button.setOnClickListener(v->send(s.key));shortcutRows.addView(button,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
+            Button button=new Button(activity);button.setText(shortcutLabel(s));RemoteUi.button(button,false,false);button.setEnabled(false);
+            button.setOnClickListener(v->send(s.key));shortcutRows.addView(button,RemoteUi.weighted(activity));
             keys.put(button,s.key);shortcutButtons.add(button);
         }
         update();

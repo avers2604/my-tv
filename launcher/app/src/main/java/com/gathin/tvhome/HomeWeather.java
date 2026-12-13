@@ -66,7 +66,7 @@ final class HomeWeather {
             latitude = location.getDouble("latitude");
             longitude = location.getDouble("longitude");
         }
-        JSONObject report = json("https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code"
+        JSONObject report = json("https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code,is_day"
                 + "&daily=temperature_2m_max,temperature_2m_min&forecast_days=3&timezone=auto"
                 + "&latitude=" + latitude + "&longitude=" + longitude);
         report.put("latitude", latitude).put("longitude", longitude);
@@ -115,6 +115,7 @@ final class HomeWeather {
         final double longitude;
         final String temperature;
         final int weatherCode;
+        final int isDay;
         final long timestamp;
         final java.time.LocalDate[] days;
         final String[] highs;
@@ -128,6 +129,9 @@ final class HomeWeather {
             JSONObject current = report.getJSONObject("current");
             temperature = degrees(current.getDouble("temperature_2m"));
             weatherCode = current.optInt("weather_code", -1);
+            Object day=current.opt("is_day");
+            double flag=day instanceof Number?((Number)day).doubleValue():-1;
+            isDay=flag==0?0:flag==1?1:-1;
             JSONObject daily = report.getJSONObject("daily");
             JSONArray dates = daily.getJSONArray("time");
             JSONArray high = daily.getJSONArray("temperature_2m_max");

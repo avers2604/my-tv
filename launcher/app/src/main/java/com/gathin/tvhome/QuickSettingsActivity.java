@@ -181,6 +181,7 @@ public final class QuickSettingsActivity extends Activity {
             switch(scenes[i]) {
                 case HOME_CLOCK: labels[i]=getString(R.string.ambient_catalog_clock);break;
                 case BLACK_CLOCK: labels[i]=getString(R.string.ambient_catalog_black);break;
+                case LIVE_WEATHER: labels[i]=getString(R.string.ambient_catalog_weather);break;
                 case WINTER_CABIN: labels[i]=getString(R.string.ambient_catalog_cabin);break;
                 default: labels[i]=getString(R.string.ambient_catalog_system);
             }
@@ -190,7 +191,7 @@ public final class QuickSettingsActivity extends Activity {
                 if(isFinishing()||index<0||index>=scenes.length)return;
                 AmbientCatalog.Scene scene=scenes[index];
                 Intent target;
-                if(scene==AmbientCatalog.Scene.HOME_CLOCK||scene==AmbientCatalog.Scene.BLACK_CLOCK){
+                if(scene==AmbientCatalog.Scene.HOME_CLOCK||scene==AmbientCatalog.Scene.BLACK_CLOCK||scene==AmbientCatalog.Scene.LIVE_WEATHER){
                     target=new Intent(this,ClockActivity.class).putExtra(AmbientCatalog.EXTRA_SCENE,scene.id);
                 }else if(scene==AmbientCatalog.Scene.WINTER_CABIN){
                     target=OpenOnStart.intent(getPackageManager(),AmbientCatalog.CABIN_PACKAGE);

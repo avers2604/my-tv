@@ -19,6 +19,7 @@ public class ClockActivity extends Activity {
 
 
     private ClockScene scene;
+    private LiveWeatherView liveWeather;
 
     @Override
     @SuppressWarnings("deprecation")
@@ -29,7 +30,15 @@ public class ClockActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE);
         scene = new ClockScene(getWindow().getDecorView());
-        if(AmbientCatalog.blackClock(getIntent().getStringExtra(AmbientCatalog.EXTRA_SCENE)))scene.useBlackBackground();
+        String selected=getIntent().getStringExtra(AmbientCatalog.EXTRA_SCENE);
+        if(AmbientCatalog.Scene.LIVE_WEATHER.id.equals(selected)){
+            scene.useBlackBackground();
+            View background=findViewById(R.id.dreamAmbient);
+            android.widget.FrameLayout parent=(android.widget.FrameLayout)background.getParent();
+            liveWeather=new LiveWeatherView(this);
+            parent.addView(liveWeather,parent.indexOfChild(background)+1,
+                new android.widget.FrameLayout.LayoutParams(-1,-1));
+        }else if(AmbientCatalog.blackClock(selected))scene.useBlackBackground();
         else scene.useHomeWallpaper(this);
     }
 
@@ -37,10 +46,12 @@ public class ClockActivity extends Activity {
     protected void onResume() {
         super.onResume();
         scene.start();
+        if(liveWeather!=null)liveWeather.setActive(true);
     }
 
     @Override
     protected void onPause() {
+        if(liveWeather!=null)liveWeather.setActive(false);
         scene.stop();
         super.onPause();
         finish();   // never left behind in the back stack

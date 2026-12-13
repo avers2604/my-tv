@@ -33,3 +33,6 @@ Use layered art plus procedural animation: snow and fireplace glow, rain on glas
 
 ## Weather-aware live wallpaper
 Examples: Petersburg scene follows daylight, clouds, rain, snow or fog; nature scene varies cloud cover and wind-driven motion; winter room changes snow outside the window without replacing the whole artwork. Explicit mode chooses fixed appearance, weather adaptation of chosen scene, or automatic weather-based scene. Use existing selected weather city and shared Open-Meteo cache; data updates at the existing cadence, while graphics run locally in real time. Smooth transitions, bounded effects and no rapid lightning flashes. Time-based or neutral fallback if weather data is unavailable/stale; never change user wallpaper selection permanently. Full graphical quality on capable TVs; hardware-specific Lite reduces particles/layers only. See ROADMAP AMB-03.
+
+## AMB-03a renderer first pass
+Procedural Canvas sky and water landscape with weather categories and moving clock in explicit Ambient scene. Existing city/cache plus optional is_day; no additional network request, no media files. Full and weak-hardware render budgets, stop frame callbacks outside active visible scene. Subsequent work: real artwork layers, smooth transition, Home integration and actual performance measurement.

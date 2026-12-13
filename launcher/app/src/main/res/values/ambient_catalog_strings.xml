@@ -5,4 +5,5 @@
     <string name="ambient_catalog_black">Clock · black background</string>
     <string name="ambient_catalog_cabin">Winter Cabin</string>
     <string name="ambient_catalog_system">System screensaver settings</string>
+    <string name="ambient_catalog_weather">Live weather · animated landscape</string>
 </resources>

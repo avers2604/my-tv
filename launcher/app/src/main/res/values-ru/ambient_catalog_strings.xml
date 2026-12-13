@@ -5,4 +5,5 @@
     <string name="ambient_catalog_black">Часы · чёрный фон</string>
     <string name="ambient_catalog_cabin">Зимняя комната</string>
     <string name="ambient_catalog_system">Системные настройки заставки</string>
+    <string name="ambient_catalog_weather">Живая погода · анимированный пейзаж</string>
 </resources>

@@ -6,9 +6,9 @@ import static org.junit.Assert.*;
 public class AmbientCatalogTest {
     @Test public void offersOnlyInstalledScenesAndAlwaysOffersSettings(){
         assertArrayEquals(new AmbientCatalog.Scene[]{AmbientCatalog.Scene.HOME_CLOCK,AmbientCatalog.Scene.BLACK_CLOCK,
-            AmbientCatalog.Scene.SYSTEM_SETTINGS},AmbientCatalog.available(false));
+            AmbientCatalog.Scene.LIVE_WEATHER,AmbientCatalog.Scene.SYSTEM_SETTINGS},AmbientCatalog.available(false));
         assertArrayEquals(new AmbientCatalog.Scene[]{AmbientCatalog.Scene.HOME_CLOCK,AmbientCatalog.Scene.BLACK_CLOCK,
-            AmbientCatalog.Scene.WINTER_CABIN,AmbientCatalog.Scene.SYSTEM_SETTINGS},AmbientCatalog.available(true));
+            AmbientCatalog.Scene.LIVE_WEATHER,AmbientCatalog.Scene.WINTER_CABIN,AmbientCatalog.Scene.SYSTEM_SETTINGS},AmbientCatalog.available(true));
     }
     @Test public void onlyBlackClockOverridesSavedAppearance(){
         for(AmbientCatalog.Scene scene:AmbientCatalog.Scene.values())

@@ -56,7 +56,7 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           SELECTED: ${{ inputs.module }}
-          ACCEPTANCE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/design/pure-ambient' && github.event.head_commit.message == 'acceptance: build Java test APKs 2026-12-14' }}
+          ACCEPTANCE: "${{ github.event_name == 'push' && github.ref == 'refs/heads/design/pure-ambient' && github.event.head_commit.message == 'acceptance: build Java test APKs 2026-12-14' }}"
           EXCLUDE_WINTER: ${{ github.ref == 'refs/heads/design/pure-ambient' || github.base_ref == 'design/pure-ambient' || github.head_ref == 'design/pure-ambient' }}
         shell: bash
         run: |

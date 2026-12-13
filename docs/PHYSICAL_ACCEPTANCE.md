@@ -1,5 +1,5 @@
 # Physical Java acceptance — HW-01
-Status: NOT RUN. Applies to a single recorded Java revision and known APK signature/version. No APK assembled in this change. Do not select default Home, install, force-stop, change firmware or enable ADB automatically. Only owner-authorized device sessions.
+Status: T4 preliminary owner-reported session; T1–T3 NOT RUN. See [T4 record](acceptance/T4-2026-12-14.md), including APK identity discrepancy. Applies to a single recorded Java revision and known APK signature/version. No APK assembled in this change. Do not select default Home, install, force-stop, change firmware or enable ADB automatically. Only owner-authorized device sessions.
 
 ## Scope (owner decision 2026-12-14)
 Only My TV (TV launcher) and My TV Connect are included in current physical acceptance. Winter Cabin is excluded: no installation, screensaver acceptance, timing, soak or release gate for the standalone add-on. Existing standalone source and manual independent validation remain available. No change to the four-TV device list or Android 11 minimum.
@@ -15,7 +15,7 @@ The tool only reads selected getprop fields, MemTotal, wm size and version field
 | iFFALCON iFF65Q72 | verify | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
 | iFFALCON iFF50Q72 | verify | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
 | TCL 32S65A | verify; if <30 mark unsupported | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
-| TCL Smart TV Pro / BeyondTV4 / AR04 | API30 observed by owner; recheck | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
+| TCL Smart TV Pro / BeyondTV4 / AR04 | API30 observed by owner; identity check pending | reported PASS; factory Home clarify | HDMI 10/10 PASS; ARC N/A, CEC unconfirmed | P1 open | PARTIAL | NOT RUN | preliminary; not accepted |
 
 ## 3. Test sequence
 A. Before installing: verify application ID, versionCode and signing certificate against installed version; keep existing launcher accessible. No automatic release or replacement. Confirm local rollback/recovery path before assigning Home. Android <11 is outside target.

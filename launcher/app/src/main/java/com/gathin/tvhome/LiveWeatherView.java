@@ -9,12 +9,17 @@ import android.graphics.Shader;
 import android.os.SystemClock;
 import android.view.View;
 import java.time.LocalTime;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.Random;
 
 /** Local procedural sky/water scene; no media or network activity in draw. */
 final class LiveWeatherView extends View {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final boolean weak;
+    private final LandscapeLayers landscape;
+    private LandscapeSeason season=LandscapeSeason.NEUTRAL;
+    private float landscapePhase;
     private final float[] px,py,speed,rainX,rainY,snowX,snowY,cloudX,waterX,fogX;
     private final Shader daySky=gradient(0xff185b94,0xff9ec8da),
         greySky=gradient(0xff45566a,0xff98a8b4),nightSky=gradient(0xff06101f,0xff233547);
@@ -36,6 +41,7 @@ final class LiveWeatherView extends View {
         ActivityManager.MemoryInfo info=new ActivityManager.MemoryInfo();
         if(manager!=null)manager.getMemoryInfo(info);
         weak=manager!=null&&PerformancePolicy.lite(PerformancePolicy.AUTO,manager.isLowRamDevice(),info.totalMem);
+        landscape=new LandscapeLayers(weak);
         int n=LiveWeatherPolicy.particles(weak);
         px=new float[n];py=new float[n];speed=new float[n];
         Random rng=new Random(731);
@@ -64,6 +70,9 @@ final class LiveWeatherView extends View {
         HomeWeather.Reading r=city.isEmpty()?null:HomeWeather.cached(getContext(),city);
         boolean fresh=r!=null&&city.equals(r.city)&&LiveWeatherPolicy.fresh(r.timestamp,System.currentTimeMillis());
         int hour=LocalTime.now().getHour();
+        // Latitude belongs to the selected city even when its weather data is stale.
+        season=LandscapeSeason.at(r!=null&&city.equals(r.city)?r.latitude:Double.NaN,
+            LandscapeSeason.month(Instant.now(),r==null?null:r.timezone,ZoneId.systemDefault()));
         target=WeatherMotion.target(fresh?r.weatherCode:-1,fresh?r.isDay:-1,
             fresh?r.cloudCover:Double.NaN,fresh?r.windSpeed:Double.NaN,fresh?r.windDirection:Double.NaN,
             fresh?r.rain:Double.NaN,fresh?r.snowfall:Double.NaN,fresh?r.showers:Double.NaN,hour<7||hour>=19);
@@ -81,6 +90,7 @@ final class LiveWeatherView extends View {
         return 0xff000000|(r<<16)|(g<<8)|bl;
     }
     private void step(float dt){
+        landscapePhase=(landscapePhase+dt)%600f;
         float delta=dt/5f;
         cloud=WeatherMotion.approach(cloud,target.cloud,delta);
         rain=WeatherMotion.approach(rain,target.rain,delta);
@@ -122,6 +132,7 @@ final class LiveWeatherView extends View {
             }
         }
         paint.setColor(mix(0xff42667a,0xff132839,night));canvas.drawRect(0,0.70f,1,1,paint);
+        landscape.draw(canvas,season,night,fog,wind,landscapePhase);
         paint.setColor(mix(0xff638e9c,0xff192f3d,night));
         for(int i=0;i<(weak?4:9);i++){
             float y=0.74f+i*0.025f,x=waterX[i];

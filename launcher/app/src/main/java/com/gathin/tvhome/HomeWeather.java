@@ -116,6 +116,7 @@ final class HomeWeather {
         final String temperature;
         final int weatherCode;
         final int isDay;
+        final String timezone;
         final double cloudCover,windSpeed,windDirection,rain,snowfall,showers;
         final long timestamp;
         final java.time.LocalDate[] days;
@@ -125,6 +126,7 @@ final class HomeWeather {
         Reading(String city, long timestamp, JSONObject report) throws org.json.JSONException {
             this.city = city;
             this.timestamp = timestamp;
+            timezone=report.optString("timezone", "");
             latitude = report.getDouble("latitude");
             longitude = report.getDouble("longitude");
             JSONObject current = report.getJSONObject("current");

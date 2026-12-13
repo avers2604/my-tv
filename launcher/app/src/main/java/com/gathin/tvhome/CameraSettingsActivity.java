@@ -125,6 +125,8 @@ public final class CameraSettingsActivity extends Activity {
             CameraProfile p=CameraProfile.of(prior==null?CameraProfile.newId():prior.id,name.getText().toString(),
                 endpoint.getText().toString().trim(),user.getText().toString(),pass.getText().toString());
             if(p==null){endpoint.setError(getString(R.string.camera_invalid));return;}
+            if(prior!=null&&prior.hasOnvif()&&prior.endpoint.equals(p.endpoint)&&prior.user.equals(p.user)&&prior.password.equals(p.password))
+                p=p.withOnvif(prior.deviceService,prior.profileToken);
             if(!vault.save(p)){status.setText(R.string.camera_save_failed);return;}
             editor.dismiss();status.setText(R.string.camera_saved);render();
         });

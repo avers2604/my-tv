@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import javax.net.ssl.*;
 
-/** Three bounded read-only requests on the selected direct LAN, without HTTP redirects/proxy. */
+/** Bounded typed SOAP requests on the selected direct LAN, without HTTP redirects/proxy. */
 final class OnvifMediaClient implements AutoCloseable {
     private final Context context;private final String host,device,user,password;
     private final Network network;
@@ -17,6 +17,9 @@ final class OnvifMediaClient implements AutoCloseable {
     private volatile boolean closed;
     private Socket socket;
     String media;
+    private String ptz,profileToken;
+    private byte[] options;
+    private List<OnvifMediaCodec.Preset> presets=Collections.emptyList();
     OnvifMediaClient(Context context,OnvifDiscovery.Result selected,String user,String password)throws Exception{
         this.context=context.getApplicationContext();host=selected.host;device=selected.deviceService;this.user=user;this.password=password;
         if(!OnvifMediaCodec.credential(user)||!OnvifMediaCodec.credential(password)||(user.isEmpty()&&!password.isEmpty())
@@ -43,11 +46,43 @@ final class OnvifMediaClient implements AutoCloseable {
         if(media==null||profile==null)throw new IOException("No profile");
         return OnvifMediaCodec.stream(call(media,OnvifMediaCodec.Operation.STREAM,profile.token),host);
     }
+    void preparePtz(String token)throws Exception{
+        if(!OnvifMediaCodec.token(token))throw new IOException("Invalid profile");
+        OnvifMediaCodec.Profile selected=null;
+        for(OnvifMediaCodec.Profile p:profiles())if(p.token.equals(token))selected=p;
+        if(selected==null||selected.ptzConfig.isEmpty())throw new IOException("No PTZ configuration");
+        ptz=OnvifMediaCodec.ptzEndpoint(call(device,OnvifMediaCodec.Operation.PTZ_CAPABILITIES,null),host);
+        if("https".equals(URI.create(device).getScheme())&&!"https".equals(URI.create(ptz).getScheme()))throw new IOException("TLS downgrade denied");
+        profileToken=token;
+        try{options=call(ptz,OnvifMediaCodec.Operation.OPTIONS,selected.ptzConfig);}
+        catch(Exception unsupported){options=null;}
+        try{presets=OnvifMediaCodec.presets(call(ptz,OnvifMediaCodec.Operation.PRESETS,token));}
+        catch(Exception unsupported){presets=Collections.emptyList();}
+    }
+    boolean supports(OnvifMediaCodec.Step step){
+        try{return options!=null&&OnvifMediaCodec.relativeSupported(options,step);}catch(Exception invalid){return false;}
+    }
+    List<OnvifMediaCodec.Preset> presets(){return new ArrayList<>(presets);}
+    void move(OnvifMediaCodec.Direction direction,OnvifMediaCodec.Step step)throws Exception{
+        if(ptz==null||profileToken==null||!supports(step))throw new IOException("Movement unsupported");
+        OnvifMediaCodec.acknowledged(call(ptz,OnvifMediaCodec.Operation.RELATIVE,profileToken,null,direction,step),OnvifMediaCodec.Operation.RELATIVE);
+    }
+    void gotoPreset(OnvifMediaCodec.Preset selected)throws Exception{
+        if(ptz==null||profileToken==null||!presets.contains(selected))throw new IOException("Preset unavailable");
+        OnvifMediaCodec.acknowledged(call(ptz,OnvifMediaCodec.Operation.GOTO,profileToken,selected.token,null,null),OnvifMediaCodec.Operation.GOTO);
+    }
+    void stop()throws Exception{
+        if(ptz==null||profileToken==null)throw new IOException("PTZ unavailable");
+        OnvifMediaCodec.acknowledged(call(ptz,OnvifMediaCodec.Operation.STOP,profileToken),OnvifMediaCodec.Operation.STOP);
+    }
     private byte[] call(String endpoint,OnvifMediaCodec.Operation op,String token)throws Exception{
+        return call(endpoint,op,token,null,null,null);
+    }
+    private byte[] call(String endpoint,OnvifMediaCodec.Operation op,String token,String preset,OnvifMediaCodec.Direction direction,OnvifMediaCodec.Step step)throws Exception{
         if(closed||!network.equals(currentNetwork())||OnvifDiscoveryCodec.endpoint(endpoint,InetAddress.getByName(host))==null)
             throw new IOException("Network or endpoint denied");
         URI uri=URI.create(endpoint);boolean tls="https".equals(uri.getScheme());int port=uri.getPort()==-1?(tls?443:80):uri.getPort();
-        byte[] body=OnvifMediaCodec.request(op,token,user,password);
+        byte[] body=OnvifMediaCodec.request(op,token,user,password,preset,direction,step);
         Socket raw=network.getSocketFactory().createSocket();own(raw);
         Runnable timeout=()->discard(raw);main.postDelayed(timeout,7000);
         try{

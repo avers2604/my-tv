@@ -18,7 +18,12 @@ public final class CameraPreviewActivity extends Activity {
     private ExoPlayer player;
     private SurfaceView surface;
     private TextView status;
-    private Button retry;
+    private Button retry,pip;
+    private CameraPtzDialog ptz;
+    private TextView title;
+    private LinearLayout layout,buttons;
+    private int pad;
+    private boolean pipRequested;
     private CameraProfile camera;
     private ConnectivityManager manager;
     private Network network;
@@ -40,14 +45,21 @@ public final class CameraPreviewActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         camera=new CameraVault(this).read(getIntent().getStringExtra(EXTRA_ID));
         if(camera==null){finish();return;}
-        LinearLayout layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);layout.setBackgroundColor(0xff101720);
-        int pad=Math.round(12*getResources().getDisplayMetrics().density);layout.setPadding(pad,pad,pad,pad);
-        TextView title=new TextView(this);title.setText(camera.name);title.setTextSize(22);layout.addView(title);
+        layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);layout.setBackgroundColor(0xff101720);
+        pad=Math.round(12*getResources().getDisplayMetrics().density);layout.setPadding(pad,pad,pad,pad);
+        title=new TextView(this);title.setText(camera.name);title.setTextSize(22);layout.addView(title);
         surface=new SurfaceView(this);surface.setSecure(true);layout.addView(surface,new LinearLayout.LayoutParams(-1,0,1));
         status=new TextView(this);status.setText(R.string.camera_preview_connecting);layout.addView(status);
-        LinearLayout buttons=new LinearLayout(this);buttons.setOrientation(LinearLayout.HORIZONTAL);layout.addView(buttons);
+        buttons=new LinearLayout(this);buttons.setOrientation(LinearLayout.HORIZONTAL);layout.addView(buttons);
         retry=new Button(this);retry.setText(R.string.camera_preview_retry);retry.setEnabled(false);retry.setOnClickListener(v->open());
         buttons.addView(retry);
+        if(camera.hasOnvif()){
+            Button control=new Button(this);control.setText(R.string.camera_ptz);buttons.addView(control);
+            control.setOnClickListener(v->{if(!started||isInPictureInPictureMode())return;if(ptz!=null)ptz.close();ptz=new CameraPtzDialog(this,camera);ptz.show();});
+        }
+        if(Build.VERSION.SDK_INT>=34&&getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)){
+            pip=new Button(this);pip.setText(R.string.camera_pip);pip.setEnabled(false);buttons.addView(pip);pip.setOnClickListener(v->enterPip());
+        }
         Button close=new Button(this);close.setText(android.R.string.cancel);close.setOnClickListener(v->finish());buttons.addView(close);
         setContentView(layout);close.requestFocus();
     }
@@ -74,7 +86,7 @@ public final class CameraPreviewActivity extends Activity {
             current.addListener(new Player.Listener(){
                 @Override public void onRenderedFirstFrame(){
                     if(player!=current||!started)return;
-                    rendered=true;main.removeCallbacks(timeout);status.setText(R.string.camera_preview_live);
+                    rendered=true;main.removeCallbacks(timeout);status.setText(R.string.camera_preview_live);if(pip!=null)pip.setEnabled(true);
                 }
                 @Override public void onPlaybackStateChanged(int state){
                     if(player!=current||!started)return;
@@ -98,13 +110,42 @@ public final class CameraPreviewActivity extends Activity {
         }catch(RuntimeException failure){stopWith(R.string.camera_preview_failed);}
     }
     private void stopWith(int message){
-        release();if(status!=null)status.setText(message);if(retry!=null)retry.setEnabled(started);
+        release();if(status!=null)status.setText(message);if(retry!=null)retry.setEnabled(started);if(pip!=null)pip.setEnabled(false);
+        if(isInPictureInPictureMode())finish();
     }
     private void release(){
         main.removeCallbacks(timeout);network=null;rendered=false;
         if(registered){try{manager.unregisterNetworkCallback(callback);}catch(RuntimeException ignored){}registered=false;}
         ExoPlayer old=player;player=null;
         if(old!=null){try{old.clearVideoSurfaceView(surface);}catch(RuntimeException ignored){}try{old.release();}catch(RuntimeException ignored){}}
+    }
+    private void enterPip(){
+        if(Build.VERSION.SDK_INT<34||!started||!rendered||player==null||pipRequested||isInPictureInPictureMode())return;
+        if(ptz!=null){ptz.close();ptz=null;}
+        try{
+            androidx.media3.common.VideoSize size=player.getVideoSize();
+            android.util.Rational ratio=new android.util.Rational(16,9);
+            if(size.width>0&&size.height>0){
+                double aspect=(double)size.width/size.height;
+                if(aspect>=1/2.39&&aspect<=2.39)ratio=new android.util.Rational(size.width,size.height);
+            }
+            pipRequested=true;
+            boolean entered=enterPictureInPictureMode(new android.app.PictureInPictureParams.Builder()
+                .setAspectRatio(ratio).setAutoEnterEnabled(false).setTitle(camera.name)
+                .setSubtitle(getString(R.string.camera_title)).build());
+            if(!entered){pipRequested=false;status.setText(R.string.camera_pip_unavailable);}
+        }catch(RuntimeException denied){pipRequested=false;status.setText(R.string.camera_pip_unavailable);}
+    }
+    @Override public void onPictureInPictureModeChanged(boolean inPip,android.content.res.Configuration config){
+        super.onPictureInPictureModeChanged(inPip,config);pipRequested=false;
+        if(layout==null)return;
+        title.setVisibility(inPip?View.GONE:View.VISIBLE);status.setVisibility(inPip?View.GONE:View.VISIBLE);
+        buttons.setVisibility(inPip?View.GONE:View.VISIBLE);layout.setPadding(inPip?0:pad,inPip?0:pad,inPip?0:pad,inPip?0:pad);
+        if(ptz!=null){ptz.close();ptz=null;}
+    }
+    @Override protected void onPause(){
+        if(ptz!=null){ptz.close();ptz=null;}
+        super.onPause();
     }
     @Override protected void onStop(){started=false;release();super.onStop();if(!isFinishing())finish();}
 }

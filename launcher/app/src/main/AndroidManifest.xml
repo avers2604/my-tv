@@ -215,7 +215,11 @@
             android:excludeFromRecents="true" android:screenOrientation="landscape" />
         <activity android:name=".CameraPreviewActivity" android:exported="false"
             android:excludeFromRecents="true" android:screenOrientation="landscape"
-            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
+            android:supportsPictureInPicture="true"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+            <meta-data android:name="com.google.android.tv.pip.category" android:value="smartHome" />
+        </activity>
         <!-- User-invoked, local SDR patterns and finite speaker test. No external entry point. -->
         <activity
             android:name=".AvCalibrationActivity"

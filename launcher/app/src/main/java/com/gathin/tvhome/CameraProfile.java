@@ -7,9 +7,17 @@ import java.util.UUID;
 /** Manual, numeric private-LAN RTSP endpoint; user info is stored separately. */
 final class CameraProfile {
     static final int LIMIT=8;
-    final String id,name,endpoint,user,password;
-    private CameraProfile(String id,String name,String endpoint,String user,String password){
+    final String id,name,endpoint,user,password,deviceService,profileToken;
+    private CameraProfile(String id,String name,String endpoint,String user,String password,String deviceService,String profileToken){
         this.id=id;this.name=name;this.endpoint=endpoint;this.user=user;this.password=password;
+        this.deviceService=deviceService;this.profileToken=profileToken;
+    }
+    boolean hasOnvif(){return !deviceService.isEmpty()&&!profileToken.isEmpty();}
+    CameraProfile withOnvif(String device,String token){
+        try{
+            if(!OnvifMediaCodec.token(token)||OnvifDiscoveryCodec.endpoint(device,InetAddress.getByName(host()))==null)return null;
+            return new CameraProfile(id,name,endpoint,user,password,device,token);
+        }catch(Exception invalid){return null;}
     }
     static boolean idValid(String id){
         return id!=null&&id.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
@@ -21,7 +29,7 @@ final class CameraProfile {
     static CameraProfile of(String id,String name,String endpoint,String user,String password){
         if(!idValid(id)||!text(name,40)||name.trim().isEmpty()||!text(endpoint,512)
             ||!text(user,128)||!text(password,128)||!validEndpoint(endpoint))return null;
-        return new CameraProfile(id,name.trim(),endpoint,user,password);
+        return new CameraProfile(id,name.trim(),endpoint,user,password,"","");
     }
     static boolean validEndpoint(String raw){
         try{

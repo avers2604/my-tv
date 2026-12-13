@@ -12,16 +12,26 @@ import javax.xml.parsers.SAXParserFactory;
 import org.xml.sax.*;
 import org.xml.sax.helpers.DefaultHandler;
 
-/** Strict bounded Media1 read-only SOAP codec. */
+/** Strict bounded ONVIF Media1 and typed PTZ SOAP codec. */
 final class OnvifMediaCodec {
     static final int MAX_XML=65536;
     static final String SOAP=OnvifDiscoveryCodec.SOAP, DEVICE="http://www.onvif.org/ver10/device/wsdl",
         MEDIA="http://www.onvif.org/ver10/media/wsdl", TT="http://www.onvif.org/ver10/schema";
     private static final String WSSE="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd",
         WSU="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd";
-    enum Operation {CAPABILITIES,PROFILES,STREAM}
+    static final String PTZ="http://www.onvif.org/ver20/ptz/wsdl";
+    static final String GENERIC="http://www.onvif.org/ver10/tptz/PanTiltSpaces/TranslationGenericSpace";
+    enum Operation {CAPABILITIES,PROFILES,STREAM,PTZ_CAPABILITIES,OPTIONS,PRESETS,GOTO,RELATIVE,STOP}
+    enum Direction {LEFT,RIGHT,UP,DOWN}
+    enum Step {SMALL(0.05),MEDIUM(0.10),LARGE(0.20);final double value;Step(double value){this.value=value;}}
     static String action(Operation op){
-        switch(op){case CAPABILITIES:return DEVICE+"/GetCapabilities";case PROFILES:return MEDIA+"/GetProfiles";default:return MEDIA+"/GetStreamUri";}
+        switch(op){
+            case CAPABILITIES:case PTZ_CAPABILITIES:return DEVICE+"/GetCapabilities";
+            case PROFILES:return MEDIA+"/GetProfiles";case STREAM:return MEDIA+"/GetStreamUri";
+            case OPTIONS:return PTZ+"/GetConfigurationOptions";case PRESETS:return PTZ+"/GetPresets";
+            case GOTO:return PTZ+"/GotoPreset";case RELATIVE:return PTZ+"/RelativeMove";case STOP:return PTZ+"/Stop";
+            default:throw new IllegalArgumentException("Unknown operation");
+        }
     }
     static String esc(String s){return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;").replace("'","&apos;");}
     static boolean credential(String s){return s!=null&&s.length()<=128&&!s.matches("(?s).*[\\p{C}\\p{Zl}\\p{Zp}].*");}
@@ -32,14 +42,36 @@ final class OnvifMediaCodec {
         return Base64.getEncoder().encodeToString(sha.digest());
     }
     static byte[] request(Operation op,String profile,String user,String password)throws Exception{
+        return request(op,profile,user,password,null,null,null);
+    }
+    static byte[] request(Operation op,String profile,String user,String password,String preset,Direction direction,Step step)throws Exception{
         if(!credential(user)||!credential(password)||(user.isEmpty()&&!password.isEmpty()))throw new IOException("Invalid credentials");
         String body;
         switch(op){
             case CAPABILITIES:body="<tds:GetCapabilities><tds:Category>Media</tds:Category></tds:GetCapabilities>";break;
             case PROFILES:body="<trt:GetProfiles/>";break;
-            default:
+            case PTZ_CAPABILITIES:body="<tds:GetCapabilities><tds:Category>PTZ</tds:Category></tds:GetCapabilities>";break;
+            case OPTIONS:
+                if(!token(profile))throw new IOException("Invalid configuration");
+                body="<tptz:GetConfigurationOptions><tptz:ConfigurationToken>"+esc(profile)+"</tptz:ConfigurationToken></tptz:GetConfigurationOptions>";break;
+            case PRESETS:case GOTO:case RELATIVE:case STOP:
                 if(!token(profile))throw new IOException("Invalid profile");
-                body="<trt:GetStreamUri><trt:StreamSetup><tt:Stream>RTP-Unicast</tt:Stream><tt:Transport><tt:Protocol>RTSP</tt:Protocol></tt:Transport></trt:StreamSetup><trt:ProfileToken>"+esc(profile)+"</trt:ProfileToken></trt:GetStreamUri>";
+                String field="<tptz:ProfileToken>"+esc(profile)+"</tptz:ProfileToken>";
+                if(op==Operation.PRESETS)body="<tptz:GetPresets>"+field+"</tptz:GetPresets>";
+                else if(op==Operation.GOTO){
+                    if(!token(preset))throw new IOException("Invalid preset");
+                    body="<tptz:GotoPreset>"+field+"<tptz:PresetToken>"+esc(preset)+"</tptz:PresetToken></tptz:GotoPreset>";
+                }else if(op==Operation.STOP)body="<tptz:Stop>"+field+"<tptz:PanTilt>true</tptz:PanTilt><tptz:Zoom>true</tptz:Zoom></tptz:Stop>";
+                else{
+                    if(direction==null||step==null)throw new IOException("Invalid move");
+                    double x=direction==Direction.LEFT?-step.value:direction==Direction.RIGHT?step.value:0;
+                    double y=direction==Direction.DOWN?-step.value:direction==Direction.UP?step.value:0;
+                    body="<tptz:RelativeMove>"+field+"<tptz:Translation><tt:PanTilt x=\""+x+"\" y=\""+y+"\" space=\""+GENERIC+"\"/></tptz:Translation></tptz:RelativeMove>";
+                }break;
+            case STREAM:
+                if(!token(profile))throw new IOException("Invalid profile");
+                body="<trt:GetStreamUri><trt:StreamSetup><tt:Stream>RTP-Unicast</tt:Stream><tt:Transport><tt:Protocol>RTSP</tt:Protocol></tt:Transport></trt:StreamSetup><trt:ProfileToken>"+esc(profile)+"</trt:ProfileToken></trt:GetStreamUri>";break;
+            default:throw new IOException("Unsupported operation");
         }
         String header="";
         if(!user.isEmpty()){
@@ -51,7 +83,7 @@ final class OnvifMediaCodec {
                 Base64.getEncoder().encodeToString(nonce)+"</wsse:Nonce><wsu:Created>"+created+"</wsu:Created></wsse:UsernameToken></wsse:Security>";
         }
         return ("<?xml version=\"1.0\" encoding=\"UTF-8\"?><s:Envelope xmlns:s=\""+SOAP+"\" xmlns:tds=\""+DEVICE+
-            "\" xmlns:trt=\""+MEDIA+"\" xmlns:tt=\""+TT+"\" xmlns:wsse=\""+WSSE+"\" xmlns:wsu=\""+WSU+
+            "\" xmlns:trt=\""+MEDIA+"\" xmlns:tptz=\""+PTZ+"\" xmlns:tt=\""+TT+"\" xmlns:wsse=\""+WSSE+"\" xmlns:wsu=\""+WSU+
             "\"><s:Header>"+header+"</s:Header><s:Body>"+body+"</s:Body></s:Envelope>").getBytes(StandardCharsets.UTF_8);
     }
     private static final class Node {
@@ -110,8 +142,8 @@ final class OnvifMediaCodec {
         return endpoint;
     }
     static final class Profile {
-        final String token,name,encoding;final int width,height;
-        Profile(String token,String name,String encoding,int width,int height){this.token=token;this.name=name;this.encoding=encoding;this.width=width;this.height=height;}
+        final String token,name,encoding,ptzConfig;final int width,height;
+        Profile(String token,String name,String encoding,int width,int height,String ptzConfig){this.token=token;this.name=name;this.encoding=encoding;this.width=width;this.height=height;this.ptzConfig=ptzConfig;}
         long pixels(){return width>0&&height>0?(long)width*height:Long.MAX_VALUE;}
     }
     private static String value(Node node,String ns,String name)throws IOException{
@@ -126,13 +158,51 @@ final class OnvifMediaCodec {
             String name=value(p,TT,"Name"),encoding=value(encoder,TT,"Encoding");
             if(name.isEmpty()||name.length()>80||!credential(name))name="Profile "+(result.size()+1);
             if(!Arrays.asList("H264","H265","JPEG","MPEG4").contains(encoding))encoding="?";
-            Node resolution=encoder.child(TT,"Resolution");
+            Node resolution=encoder.child(TT,"Resolution"),ptz=p.child(TT,"PTZConfiguration");
             result.add(new Profile(p.token,name,encoding,resolution==null?0:dimension(value(resolution,TT,"Width")),
-                resolution==null?0:dimension(value(resolution,TT,"Height"))));
+                resolution==null?0:dimension(value(resolution,TT,"Height")),ptz!=null&&token(ptz.token)?ptz.token:""));
             if(result.size()>=16)break;
         }
         result.sort(Comparator.comparing((Profile p)->!"H264".equals(p.encoding)).thenComparingLong(Profile::pixels));
         return result;
+    }
+    static String ptzEndpoint(byte[] bytes,String host)throws Exception{
+        Node caps=required(response(bytes,DEVICE,"GetCapabilitiesResponse"),DEVICE,"Capabilities");
+        Node ptz=required(caps,TT,"PTZ");
+        String endpoint=OnvifDiscoveryCodec.endpoint(required(ptz,TT,"XAddr").value(),InetAddress.getByName(host));
+        if(endpoint==null)throw new IOException("PTZ endpoint denied");return endpoint;
+    }
+    private static boolean range(Node node,double value)throws IOException{
+        try{
+            double min=Double.parseDouble(required(node,TT,"Min").value()),max=Double.parseDouble(required(node,TT,"Max").value());
+            return Double.isFinite(min)&&Double.isFinite(max)&&min<=value&&max>=value;
+        }catch(NumberFormatException invalid){return false;}
+    }
+    static boolean relativeSupported(byte[] bytes,Step step)throws Exception{
+        Node options=required(response(bytes,PTZ,"GetConfigurationOptionsResponse"),PTZ,"PTZConfigurationOptions");
+        Node spaces=required(options,TT,"Spaces");
+        for(Node space:spaces.children){
+            if(!TT.equals(space.ns)||!"RelativePanTiltTranslationSpace".equals(space.name)||!GENERIC.equals(value(space,TT,"URI")))continue;
+            Node x=required(space,TT,"XRange"),y=required(space,TT,"YRange");
+            if(range(x,-step.value)&&range(x,step.value)&&range(y,-step.value)&&range(y,step.value))return true;
+        }
+        return false;
+    }
+    static final class Preset {
+        final String token,name;Preset(String token,String name){this.token=token;this.name=name;}
+    }
+    static List<Preset> presets(byte[] bytes)throws Exception{
+        Node result=response(bytes,PTZ,"GetPresetsResponse");List<Preset> list=new ArrayList<>();Set<String> seen=new HashSet<>();
+        for(Node p:result.children){
+            if(!PTZ.equals(p.ns)||!"Preset".equals(p.name)||!token(p.token)||!seen.add(p.token))continue;
+            String name=value(p,TT,"Name");if(!token(name)||name.length()>80)name="Preset "+(list.size()+1);
+            list.add(new Preset(p.token,name));if(list.size()>=32)break;
+        }
+        return list;
+    }
+    static void acknowledged(byte[] bytes,Operation op)throws Exception{
+        if(op!=Operation.RELATIVE&&op!=Operation.GOTO&&op!=Operation.STOP)throw new IOException("Invalid response type");
+        response(bytes,PTZ,op==Operation.RELATIVE?"RelativeMoveResponse":op==Operation.GOTO?"GotoPresetResponse":"StopResponse");
     }
     static String stream(byte[] bytes,String host)throws Exception{
         Node media=required(response(bytes,MEDIA,"GetStreamUriResponse"),MEDIA,"MediaUri");

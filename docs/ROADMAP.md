@@ -197,3 +197,6 @@ Bounded user-started WS-Discovery, strict correlated response parsing, same-subn
 
 ## CAM-01d: automatic stream selection
 Read-only ONVIF Media1 capabilities, profiles and stream URI with explicit credentials/selection, H264 lower resolution first, encrypted selected profile. WS-Security UsernameToken; bounded direct LAN SOAP, no redirects or arbitrary configuration. Fix prior Media3 compile classpath with direct common/exoplayer dependencies. Next: persist verified PTZ capability and profile token, then PTZ/presets and PiP. No APK.
+
+## CAM-02a–c: PTZ and native PiP
+Encrypted ONVIF association with migration, revalidated PTZ options, finite relative steps and existing preset recall, explicit stop; camera-only PiP on compatible Android TV API34+ (smartHome). No background/nonvisible playback, no unbounded motion. Remaining: preset write/speed/zoom, vendor light/tracking, legacy in-app inset, phone controls, physical tests. No APK.

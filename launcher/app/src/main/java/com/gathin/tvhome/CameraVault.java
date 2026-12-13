@@ -34,6 +34,7 @@ final class CameraVault {
             ByteArrayOutputStream bytes=new ByteArrayOutputStream();
             DataOutputStream out=new DataOutputStream(bytes);
             out.writeUTF(p.name);out.writeUTF(p.endpoint);out.writeUTF(p.user);out.writeUTF(p.password);out.flush();
+            out.writeUTF(p.deviceService);out.writeUTF(p.profileToken);out.flush();
             plain=bytes.toByteArray();
             Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.ENCRYPT_MODE,key(true));cipher.updateAAD(aad(p.id));
             String record=Base64.getEncoder().encodeToString(cipher.getIV())+"."+Base64.getEncoder().encodeToString(cipher.doFinal(plain));
@@ -46,16 +47,21 @@ final class CameraVault {
         byte[] plain=null;
         try{
             String record=prefs.getString(id,null);
-            if(record==null||record.length()>4096)return null;
+            if(record==null||record.length()>8192)return null;
             String[] parts=record.split("\\.",-1);if(parts.length!=2)return null;
             byte[] iv=Base64.getDecoder().decode(parts[0]),ct=Base64.getDecoder().decode(parts[1]);
-            if(iv.length!=12||ct.length<16||ct.length>3072)return null;
+            if(iv.length!=12||ct.length<16||ct.length>6144)return null;
             SecretKey secret=key(false);if(secret==null)return null;
             Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.DECRYPT_MODE,secret,new GCMParameterSpec(128,iv));cipher.updateAAD(aad(id));
             plain=cipher.doFinal(ct);
             DataInputStream in=new DataInputStream(new ByteArrayInputStream(plain));
             CameraProfile p=CameraProfile.of(id,in.readUTF(),in.readUTF(),in.readUTF(),in.readUTF());
-            return in.read()==-1?p:null;
+            if(p==null)return null;
+            if(in.available()==0)return p; // original four-field records
+            String device=in.readUTF(),token=in.readUTF();
+            if(in.read()!=-1)return null;
+            if(device.isEmpty()&&token.isEmpty())return p;
+            return p.withOnvif(device,token);
         }catch(Exception failed){return null;}
         finally{if(plain!=null)Arrays.fill(plain,(byte)0);}
     }

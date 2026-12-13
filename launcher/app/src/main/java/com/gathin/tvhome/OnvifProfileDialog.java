@@ -82,6 +82,7 @@ final class OnvifProfileDialog implements AutoCloseable {
             if(closed)return;
             String name=profile.name.length()<=40?profile.name:profile.name.substring(0,40);
             CameraProfile p=CameraProfile.of(CameraProfile.newId(),name,uri,user,password);
+            if(p!=null)p=p.withOnvif(selected.deviceService,profile.token);
             if(p==null||!activity.saveOnvif(p)){fail();return;}
             close();
         });

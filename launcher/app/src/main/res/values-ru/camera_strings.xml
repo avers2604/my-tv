@@ -39,4 +39,19 @@
     <string name="camera_onvif_save">Сохранить выбранный поток</string>
     <string name="camera_onvif_save_message">Сохранить %1$s с %2$s как зашифрованный локальный профиль? Для RTSP используются те же реквизиты.</string>
     <string name="camera_onvif_failed">Не удалось получить профиль или поток ONVIF Media1. Проверьте часы камеры, учётную запись ONVIF, службу и сеть. Ручная настройка RTSP доступна.</string>
+    <string name="camera_ptz">Управление камерой (PTZ)</string>
+    <string name="camera_ptz_loading">Проверка конфигурации PTZ камеры…</string>
+    <string name="camera_ptz_failed">PTZ недоступен. Проверьте камеру и права локальной учётной записи.</string>
+    <string name="camera_ptz_unsupported">Камера не сообщила поддерживаемое относительное движение или сохранённые положения.</string>
+    <string name="camera_ptz_ready">Выберите конечный шаг перемещения или сохранённое положение.</string>
+    <string name="camera_ptz_small">Малый шаг</string>
+    <string name="camera_ptz_medium">Средний шаг</string>
+    <string name="camera_ptz_large">Большой шаг</string>
+    <string name="camera_ptz_presets">Сохранённые положения камеры</string>
+    <string name="camera_ptz_stop">Остановить движение</string>
+    <string name="camera_ptz_sending">Передача команды камере…</string>
+    <string name="camera_ptz_sent">Камера подтвердила команду; физическое перемещение не проверено.</string>
+    <string name="camera_ptz_uncertain">Команда не выполнена или ответ потерян. Повтора не будет.</string>
+    <string name="camera_pip">Картинка в картинке</string>
+    <string name="camera_pip_unavailable">Не удалось открыть PiP на этом ТВ.</string>
 </resources>

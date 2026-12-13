@@ -16,7 +16,7 @@ final class DockBlur {
             int r=0,g=0,b=0;
             for(int d=-radius;d<=radius;d++) {
                 int sx=horizontal?Math.max(0,Math.min(w-1,x+d)):x;
-                int sy=horizontal?y:Math.max(0,Math.min(h-1,y+d)):y;
+                int sy=horizontal?y:Math.max(0,Math.min(h-1,y+d));
                 int p=src[sy*w+sx]; r+=(p>>>16)&255; g+=(p>>>8)&255; b+=p&255;
             }
             dst[y*w+x]=0xff000000|((r/count)<<16)|((g/count)<<8)|(b/count);

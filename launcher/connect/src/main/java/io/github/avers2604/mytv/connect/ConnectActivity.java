@@ -51,6 +51,7 @@ public final class ConnectActivity extends Activity {
         nsd = (NsdManager) getSystemService(Context.NSD_SERVICE);
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
+        scroll.setDescendantFocusability(android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS);
         scroll.setClipToPadding(false);
         scroll.setBackground(ConnectUi.page(this));
         LinearLayout layout = new LinearLayout(this);

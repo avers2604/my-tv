@@ -58,10 +58,10 @@ final class ConnectUi {
         button.setMinimumWidth(0);
         button.setMinHeight(dp(c,primary?82:78));
         button.setMinimumHeight(dp(c,primary?82:78));
-        button.setPaddingRelative(dp(c,18),dp(c,12),dp(c,18),dp(c,12));
         button.setStateListAnimator(null);
         button.setBackgroundTintList(null);
         button.setBackground(cardBackground(c,primary));
+        button.setPaddingRelative(dp(c,18),dp(c,12),dp(c,18),dp(c,12));
         button.setFocusable(true);
         if(icon!=0) {
             Drawable d=c.getDrawable(icon);
@@ -101,8 +101,9 @@ final class ConnectUi {
             if(i+1==cards.length){full(parent,cards[i]);break;}
             LinearLayout row=new LinearLayout(c);
             row.setOrientation(LinearLayout.HORIZONTAL);row.setBaselineAligned(false);
-            LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,-2,1);
-            LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-2,1);
+            // Horizontal LinearLayout remeasures MATCH_PARENT children to the row's measured height.
+            LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,-1,1);
+            LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-1,1);
             right.setMarginStart(dp(c,10));
             row.addView(cards[i],left);row.addView(cards[i+1],right);
             full(parent,row);

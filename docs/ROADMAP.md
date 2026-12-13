@@ -144,7 +144,7 @@ Click discovery result → validate native private endpoint → known certificat
 1. Native Android TV / Google TV discovery, pairing, key remote, named device catalog and certificate-safe rediscovery/reconnect (IP change still requires explicit pairing until improved).
 2. CON-02f: touchpad, bounded long click, digital/channel/media/source/HDMI key controls implemented; actual firmware/CEC/ARC tests pending. Continuous hold and smooth swipe repetition to evaluate separately.
 3. Native app-link capability and curated app shortcuts; integrate installed-app list via custom Connect only if appropriate, no arbitrary intent/shell.
-4. Native IME keyboard, then explicit opt-in voice input with mic permission and privacy controls; no recording in background.
+4. Native IME keyboard. Voice control and voice dictation integration are deferred by the owner; do not implement microphone capture or request microphone permission.
 5. Bluetooth HID fallback feasibility and license review; no mandatory external server.
 6. Modern unified remote UI with accessibility, one-handed layout, custom shortcuts and per-device capability states.
 7. Optional custom Connect integration for configured Tricolor input, Ambient, cameras and Audio & Vision; no duplicate command execution. Preserve all prior launcher features.
@@ -160,4 +160,7 @@ Optional explicit service-start consent, bounded authenticated catalog, connecti
 Native remote includes linked My TV app catalog via explicit two-certificate association, fresh local discovery and pinned grant resume. No implicit routing by IP or resend. Ordinary buttons stay native, app catalog uses custom channel. Remaining unified shortcuts and IME next. No APK requested.
 
 ## CON-02j: phone keyboard
-Native IME text insertion with Cyrillic, observed field counters, revision checks, explicit send and no stored drafts. No automatic clipboard reads or password handling. Actual TV fields and Unicode offsets require device tests. Next: voice feasibility and Bluetooth HID, then UI polish. No APK requested.
+Native IME text insertion with Cyrillic, observed field counters, revision checks, explicit send and no stored drafts. No automatic clipboard reads or password handling. Actual TV fields and Unicode offsets require device tests. Next: Bluetooth HID feasibility, then UI polish. No APK requested.
+
+## Scope decision: defer voice control
+Owner explicitly asked to skip voice control. Do not implement native voice streaming, app-owned speech recognition, microphone capture or microphone permission in the current scope. Keep existing text keyboard and upstream protocol schemas unchanged. Next: Bluetooth HID feasibility and fallback, then smartphone widgets, quick settings tile, modern remote UI and My TV-specific integrations. No APK requested.

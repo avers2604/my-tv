@@ -19,3 +19,11 @@ rootProject.name = "my-tv"
 include ':app'
 
 include ':connect'
+
+// Explicit opt-in; regular CI/builds do not configure instrumentation APKs.
+if (providers.gradleProperty('enableBenchmarks').getOrElse('false').toBoolean()) {
+    if (providers.gradleProperty('launcherApplicationId').isPresent()) {
+        throw new GradleException('Benchmark builds require the default application ID plus an isolated suffix.')
+    }
+    include ':benchmark'
+}

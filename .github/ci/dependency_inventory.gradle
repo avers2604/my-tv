@@ -1,0 +1,42 @@
+import groovy.json.JsonOutput
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+import org.gradle.api.artifacts.result.UnresolvedDependencyResult
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
+// Build-only inventory. Uses Gradle's selected component IDs rather than parsing tree text.
+gradle.projectsEvaluated {
+    gradle.rootProject.allprojects.each { p ->
+        if (p.configurations.findByName('releaseRuntimeClasspath') == null) return
+        p.tasks.register('myTvDependencyInventory') {
+            doLast {
+                def reportDir = p.layout.buildDirectory.dir('reports/dependencies').get().asFile
+                reportDir.mkdirs()
+                ['releaseRuntimeClasspath', 'releaseCompileClasspath'].each { name ->
+                    def result = p.configurations.getByName(name).incoming.resolutionResult
+                    def unresolved = result.allDependencies.findAll { it instanceof UnresolvedDependencyResult }
+                    if (!unresolved.empty) {
+                        throw new GradleException("Unresolved dependencies in ${p.path}:${name}: " +
+                            unresolved.collect { it.attempted.displayName }.unique().sort().join(', '))
+                    }
+                    def direct = result.root.dependencies.findAll { it instanceof ResolvedDependencyResult }
+                        .collect { it.selected.id }.toSet()
+                    def rows = result.allComponents.findAll { it.id instanceof ModuleComponentIdentifier }
+                        .collect { component ->
+                            def id = component.id
+                            [group: id.group, name: id.module, version: id.version, direct: direct.contains(id)]
+                        }.sort { a,b -> (a.group + ':' + a.name + ':' + a.version) <=> (b.group + ':' + b.name + ':' + b.version) }
+                    if (name == 'releaseRuntimeClasspath') {
+                        def forbidden = rows.findAll { row ->
+                            ['junit','org.robolectric','com.squareup.leakcanary','androidx.benchmark','androidx.test'].any {
+                                prefix -> row.group == prefix || row.group.startsWith(prefix + '.')
+                            }
+                        }
+                        if (!forbidden.empty) throw new GradleException('Diagnostic/test dependency in release runtime: ' + forbidden)
+                    }
+                    def output = [schema:1, module:p.path, configuration:name, components:rows]
+                    new File(reportDir, name + '.json').text = JsonOutput.prettyPrint(JsonOutput.toJson(output)) + '\n'
+                }
+            }
+        }
+    }
+}

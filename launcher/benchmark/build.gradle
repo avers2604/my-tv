@@ -1,0 +1,40 @@
+plugins {
+    alias(libs.plugins.android.test)
+}
+
+android {
+    namespace 'io.github.avers2604.mytv.benchmark.tests'
+    compileSdk libs.versions.compileSdk.get().toInteger()
+    defaultConfig {
+        minSdk libs.versions.minSdk.get().toInteger()
+        targetSdk libs.versions.targetSdk.get().toInteger()
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        testInstrumentationRunnerArguments['mytv.profileGeneration'] =
+            providers.gradleProperty('generateMyTvProfiles').getOrElse('false')
+    }
+    targetProjectPath = ':app'
+    experimentalProperties['android.experimental.self-instrumenting'] = true
+    buildTypes {
+        benchmark {
+            debuggable true
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+androidComponents {
+    beforeVariants(selector().all()) { variant ->
+        variant.enable = variant.buildType == 'benchmark'
+    }
+}
+dependencies {
+    implementation libs.androidx.macrobenchmark
+    implementation libs.androidx.testrunner
+    implementation libs.androidx.testjunit
+    implementation libs.androidx.uiautomator
+    implementation libs.junit
+}

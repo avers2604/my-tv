@@ -224,3 +224,6 @@ FastNoiseLite-backed PeriodicNoise reused by flame, normal cloud/fog/water and a
 
 ## LIB-13a–c — JankStats and opt-in LeakCanary
 JankStats 1.0.0 runtime with manual bounded Home session; LeakCanary 2.14 optional debug only (-PenableLeakCanary=true). Added host startup script, not Macrobenchmark yet. ProfileInstaller and generated profiles remain LIB-13d. CI pending; no APK or measured performance improvement.
+
+## LIB-13d / LIB-14a
+Opt-in Java :benchmark with Macrobenchmark 1.3.4, UI Automator 2.3.0 and isolated target ProfileInstaller 1.4.1. No generated profiles yet; actual compilation/device run pending. Added build-only Gradle JSON dependency inventory and release runtime guard for test/diagnostic libraries, in routine CI. Inventory not SBOM/security audit; license/vulnerability/checksum work remains.

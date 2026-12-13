@@ -40,6 +40,20 @@ android {
             // Explicit signing in CI, with the established development key in the local SDK.
             signingConfig releaseKey.isPresent() ? signingConfigs.distribution : signingConfigs.debug
         }
+        if (providers.gradleProperty('enableBenchmarks').getOrElse('false').toBoolean()) {
+            benchmark {
+                initWith release
+                applicationIdSuffix '.benchmark'
+                signingConfig signingConfigs.debug
+                debuggable false
+                matchingFallbacks = ['release']
+                // Unobfuscated rules only for explicit generation; measuring uses R8.
+                if (providers.gradleProperty('generateMyTvProfiles').getOrElse('false').toBoolean()) {
+                    minifyEnabled false
+                    shrinkResources false
+                }
+            }
+        }
     }
 
     packagingOptions {
@@ -70,6 +84,10 @@ dependencies {
     implementation libs.glide.runtime
     annotationProcessor libs.glide.compiler
     implementation libs.androidx.jankstats
+    // Installer and profile capture receiver only for the isolated experiment for now.
+    if (providers.gradleProperty('enableBenchmarks').getOrElse('false').toBoolean()) {
+        benchmarkImplementation libs.androidx.profileinstaller
+    }
     // Opt-in diagnostic debug builds only; no heap dumps in ordinary debug/release.
     if (providers.gradleProperty('enableLeakCanary').getOrElse('false').toBoolean()) {
         debugImplementation libs.leakcanary.debug

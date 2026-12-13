@@ -121,6 +121,7 @@ jobs:
             *) exit 1 ;;
           esac
           mkdir -p "$dir/build/reports/dependencies"
+          bash ./gradlew --no-daemon --console=plain -I "$GITHUB_WORKSPACE/.github/ci/dependency_inventory.gradle" "${tasks}:myTvDependencyInventory"
           for cfg in releaseRuntimeClasspath releaseCompileClasspath; do
             bash ./gradlew --no-daemon --console=plain "${tasks}:dependencies" --configuration "$cfg" > "$dir/build/reports/dependencies/$cfg.txt"
           done

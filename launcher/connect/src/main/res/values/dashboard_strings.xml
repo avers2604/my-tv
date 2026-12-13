@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_subtitle">Connect and control your TV</string>
+    <string name="dashboard_connection">Connection status</string>
+    <string name="dashboard_no_session">No active My TV session</string>
+    <string name="dashboard_verified_session">Trusted My TV connection</string>
+    <string name="dashboard_home">Home</string>
+    <string name="dashboard_discovery">Find TVs</string>
+    <string name="dashboard_pairing">Pairing and devices</string>
+    <string name="dashboard_remote">Remote and controls</string>
+    <string name="dashboard_settings">Settings and diagnostics</string>
+</resources>

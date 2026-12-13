@@ -57,7 +57,7 @@ jobs:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           SELECTED: ${{ inputs.module }}
           ACCEPTANCE: "${{ github.event_name == 'push' && github.ref == 'refs/heads/design/pure-ambient' && github.event.head_commit.message == 'acceptance: build Java test APKs 2026-12-14' }}"
-          EXCLUDE_WINTER: ${{ github.ref == 'refs/heads/design/pure-ambient' || github.base_ref == 'design/pure-ambient' || github.head_ref == 'design/pure-ambient' }}
+          EXCLUDE_WINTER: ${{ github.ref == 'refs/heads/design/pure-ambient' || github.base_ref == 'design/pure-ambient' || github.head_ref == 'design/pure-ambient' || github.ref == 'refs/heads/design/connect-kotlin' || github.base_ref == 'design/connect-kotlin' || github.head_ref == 'design/connect-kotlin' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -175,7 +175,7 @@ jobs:
           test -f "$manifest"
           python3 "$GITHUB_WORKSPACE/.github/ci/merged_manifest_review.py" --module "$MODULE" --manifest "$manifest" --output "$dir/build/reports/security/merged-manifest.json"
       - name: Review known OSV advisories (development acceptance branch or manual opt-in)
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/design/pure-ambient') || (github.event_name == 'workflow_dispatch' && inputs.audit_osv)
+        if: (github.event_name == 'push' && (github.ref == 'refs/heads/design/pure-ambient' || github.ref == 'refs/heads/design/connect-kotlin')) || (github.event_name == 'workflow_dispatch' && inputs.audit_osv)
         env:
           MODULE: ${{ matrix.module }}
         run: |

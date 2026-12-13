@@ -73,3 +73,5 @@ HW-03: source review of self-update, HDMI input fallback, standby guard and ambi
 
 ## HW-08 — owner requested Java acceptance APKs
 Explicit one-shot push marker triggers TV+Connect validation, OSV and observed artifact drift checks, then release-variant assembly only if both modules pass. Sign both test APKs with one disposable CI key, verify package IDs, minSdk30, no debuggable flag, signature and alignment; archive SHA256SUMS, build revision and Russian acceptance program. No production key, no publication, no automatic APK on normal pushes. Existing installs require matching signature; no uninstall without consent. Physical tests, independent publisher verification and final notices remain open. Winter excluded. Kotlin remains blocked.
+
+CONNECT-KOT-01 owner exception: Connect only begins Kotlin immediately, separate design/connect-kotlin branch. Java acceptance branch unchanged. New Kotlin dashboard and two logic helpers; other Connect Java logic retained temporarily. New Kotlin dependency lock requires CI confirmation; previous fingerprint guard intentionally blocks changed artifacts until reviewed. No new APK. Main launcher final Kotlin gate unchanged.

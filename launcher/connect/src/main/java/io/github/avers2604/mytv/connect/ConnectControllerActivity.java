@@ -11,17 +11,14 @@ import android.net.nsd.NsdServiceInfo;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.graphics.Color;
-import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** Foreground discovery, saved identity book and temporary approved control. */
-public final class ConnectActivity extends Activity {
+public abstract class ConnectControllerActivity extends Activity {
     private static final String TYPE = "_mytvconnect._tcp.";
     private static final int LIMIT = 32;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -49,24 +46,12 @@ public final class ConnectActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         nsd = (NsdManager) getSystemService(Context.NSD_SERVICE);
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(dp(24), dp(28), dp(24), dp(24));
-        layout.setBackgroundColor(0xff111720);
-        scroll.addView(layout);
-        TextView title = label(30, 0xfff0f3f8);
-        title.setText(R.string.app_name);
-        layout.addView(title);
-        TextView hint = label(16, 0xffb5c3d4);
-        hint.setText(R.string.intro);
-        layout.addView(hint);
         scan = new Button(this);
         scan.setText(R.string.scan);
         scan.setOnClickListener(v -> {
             if (discovery == null) startDiscovery(); else stopDiscovery(R.string.scan_finished);
         });
-        layout.addView(scan);
+        
         Button nativeScan = new Button(this);
         nativeScan.setText(R.string.native_title);
         nativeScan.setOnClickListener(v -> {
@@ -74,7 +59,7 @@ public final class ConnectActivity extends Activity {
             if (nativeDiscovery != null) nativeDiscovery.close();
             nativeDiscovery = NativeRemoteDiscovery.show(this, this::nativeSelected);
         });
-        layout.addView(nativeScan);
+        
         Button nativePair=new Button(this);
         nativePair.setText(R.string.native_pair_title);
         nativePair.setOnClickListener(v->{
@@ -83,7 +68,7 @@ public final class ConnectActivity extends Activity {
             if(nativePairing!=null)nativePairing.close();
             nativePairing=NativePairingDialog.show(this, "", this::openNativeRemote);
         });
-        layout.addView(nativePair);
+        
         Button nativeControl=new Button(this);
         nativeControl.setText(R.string.native_control_title);
         nativeControl.setOnClickListener(v->{
@@ -93,44 +78,44 @@ public final class ConnectActivity extends Activity {
             if(nativeRemote!=null)nativeRemote.close();
             nativeRemote=NativeRemoteDialog.show(this);
         });
-        layout.addView(nativeControl);
+        
         Button tileConfig=new Button(this);tileConfig.setText(R.string.tile_settings);
         tileConfig.setOnClickListener(v->startActivity(new Intent(this,RemoteTileActivity.class)
             .putExtra(RemoteTileActivity.CONFIGURE,true)));
-        layout.addView(tileConfig);
+        
         Button hid=new Button(this);hid.setText(R.string.hid_title);
-        hid.setOnClickListener(v->openHid());layout.addView(hid);
+        hid.setOnClickListener(v->openHid());
         Button probe=new Button(this);
         probe.setText(R.string.probe_title);
         probe.setOnClickListener(v->showProbe("", 0));
-        layout.addView(probe);
+        
         Button qr = new Button(this);
         qr.setText(R.string.qr_scan);
         qr.setOnClickListener(v -> scanQr());
-        layout.addView(qr);
+        
         Button networkHelp = new Button(this);
         networkHelp.setText(R.string.network_help_title);
         networkHelp.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
                 .setTitle(R.string.network_help_title).setMessage(R.string.network_help_text)
                 .setPositiveButton(android.R.string.ok,null).show());
-        layout.addView(networkHelp);
+        
         status = label(16, 0xffcbd9e8);
         status.setText(R.string.ready);
-        layout.addView(status);
-        TextView savedTitle = label(18, Color.WHITE);
-        savedTitle.setText(R.string.saved_title); layout.addView(savedTitle);
         savedDevices = new LinearLayout(this);
         savedDevices.setOrientation(LinearLayout.VERTICAL);
-        layout.addView(savedDevices);
-        renderSaved();
         devices = new LinearLayout(this);
         devices.setOrientation(LinearLayout.VERTICAL);
-        layout.addView(devices);
         controls = new LinearLayout(this);
         controls.setOrientation(LinearLayout.VERTICAL);
-        layout.addView(controls);
-        setContentView(scroll);
+        buildDashboard(new Button[]{scan,nativeScan,nativePair,nativeControl,tileConfig,hid,probe,qr,networkHelp},
+                status,savedDevices,devices,controls);
+        renderSaved();
     }
+
+    protected abstract void buildDashboard(Button[] actions, TextView status,
+            LinearLayout saved, LinearLayout found, LinearLayout controls);
+    protected abstract void decorateRow(Button button);
+    protected abstract void showConnectedName(String name);
 
     private void openHid(){
         if(android.os.Build.VERSION.SDK_INT<28){status.setText(R.string.hid_unsupported);return;}
@@ -227,6 +212,7 @@ public final class ConnectActivity extends Activity {
             Button button = new Button(this);
             button.setAllCaps(false); button.setText(tv.name);
             button.setOnClickListener(v -> savedMenu(tv));
+            decorateRow(button);
             savedDevices.addView(button);
         }
     }
@@ -367,22 +353,24 @@ public final class ConnectActivity extends Activity {
         connectedTv=null;
         recovery.clear();
         if(controls!=null)controls.removeAllViews();
+        showConnectedName(null);
     }
 
     private void showControls(ConnectProbe probe) {
+        showConnectedName(connectedTv == null ? "" : connectedTv.name);
         controls.removeAllViews();
         String[] ids={"mytv:volume_down","mytv:mute","mytv:volume_up"};
         int[] labels={R.string.pair_volume_down,R.string.pair_mute,R.string.pair_volume_up};
         for(int i=0;i<ids.length;i++){
             String action=ids[i];Button b=new Button(this);b.setText(labels[i]);
-            b.setOnClickListener(v->send(probe,action));controls.addView(b);
+            b.setOnClickListener(v->send(probe,action));decorateRow(b);controls.addView(b);
         }
         if(connectedTv!=null){
             Button catalog=new Button(this);catalog.setText(R.string.tv_catalog_title);
-            catalog.setOnClickListener(v->loadCatalog(probe));controls.addView(catalog);
+            catalog.setOnClickListener(v->loadCatalog(probe));decorateRow(catalog);controls.addView(catalog);
         }
         Button end=new Button(this);end.setText(R.string.pair_disconnect);
-        end.setOnClickListener(v->{disconnect();status.setText(R.string.ready);});controls.addView(end);
+        end.setOnClickListener(v->{disconnect();status.setText(R.string.ready);});decorateRow(end);controls.addView(end);
     }
 
     private void loadCatalog(ConnectProbe probe){
@@ -553,6 +541,7 @@ public final class ConnectActivity extends Activity {
             row.setAllCaps(false);
             row.setText(getString(R.string.unverified_device, safe));
             row.setOnClickListener(v -> resolve(candidate));
+            decorateRow(row);
             devices.addView(row);
         }
     }

@@ -3,4 +3,6 @@
 com.google.protobuf:protobuf-javalite:4.34.1=releaseCompileClasspath,releaseRuntimeClasspath
 com.google.zxing:core:3.5.4=releaseCompileClasspath,releaseRuntimeClasspath
 com.journeyapps:zxing-android-embedded:4.3.0=releaseCompileClasspath,releaseRuntimeClasspath
+org.jetbrains.kotlin:kotlin-stdlib:2.1.21=releaseCompileClasspath,releaseRuntimeClasspath
+org.jetbrains:annotations:13.0=releaseCompileClasspath,releaseRuntimeClasspath
 empty=

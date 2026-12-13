@@ -213,6 +213,9 @@
         <!-- Manual local camera registry; no exported entry point or background streaming. -->
         <activity android:name=".CameraSettingsActivity" android:exported="false"
             android:excludeFromRecents="true" android:screenOrientation="landscape" />
+        <activity android:name=".CameraPreviewActivity" android:exported="false"
+            android:excludeFromRecents="true" android:screenOrientation="landscape"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
         <!-- User-invoked, local SDR patterns and finite speaker test. No external entry point. -->
         <activity
             android:name=".AvCalibrationActivity"

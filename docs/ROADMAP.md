@@ -188,3 +188,6 @@ Optional per-TV button in phone remote, linked custom service with explicit opt-
 
 ## CAM-01a: camera registry and local reachability
 Manual encrypted local RTSP profiles (max 8), separate user/password, private IPv4 only, no embedded URI user info, no exported activity, secure window, separate camera_profiles_v1 preference file outside portable TvBackup. One user-invoked TCP test with active directly attached Wi-Fi/Ethernet subnet, explicit network socket, two-second deadline, no scan/VPN/cloud, no credential transmission or RTSP validation. Access through Quick Control. Playback and ONVIF discovery not implemented yet; review SDK-compatible RTSP dependency and bounded network behavior first. See CAMERAS.md. No APK/new permissions/dependencies.
+
+## CAM-01b: foreground preview
+Single muted RTSP/TCP stream via pinned Media3 1.4.1 candidate, endpoint-restricted network socket, explicit retry, release on stop/network change, no background. CI and hardware compatibility pending. No APK. Next ONVIF discovery and profile selection, then PiP.

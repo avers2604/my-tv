@@ -7,7 +7,7 @@ import android.text.InputType;
 import android.view.WindowManager;
 import android.widget.*;
 
-/** Local camera manager, no playback or unattended camera operations in this increment. */
+/** Local camera manager with explicit foreground preview. */
 public final class CameraSettingsActivity extends Activity {
     private CameraVault vault;
     private LinearLayout rows;
@@ -43,8 +43,9 @@ public final class CameraSettingsActivity extends Activity {
         CameraProfile p=vault.read(id);
         if(p==null){remove(id);return;}
         new AlertDialog.Builder(this).setTitle(p.name)
-            .setItems(new String[]{getString(R.string.camera_edit),getString(R.string.camera_test),getString(R.string.camera_remove)},(d,w)->{
-                if(w==0)edit(p);else if(w==1)test(p);else remove(id);
+            .setItems(new String[]{getString(R.string.camera_preview),getString(R.string.camera_edit),getString(R.string.camera_test),getString(R.string.camera_remove)},(d,w)->{
+                if(w==0)startActivity(new android.content.Intent(this,CameraPreviewActivity.class).putExtra(CameraPreviewActivity.EXTRA_ID,id));
+                else if(w==1)edit(p);else if(w==2)test(p);else remove(id);
             }).setNegativeButton(android.R.string.cancel,null).show();
     }
     private void remove(String id){

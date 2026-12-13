@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="camera_title">My TV Cameras</string>
-    <string name="camera_help">Manual local camera registry. Enter a known RTSP substream address without user information, and credentials separately. RTSP may be unencrypted. This version only tests TCP reachability, not video or login.</string>
+    <string name="camera_help">Manual local camera registry. Enter a known RTSP substream address without user information, and credentials separately. RTSP may be unencrypted. Select a saved camera to watch a single muted stream or test TCP reachability separately.</string>
     <string name="camera_add">Add camera</string>
     <string name="camera_edit">Edit camera</string>
     <string name="camera_name">Camera name</string>
@@ -19,4 +19,12 @@
     <string name="camera_testing">Testing local TCP port…</string>
     <string name="camera_reachable">TCP port reachable. RTSP login and video are not verified.</string>
     <string name="camera_unreachable">Port unreachable or camera is not on the active local Wi-Fi/Ethernet subnet. VPN is not supported in this test.</string>
+    <string name="camera_preview">Watch camera</string>
+    <string name="camera_preview_connecting">Connecting to camera…</string>
+    <string name="camera_preview_live">Live preview · muted</string>
+    <string name="camera_preview_retry">Retry</string>
+    <string name="camera_preview_timeout">No video within the timeout. Check camera substream and H.264 settings.</string>
+    <string name="camera_preview_failed">Camera preview ended or playback failed. Check RTSP address, credentials and codec.</string>
+    <string name="camera_preview_network">Camera is not on the active local network or the network changed.</string>
+    <string name="camera_preview_credentials">Use a username without a colon; a password requires a username.</string>
 </resources>

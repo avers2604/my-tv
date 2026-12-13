@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="camera_title">My TV Камеры</string>
-    <string name="camera_help">Локальный реестр камер. Укажите известный RTSP-адрес субпотока без логина и пароля; реквизиты отдельно. RTSP может быть незашифрованным. Пока проверяется только доступность TCP, не видео и не авторизация.</string>
+    <string name="camera_help">Локальный реестр камер. Укажите известный RTSP-адрес субпотока без логина и пароля; реквизиты отдельно. RTSP может быть незашифрованным. Выберите сохранённую камеру для просмотра одного потока без звука или отдельной проверки TCP.</string>
     <string name="camera_add">Добавить камеру</string>
     <string name="camera_edit">Настроить камеру</string>
     <string name="camera_name">Название камеры</string>
@@ -19,4 +19,12 @@
     <string name="camera_testing">Проверка локального TCP-порта…</string>
     <string name="camera_reachable">TCP-порт доступен. Авторизация RTSP и видео не проверены.</string>
     <string name="camera_unreachable">Порт недоступен или камера вне активной подсети Wi-Fi/Ethernet. VPN в этой проверке не поддерживается.</string>
+    <string name="camera_preview">Смотреть камеру</string>
+    <string name="camera_preview_connecting">Подключение к камере…</string>
+    <string name="camera_preview_live">Прямой эфир · без звука</string>
+    <string name="camera_preview_retry">Повторить</string>
+    <string name="camera_preview_timeout">Видео не получено за отведённое время. Проверьте субпоток и H.264.</string>
+    <string name="camera_preview_failed">Просмотр завершён или возникла ошибка. Проверьте RTSP-адрес, реквизиты и кодек.</string>
+    <string name="camera_preview_network">Камера вне активной локальной сети или сеть изменилась.</string>
+    <string name="camera_preview_credentials">Используйте логин без двоеточия; пароль требует указания логина.</string>
 </resources>

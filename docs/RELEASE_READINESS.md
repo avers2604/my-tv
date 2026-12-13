@@ -43,3 +43,5 @@ LIB-08a toolchain migration: catalog now centralizes declared versions, AGP 8.7.
 LIB-14a: CI machine-readable selected dependency inventory (release runtime and compile), unresolved dependency fail, release runtime guard excludes obvious debug/test libraries. Component metadata only, not verified hashes, licenses or vulnerability scan. Isolated benchmark module remains opt-in, not in normal CI; no profile generation or APK here. Actual reports and review pending.
 
 LIB-14b–d: scoped runtime CycloneDX BOM/license queue and manual OSV check, tests of graph and paginated responses. Review license evidence, run actual OSV scan and approve independently verified checksums before release. See docs/DEPENDENCY_SECURITY.md. CI #96 TV/Connect passed, Winter HTTP429. No APK.
+
+LIB-15a–c: targeted source security review and external intent hardening, source-manifest policy tests, explicit framework cleartext false. See docs/ANDROID_SECURITY_REVIEW.md. R8 size measurement and merged-manifest review still pending, no APK. CI #97 all modules passed; new CI pending.

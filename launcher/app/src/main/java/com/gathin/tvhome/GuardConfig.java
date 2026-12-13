@@ -11,6 +11,7 @@ import android.content.Intent;
 public class GuardConfig extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
+        if (intent == null || !"com.gathin.tvhome.GUARD".equals(intent.getAction())) return;
         if (intent.hasExtra("guard_off_in_standby")) {
             GuardKeep.setOffInStandby(context, intent.getBooleanExtra("guard_off_in_standby", false));
             GuardKeep.ensureHomeKey(context);

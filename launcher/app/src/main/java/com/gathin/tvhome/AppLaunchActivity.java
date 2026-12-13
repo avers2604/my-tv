@@ -14,8 +14,8 @@ public class AppLaunchActivity extends Activity {
         super.onCreate(state);
         try {
             Uri data = getIntent().getData();
-            String pkg = data == null ? null : data.getQueryParameter("id");
-            if (pkg != null) {
+            String pkg = AppLaunchPolicy.target(getIntent().getAction(), data == null ? null : data.toString());
+            if (pkg != null && !pkg.equals(getPackageName())) {
                 Intent launch = getPackageManager().getLeanbackLaunchIntentForPackage(pkg);
                 if (launch == null) launch = getPackageManager().getLaunchIntentForPackage(pkg);
                 if (launch != null) startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

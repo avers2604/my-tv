@@ -130,6 +130,20 @@ jobs:
             bash ./gradlew --no-daemon --console=plain "${tasks}:dependencies" --configuration "$cfg" > "$dir/build/reports/dependencies/$cfg.txt"
           done
           python3 "$GITHUB_WORKSPACE/.github/ci/dependency_sbom.py" "$dir/build/reports/dependencies/releaseRuntimeClasspath.json" --module "$MODULE" --revision "$GITHUB_SHA"
+      - name: Review merged release manifest
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          case "$MODULE" in
+            tv) cd launcher; tasks=":app"; dir=app ;;
+            connect) cd launcher; tasks=":connect"; dir=connect ;;
+            winter) cd addons/winter-cabin; tasks=":app"; dir=app ;;
+            *) exit 1 ;;
+          esac
+          bash ./gradlew --no-daemon "${tasks}:processReleaseManifest"
+          manifest="$dir/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml"
+          test -f "$manifest"
+          python3 "$GITHUB_WORKSPACE/.github/ci/merged_manifest_review.py" --module "$MODULE" --manifest "$manifest" --output "$dir/build/reports/security/merged-manifest.json"
       - name: Review known OSV advisories (manual opt-in)
         if: github.event_name == 'workflow_dispatch' && inputs.audit_osv
         env:

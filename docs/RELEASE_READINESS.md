@@ -45,3 +45,5 @@ LIB-14a: CI machine-readable selected dependency inventory (release runtime and 
 LIB-14b–d: scoped runtime CycloneDX BOM/license queue and manual OSV check, tests of graph and paginated responses. Review license evidence, run actual OSV scan and approve independently verified checksums before release. See docs/DEPENDENCY_SECURITY.md. CI #96 TV/Connect passed, Winter HTTP429. No APK.
 
 LIB-15a–c: targeted source security review and external intent hardening, source-manifest policy tests, explicit framework cleartext false. See docs/ANDROID_SECURITY_REVIEW.md. R8 size measurement and merged-manifest review still pending, no APK. CI #97 all modules passed; new CI pending.
+
+LIB-15d: CI merged release manifest review before packaging, expected exports and high-impact added permissions guarded, other library additions reported. Actual first report pending. RUST-03a isolated host-only computation, not part of any Android APK; no device measurements. CI #98 TV/Winter succeeded, Connect HTTP429 before compile.

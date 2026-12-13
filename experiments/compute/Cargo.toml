@@ -1,0 +1,12 @@
+[package]
+name = "mytv-compute-prototype"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT"
+
+[lib]
+path = "src/lib.rs"
+
+[profile.release]
+overflow-checks = true

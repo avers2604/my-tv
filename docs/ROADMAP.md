@@ -185,3 +185,6 @@ Reordered groups and lightweight shared native button style, full-screen remote,
 
 ## CON-02p: Tricolor shortcut
 Optional per-TV button in phone remote, linked custom service with explicit opt-in, configured HDMI/CEC reuse and Home-only launch. No receiver channel/EPG guarantee. Next: camera capability and PiP preview. No APK requested.
+
+## CAM-01a: camera registry and local reachability
+Manual encrypted local RTSP profiles (max 8), separate user/password, private IPv4 only, no embedded URI user info, no exported activity, secure window, separate camera_profiles_v1 preference file outside portable TvBackup. One user-invoked TCP test with active directly attached Wi-Fi/Ethernet subnet, explicit network socket, two-second deadline, no scan/VPN/cloud, no credential transmission or RTSP validation. Access through Quick Control. Playback and ONVIF discovery not implemented yet; review SDK-compatible RTSP dependency and bounded network behavior first. See CAMERAS.md. No APK/new permissions/dependencies.

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="camera_title">My TV Cameras</string>
+    <string name="camera_help">Manual local camera registry. Enter a known RTSP substream address without user information, and credentials separately. RTSP may be unencrypted. This version only tests TCP reachability, not video or login.</string>
+    <string name="camera_add">Add camera</string>
+    <string name="camera_edit">Edit camera</string>
+    <string name="camera_name">Camera name</string>
+    <string name="camera_url">rtsp://192.168.1.20:554/substream</string>
+    <string name="camera_user">Camera username</string>
+    <string name="camera_password">Camera password</string>
+    <string name="camera_test">Test TCP connection</string>
+    <string name="camera_remove">Remove</string>
+    <string name="camera_remove_confirm">Remove this local camera profile and its saved credentials?</string>
+    <string name="camera_unreadable">Unreadable camera profile</string>
+    <string name="camera_limit">Limit: 8 cameras.</string>
+    <string name="camera_invalid">Enter a name and a valid private IPv4 RTSP address without credentials.</string>
+    <string name="camera_save_failed">Could not save or remove encrypted profile.</string>
+    <string name="camera_saved">Encrypted profile saved.</string>
+    <string name="camera_testing">Testing local TCP port…</string>
+    <string name="camera_reachable">TCP port reachable. RTSP login and video are not verified.</string>
+    <string name="camera_unreachable">Port unreachable or camera is not on the active local Wi-Fi/Ethernet subnet. VPN is not supported in this test.</string>
+</resources>

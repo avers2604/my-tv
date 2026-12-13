@@ -76,6 +76,7 @@ public final class QuickSettingsActivity extends Activity {
         addRow(rows, R.drawable.ic_apps, R.string.check_updates, 0,
                 new Intent(this, MainActivity.class).setAction(MainActivity.ACTION_CHECK_UPDATES));
         addRow(rows, R.drawable.ic_apps, R.string.disk_apks, 0, new Intent(this, DiskApksActivity.class));
+        addRow(rows, R.drawable.ic_picture, R.string.camera_title, 0, new Intent(this, CameraSettingsActivity.class));
         sharedWatchingStatus = addRow(rows, R.drawable.ic_apps, R.string.watch_shared,
                 getString(Watching.sharedEnabled(this) ? R.string.on : R.string.off),
                 () -> toggleContent(Watching.SHOW_SHARED, R.string.watch_shared, R.string.watch_permission_explanation));

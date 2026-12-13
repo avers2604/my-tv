@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="camera_title">My TV Камеры</string>
+    <string name="camera_help">Локальный реестр камер. Укажите известный RTSP-адрес субпотока без логина и пароля; реквизиты отдельно. RTSP может быть незашифрованным. Пока проверяется только доступность TCP, не видео и не авторизация.</string>
+    <string name="camera_add">Добавить камеру</string>
+    <string name="camera_edit">Настроить камеру</string>
+    <string name="camera_name">Название камеры</string>
+    <string name="camera_url">rtsp://192.168.1.20:554/substream</string>
+    <string name="camera_user">Логин камеры</string>
+    <string name="camera_password">Пароль камеры</string>
+    <string name="camera_test">Проверить TCP-подключение</string>
+    <string name="camera_remove">Удалить</string>
+    <string name="camera_remove_confirm">Удалить локальный профиль камеры и сохранённые реквизиты?</string>
+    <string name="camera_unreadable">Не удалось прочитать профиль камеры</string>
+    <string name="camera_limit">Максимум 8 камер.</string>
+    <string name="camera_invalid">Укажите название и корректный локальный IPv4 RTSP-адрес без реквизитов.</string>
+    <string name="camera_save_failed">Не удалось сохранить или удалить зашифрованный профиль.</string>
+    <string name="camera_saved">Зашифрованный профиль сохранён.</string>
+    <string name="camera_testing">Проверка локального TCP-порта…</string>
+    <string name="camera_reachable">TCP-порт доступен. Авторизация RTSP и видео не проверены.</string>
+    <string name="camera_unreachable">Порт недоступен или камера вне активной подсети Wi-Fi/Ethernet. VPN в этой проверке не поддерживается.</string>
+</resources>

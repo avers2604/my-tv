@@ -210,6 +210,9 @@
             </intent-filter>
         </activity>
 
+        <!-- Manual local camera registry; no exported entry point or background streaming. -->
+        <activity android:name=".CameraSettingsActivity" android:exported="false"
+            android:excludeFromRecents="true" android:screenOrientation="landscape" />
         <!-- User-invoked, local SDR patterns and finite speaker test. No external entry point. -->
         <activity
             android:name=".AvCalibrationActivity"

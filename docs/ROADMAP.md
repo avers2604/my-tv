@@ -100,3 +100,6 @@ TV and phone opt-in diagnostic with manual address/port/pin, dedicated Keystore 
 
 ## CON-01d: NSD publication and selection
 Temporary TV discovery advertisement, phone selection/resolution, manual out-of-band pin remains required. Fixed previous compile error. No background listener or control. See CONNECT.md.
+
+## CON-01e: QR identity provisioning
+Shared strict QR codec, TV QR image and phone in-app scanner with explicit confirmation; no session credential, no automatic remote actions. Manual entry remains; no camera permission on TV. See CONNECT.md for dependencies, license and testing gates. Still diagnostic, not full pairing.

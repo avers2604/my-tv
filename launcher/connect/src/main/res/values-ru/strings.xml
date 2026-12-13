@@ -19,4 +19,7 @@
     <string name="resolving">Определение локального адреса ТВ…</string>
     <string name="resolve_error">Не удалось определить локальный IPv4-адрес. Используйте ручной ввод.</string>
     <string name="resolved_unverified">Адрес найден. Введите точный отпечаток с экрана ТВ.</string>
+    <string name="qr_scan">Сканировать QR-код ТВ</string>
+    <string name="qr_prompt">Наведите камеру на код своего телевизора</string>
+    <string name="qr_error">Некорректный QR-код My TV или сканер недоступен. Используйте ручной ввод.</string>
 </resources>

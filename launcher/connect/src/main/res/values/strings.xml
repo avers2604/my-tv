@@ -19,4 +19,7 @@
     <string name="resolving">Resolving local TV address…</string>
     <string name="resolve_error">Could not resolve a private IPv4 TV address. Use manual entry.</string>
     <string name="resolved_unverified">Address found. Enter the exact fingerprint shown on the TV.</string>
+    <string name="qr_scan">Scan TV QR code</string>
+    <string name="qr_prompt">Scan only the code on your own TV</string>
+    <string name="qr_error">Invalid My TV QR code or scanner unavailable. Manual entry remains available.</string>
 </resources>

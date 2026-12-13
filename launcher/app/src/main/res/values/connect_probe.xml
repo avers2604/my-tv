@@ -5,4 +5,7 @@
     <string name="connect_probe_error">Could not start the test. Check Wi-Fi or Ethernet and VPN configuration.</string>
     <string name="connect_discovery_name">Discovery name: %1$s</string>
     <string name="connect_discovery_unavailable">Automatic discovery unavailable. Manual entry remains available.</string>
+    <string name="connect_qr_title">QR code</string>
+    <string name="connect_qr_manual">Manual details</string>
+    <string name="connect_qr_instruction">Scan this code in My TV Connect within two minutes. Identity test only.</string>
 </resources>

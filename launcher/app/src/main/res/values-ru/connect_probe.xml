@@ -5,4 +5,7 @@
     <string name="connect_probe_error">Не удалось начать проверку. Проверьте Wi-Fi или Ethernet и настройки VPN.</string>
     <string name="connect_discovery_name">Имя для поиска: %1$s</string>
     <string name="connect_discovery_unavailable">Автоматический поиск недоступен. Используйте ручной ввод.</string>
+    <string name="connect_qr_title">QR-код</string>
+    <string name="connect_qr_manual">Ручной ввод</string>
+    <string name="connect_qr_instruction">Отсканируйте код в My TV Connect в течение двух минут. Только проверка подлинности.</string>
 </resources>

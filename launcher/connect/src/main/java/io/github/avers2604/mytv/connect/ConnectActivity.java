@@ -1,6 +1,10 @@
 package io.github.avers2604.mytv.connect;
 
 import android.app.Activity;
+import android.content.Intent;
+import io.github.avers2604.mytv.protocol.ConnectQr;
+import com.google.zxing.integration.android.IntentIntegrator;
+import com.google.zxing.integration.android.IntentResult;
 import android.content.Context;
 import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
@@ -57,6 +61,10 @@ public final class ConnectActivity extends Activity {
         probe.setText(R.string.probe_title);
         probe.setOnClickListener(v->showProbe("", 0));
         layout.addView(probe);
+        Button qr = new Button(this);
+        qr.setText(R.string.qr_scan);
+        qr.setOnClickListener(v -> scanQr());
+        layout.addView(qr);
         status = label(16, 0xffcbd9e8);
         status.setText(R.string.ready);
         layout.addView(status);
@@ -66,8 +74,38 @@ public final class ConnectActivity extends Activity {
         setContentView(scroll);
     }
 
+    @SuppressWarnings("deprecation")
+    private void scanQr() {
+        cancelResolve();
+        stopDiscovery(R.string.ready);
+        try {
+            new IntentIntegrator(this)
+                    .setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
+                    .setPrompt(getString(R.string.qr_prompt))
+                    .setBeepEnabled(false).setBarcodeImageEnabled(false)
+                    .setTimeout(60_000L).initiateScan();
+        } catch (RuntimeException unavailable) {
+            status.setText(R.string.qr_error);
+        }
+    }
+
+    @Override @SuppressWarnings("deprecation")
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        IntentResult result = IntentIntegrator.parseActivityResult(requestCode, resultCode, data);
+        if (result == null) { super.onActivityResult(requestCode, resultCode, data); return; }
+        if (result.getContents() == null) return;
+        ConnectQr qr = ConnectQr.parse(result.getContents());
+        if (qr == null) { status.setText(R.string.qr_error); return; }
+        // Scan only fills the review form; the user explicitly confirms before network I/O.
+        showProbe(qr.address, qr.port, qr.fingerprint);
+    }
+
     private ConnectProbe activeProbe;
-    private void showProbe(String selectedAddress, int selectedPort){
+    private void showProbe(String selectedAddress, int selectedPort) {
+        showProbe(selectedAddress, selectedPort, "");
+    }
+
+    private void showProbe(String selectedAddress, int selectedPort, String selectedPin){
         LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(20),dp(8),dp(20),dp(8));
         android.widget.EditText address=new android.widget.EditText(this),port=new android.widget.EditText(this),pin=new android.widget.EditText(this);
@@ -75,6 +113,7 @@ public final class ConnectActivity extends Activity {
         port.setHint(R.string.probe_port);port.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         pin.setHint(R.string.probe_pin);pin.setSingleLine(true);
         address.setText(selectedAddress);
+        pin.setText(selectedPin);
         if (selectedPort > 0) port.setText(Integer.toString(selectedPort));
         form.addView(address);form.addView(port);form.addView(pin);
         new android.app.AlertDialog.Builder(this).setTitle(R.string.probe_title)

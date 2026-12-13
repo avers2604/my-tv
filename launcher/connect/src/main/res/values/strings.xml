@@ -54,4 +54,9 @@
     <string name="recovery_restored">Connection restored. The interrupted command was not resent. Check the TV before pressing again.</string>
     <string name="recovery_failed">Could not reconnect. Select the saved TV to try again. The interrupted command was not resent.</string>
     <string name="recovery_uncertain">Connection lost. The last command may have reached the TV; check before repeating.</string>
+    <string name="native_title">Find Android TV / Google TV</string>
+    <string name="native_searching">Looking for the built-in Remote v2 service…</string>
+    <string name="native_finished">Search finished. Names below are service advertisements, not verified TVs.</string>
+    <string name="native_error">Built-in remote discovery unavailable.</string>
+    <string name="native_unverified">Native pairing and control are not connected in this build. My TV Connect discovery remains separate.</string>
 </resources>

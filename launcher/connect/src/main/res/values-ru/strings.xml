@@ -54,4 +54,9 @@
     <string name="recovery_restored">Связь восстановлена. Прерванная команда не отправлена повторно. Проверьте ТВ перед следующим нажатием.</string>
     <string name="recovery_failed">Не удалось восстановить связь. Выберите сохранённый ТВ для новой попытки. Прерванная команда не отправлена повторно.</string>
     <string name="recovery_uncertain">Связь прервана. Последняя команда могла дойти до ТВ; проверьте перед повтором.</string>
+    <string name="native_title">Найти Android TV / Google TV</string>
+    <string name="native_searching">Поиск штатной службы Remote v2…</string>
+    <string name="native_finished">Поиск завершён. Ниже сетевые объявления, а не проверенные телевизоры.</string>
+    <string name="native_error">Не удалось выполнить поиск штатной службы пульта.</string>
+    <string name="native_unverified">Штатное сопряжение и управление пока не подключены. Поиск My TV Connect остаётся отдельным.</string>
 </resources>

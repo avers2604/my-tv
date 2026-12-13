@@ -18,3 +18,6 @@ One APK, separate rendering mode independent of home design. Automatic uses Acti
 
 ## Target device inventory
 Three TVs: iFFALCON iFF65Q72, iFF50Q72 (4K QLED 60 Hz) and TCL 32S65A (HD 1366x768). External audio TCL TS6110. Test actual Android display size separately from panel resolution. 4K artwork quality is a goal, not a requirement to decode full 4K on a 2 GiB-class TV; choose resolution according to memory, display metrics and measured performance. Preserve all existing wallpapers, themes and selected wallpaper on update; new collections are additive. No automatic change to performance mode based on brand or retail model alone. Test all three TVs separately; soundbar connection not assumed.
+
+## Google TV platform target
+Use existing Android TV OS application architecture and both home designs, without a separate APK by default. Verify installation and operation as a regular TV app before testing HOME selection on each Google TV firmware. Stock launcher, Google TV profiles and recommendations must not be disabled or bypassed. Test D-pad/Back/Home, settings dashboard, Apps-only mode, ambient and HDMI/CEC as supported. Chromecast with Google TV and Google TV Streamer are external HDMI devices; panel controls require attached TV capability. Support is a target, not a verified certification. No UI or manifest change to TV launcher in this increment.

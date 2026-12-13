@@ -124,3 +124,6 @@ One foreground retry after command transport failure for persistent grants, redi
 
 ## CON-02: reuse-first remote architecture (proposal)
 See docs/CONNECT_UPSTREAM_RESEARCH.md. Prefer standard Android TV Remote v2 for native keys/media and app launches where installed service supports them, retain custom Connect for launcher-specific functions. No source imported; upstream license/security issues must be resolved. Do not build APK yet.
+
+## CON-02a: Google TV and native discovery
+Google TV explicit target for My TV and Connect; independent phone-side native Remote v2 discovery implemented. Pairing/control, HOME replacement and hardware matrix pending. No APK requested. See CONNECT_UPSTREAM_RESEARCH.md.

@@ -89,6 +89,8 @@ public final class QuickSettingsActivity extends Activity {
         addRow(rows, R.drawable.ic_settings, R.string.quick_bluetooth, 0,
                 SystemSettings.intent(this, Settings.ACTION_BLUETOOTH_SETTINGS));
         addRow(rows, R.drawable.ic_settings, R.string.quick_sound, 0, SystemSettings.soundIntent(this));
+        addRow(rows, R.drawable.ic_settings, R.string.av_output_controls, null,
+                () -> AvOutputControls.show(this));
         addRow(rows, R.drawable.ic_picture, R.string.av_calibration, 0,
                 new Intent(this, AvCalibrationActivity.class));
         addRow(rows, R.drawable.ic_picture, R.string.av_profiles, null,

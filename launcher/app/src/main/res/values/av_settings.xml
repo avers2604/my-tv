@@ -78,4 +78,15 @@
     <string name="av_cap_platform">Detected TCL firmware family</string>
     <string name="av_cap_platform_unknown">Unknown / not identified</string>
     <string name="av_cap_platform_note">Firmware identification is informational; it does not enable any hardware writes.</string>
+    <string name="av_output_controls">Audio output and volume</string>
+    <string name="av_output_down">Volume −</string>
+    <string name="av_output_up">Volume +</string>
+    <string name="av_output_mute">Mute / unmute (system)</string>
+    <string name="av_output_report">Check audio outputs</string>
+    <string name="av_output_fixed">Android reports fixed volume. Use the TV or soundbar remote.</string>
+    <string name="av_output_note">Volume commands are sent to the TV audio system. Actual soundbar volume, active output and CEC delivery are not confirmed.</string>
+    <string name="av_output_sent">Volume command sent to Android</string>
+    <string name="av_output_arc_reported">ARC or eARC output is listed by Android; active routing is not confirmed.</string>
+    <string name="av_output_arc_unknown">ARC output not reported. This does not rule out vendor-managed ARC.</string>
+    <string name="av_output_formats">Reported encodings</string>
 </resources>

@@ -78,4 +78,15 @@
     <string name="av_cap_platform">Семейство прошивки TCL</string>
     <string name="av_cap_platform_unknown">Не определено</string>
     <string name="av_cap_platform_note">Определение семейства носит справочный характер и не разрешает изменение аппаратных параметров.</string>
+    <string name="av_output_controls">Аудиовыход и громкость</string>
+    <string name="av_output_down">Громкость −</string>
+    <string name="av_output_up">Громкость +</string>
+    <string name="av_output_mute">Звук вкл. / выкл. (система)</string>
+    <string name="av_output_report">Проверить аудиовыходы</string>
+    <string name="av_output_fixed">Android сообщает о фиксированной громкости. Используйте пульт телевизора или саундбара.</string>
+    <string name="av_output_note">Команды громкости передаются аудиосистеме телевизора. Реальная громкость саундбара, активный выход и доставка CEC не подтверждены.</string>
+    <string name="av_output_sent">Команда громкости передана Android</string>
+    <string name="av_output_arc_reported">Android сообщает о выходе ARC или eARC. Активный маршрут не подтверждён.</string>
+    <string name="av_output_arc_unknown">ARC не заявлен Android. Это не исключает ARC под управлением прошивки.</string>
+    <string name="av_output_formats">Заявленные форматы</string>
 </resources>

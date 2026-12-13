@@ -242,7 +242,7 @@ final class LiveWeatherView extends View {
             paint.setColor(0xffffffff);paint.setAlpha(Math.round(187*snow));
             for(int i=0;i<px.length;i++)canvas.drawOval(snowX[i],snowY[i],snowX[i]+0.003f*speed[i],snowY[i]+0.005f*speed[i],paint);
         }
-        if(selectedScene==LiveSceneOptions.Scene.WINDOW&&indoor!=null)indoor.window(canvas,landscapePhase,rain,night);
+        if(selectedScene==LiveSceneOptions.Scene.WINDOW&&indoor!=null)indoor.window(canvas,landscapePhase,rain,night,w/h);
         }
         int shade=SceneFade.combinedAlpha(homeShade,sceneFade.opacity());
         if(shade>0){paint.setColor(shade<<24);canvas.drawRect(0,0,1,1,paint);}

@@ -121,3 +121,6 @@ Explicit start/stop, trusted-only resume, volume commands, network callback, bou
 
 ## CON-01j: one-shot reconnect
 One foreground retry after command transport failure for persistent grants, rediscover same saved identity and verify TLS anew; never resend ambiguous command. VPN help explains user-controlled LAN/split tunneling; service still stops on network change and does not bypass VPN. Device testing pending. No APK requested.
+
+## CON-02: reuse-first remote architecture (proposal)
+See docs/CONNECT_UPSTREAM_RESEARCH.md. Prefer standard Android TV Remote v2 for native keys/media and app launches where installed service supports them, retain custom Connect for launcher-specific functions. No source imported; upstream license/security issues must be resolved. Do not build APK yet.

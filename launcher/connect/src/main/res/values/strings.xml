@@ -48,7 +48,7 @@
     <string name="trust_not_saved">Temporary access only; persistent grant not saved.</string>
     <string name="trust_failed">Saved access unavailable. Try a new PIN; no automatic trust reset.</string>
     <string name="network_help_title">Local network and VPN</string>
-    <string name="network_help_text">Connect works on the same home LAN. If VPN blocks LAN traffic, use the VPN app's own LAN access or split-tunneling settings if supported. Connect does not change VPN routes or bypass lockdown. Re-enable the TV background service after network changes.</string>
+    <string name="network_help_text">Connect works on the same home LAN. If VPN blocks LAN traffic, use the VPN application’s own LAN access or split-tunneling settings if supported. Connect does not change VPN routes or bypass lockdown. Re-enable the TV background service after network changes.</string>
     <string name="recovery_search">Connection lost. Searching for the same trusted TV…</string>
     <string name="recovery_connecting">Reconnecting to verified TV…</string>
     <string name="recovery_restored">Connection restored. The interrupted command was not resent. Check the TV before pressing again.</string>

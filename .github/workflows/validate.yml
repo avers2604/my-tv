@@ -142,6 +142,8 @@ jobs:
             *) exit 1 ;;
           esac
           bash ./gradlew --no-daemon --console=plain -I "$GITHUB_WORKSPACE/.github/ci/dependency_evidence.gradle" "${tasks}:myTvDependencyEvidence"
+          case "$MODULE" in tv|winter) dir=app ;; connect) dir=connect ;; esac
+          python3 "$GITHUB_WORKSPACE/.github/ci/dependency_evidence_review.py" "$dir/build/reports/dependencies"
       - name: Review merged release manifest
         env:
           MODULE: ${{ matrix.module }}
@@ -167,7 +169,7 @@ jobs:
             winter) dir=addons/winter-cabin/app ;;
             *) exit 1 ;;
           esac
-          python3 .github/ci/dependency_osv.py "$dir/build/reports/dependencies/cyclonedx.json"
+          python3 .github/ci/dependency_osv.py "$dir/build/reports/dependencies/cyclonedx.json" --module "$MODULE"
       - name: Build debug APK (manual runs only)
         if: github.event_name == 'workflow_dispatch' && inputs.build_apk
         env:

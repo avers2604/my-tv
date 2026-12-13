@@ -47,3 +47,23 @@ class DependencySecurityTest(unittest.TestCase):
     def test_empty_inventory_not_clean(self):
         with self.assertRaises(ValueError):
             scan({"bomFormat":"CycloneDX","components":[]},lambda _: {})
+
+    def test_confirmed_empty_winter_inventory(self):
+        empty={"schema":2,"module":":app","configuration":"releaseRuntimeClasspath",
+               "components":[],"edges":{"@root":[]}}
+        bom,_=build(empty,"winter","abc")
+        def never_send(_):
+            self.fail("Empty graph must not query OSV")
+        report=scan(bom,never_send,inventory=empty,module="winter")
+        self.assertEqual("not-applicable",report["status"])
+        self.assertEqual(0,report["queries"])
+        self.assertEqual([],report["findings"])
+        for bad in (None, {**empty,"edges":{}}, {**empty,"components":[{}]},
+                    {**empty,"configuration":"debugRuntimeClasspath"}):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):
+                scan(bom,never_send,inventory=bad,module="winter")
+        with self.assertRaises(ValueError):
+            scan(bom,never_send,inventory=empty,module="connect")
+        bom["dependencies"]=[]
+        with self.assertRaises(ValueError):
+            scan(bom,never_send,inventory=empty,module="winter")

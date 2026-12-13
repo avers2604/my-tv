@@ -55,3 +55,5 @@ HW-01: prepared local read-only ADB inventory tool and four-TV physical Java acc
 SEC-01 / LIB-15e: previous CI #103 all modules passed. Tightened merged-manifest checks for AndroidX and OSV response validation; OSV enabled on acceptance branch pushes, no APK. Await actual CI and advisory report, no vulnerability-free claim. Licenses/checksum approval and hardware gates still open.
 
 SEC-02: candidate release compile/runtime Gradle lockfile and observed SHA-256/POM license evidence exporter. No approved hashes, active locks or complete license audit yet; CI evidence pending. No APK or device work.
+
+SEC-03: diagnosed CI #104 Winter false rejection from downloaded artifact: zero release Maven components. Narrow confirmed-empty status not-applicable; evidence consistency checks and clear CI summary. Prior Connect OSV passed, TV job #104 cancelled by newer push. Actual #105/new CI and license/hash review pending; no APK.

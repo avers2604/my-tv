@@ -33,7 +33,26 @@ def post(payload):
             raise ValueError("OSV response exceeds cap")
         return json.loads(raw)
 
-def scan(bom, send=post):
+def confirmed_empty(bom, inventory, module):
+    """Only the currently dependency-free Winter runtime, corroborated by Gradle."""
+    if module!="winter" or not isinstance(inventory,dict):
+        return False
+    if (inventory.get("schema")!=2 or inventory.get("module")!=":app"
+            or inventory.get("configuration")!="releaseRuntimeClasspath"
+            or inventory.get("components")!=[] or inventory.get("edges")!={"@root":[]}):
+        return False
+    metadata=bom.get("metadata",{})
+    root=metadata.get("component",{}) if isinstance(metadata,dict) else {}
+    return (bom.get("bomFormat")=="CycloneDX" and bom.get("specVersion")=="1.5"
+            and isinstance(root,dict) and root.get("type")=="application"
+            and root.get("bom-ref")=="mytv:winter"
+            and bom.get("components")==[]
+            and bom.get("dependencies")==[{"ref":"mytv:winter","dependsOn":[]}])
+
+def scan(bom, send=post, *, inventory=None, module=None):
+    if confirmed_empty(bom,inventory,module):
+        return {"status":"not-applicable","queries":0,"findings":[],
+                "coverage":"Confirmed empty Winter release runtime Maven graph; excludes Android OS, build and test dependencies"}
     findings=[]
     entries=queries(bom)
     for start in range(0,len(entries),50):
@@ -77,14 +96,18 @@ def scan(bom, send=post):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bom",type=Path)
+    parser.add_argument("--module",choices=["tv","connect","winter"])
     args=parser.parse_args()
     output=args.bom.with_name("osv-review.json")
     try:
-        report=scan(json.loads(args.bom.read_text()))
+        inventory=json.loads(args.bom.with_name("releaseRuntimeClasspath.json").read_text()) if args.module else None
+        report=scan(json.loads(args.bom.read_text()),inventory=inventory,module=args.module)
     except (OSError,ValueError,KeyError,TypeError,URLError) as exc:
         output.write_text(json.dumps({"status":"incomplete","error":str(exc)},indent=2)+"\n")
+        print("OSV incomplete:",str(exc)[:500])
         raise SystemExit("OSV scan incomplete")
     output.write_text(json.dumps(report,indent=2)+"\n")
+    print(json.dumps(report,ensure_ascii=True))
     if report["findings"]:
         raise SystemExit("Known advisory matches: review before release")
 

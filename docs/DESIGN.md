@@ -65,3 +65,5 @@ Fireplace remains full-frame firebox only: layered flame gradients, bounded mult
 Weather atmosphere adds procedural sunlight, gradient cloud layers, horizon haze, compressed mirrored scenery, water tint and perspective ripple/glint paths. Full profile only mirrors scenery; weak profile retains water motion with fewer elements. No captured frame or offscreen buffer. Artistic light position and approximate reflection/soft clouds are not physical simulation.
 
 Aquarium uses separate lazy procedural renderer with shaded fish silhouettes, tail/fin articulation, periodic swim paths, layered plants, seabed and caustic-like light. No room or assets; weak profile reduces detail only. Fullscreen preview remains UI-free. Actual visuals and GPU cost require device checks.
+
+Petersburg is an original stylized composite waterfront, not a geographically exact skyline. All profiles show Lakhta-inspired tower, fortress spire and St Isaac-inspired dome; only normal profile adds detailed facades and bridge ornament. Shared weather, night lighting and water reflection remain unchanged.

@@ -230,6 +230,12 @@ final class RemoteKeys {
         if (doublePresses != null) doublePresses.cancelAll();
     }
 
+    /** Called only by explicit remote-editor changes or diagnostic entry. */
+    static void cancelPendingGestures() {
+        cancelDoublePresses();
+        if (presses != null) presses.cancelPending();
+    }
+
     static boolean handle(Context ctx, KeyEvent event, String app, String holdApp, String twice) {
         if (twice == null) return handle(ctx, event, app, holdApp);
         if (app == null) return false;
@@ -301,6 +307,15 @@ final class RemoteKeys {
                 first.accept(holdApp);
             };
             timer.post(press.hold, HOLD_MS);
+        }
+
+        void cancelPending() {
+            for (Press press : buttons.values()) {
+                if (press.hold != null) timer.cancel(press.hold);
+                press.hold = null;
+                press.owners.clear();
+                if (press.downAt > press.upAt) press.fired = true;
+            }
         }
 
         /** Drops this helper from every pending hold, cancelling a hold it was the last to own. */

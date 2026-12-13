@@ -14,8 +14,9 @@ import java.util.Set;
 
 /** Device-local editor. Existing TV shortcuts take precedence. No new accessibility permissions. */
 final class RemoteEditor {
-    private static final String KEY = "remote_editor_bindings_v1";
-    private static final int LIMIT = 16;
+    private static final int LIMIT = RemoteProfileStore.LIMIT;
+    private static final int[] PROFILES = {R.string.remote_profile_main, R.string.remote_profile_family,
+            R.string.remote_profile_extra};
     private static final String[] TARGETS = {
         TvAction.PICTURE.id, TvAction.SOUND.id, TvAction.TRICOLOR.id, TvAction.QUICK_CONTROL.id,
         TvAction.VOLUME_UP.id, TvAction.VOLUME_DOWN.id, TvAction.MUTE.id,
@@ -31,9 +32,14 @@ final class RemoteEditor {
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
     }
+    private static int active(Context c) {
+        return RemoteProfileStore.safe(prefs(c).getInt(RemoteProfileStore.ACTIVE, 0));
+    }
+    private static String key(Context c) { return RemoteProfileStore.key(active(c)); }
+
     private static List<RemoteBinding> bindings(Context c) {
         List<RemoteBinding> result = new ArrayList<>();
-        Set<String> entries = prefs(c).getStringSet(KEY, Collections.emptySet());
+        Set<String> entries = prefs(c).getStringSet(key(c), Collections.emptySet());
         if (entries == null) return result;
         List<String> sorted = new ArrayList<>(entries);
         Collections.sort(sorted);
@@ -103,23 +109,135 @@ final class RemoteEditor {
     private static void showList(Activity a, Runnable changed) {
         RemoteKeys.cancelDoublePresses();
         List<RemoteBinding> current = bindings(a);
-        String[] rows = new String[current.size() + 2];
-        rows[0] = a.getString(R.string.remote_edit_add);
-        rows[1] = a.getString(R.string.remote_edit_brand);
+        String[] rows = new String[current.size() + 4];
+        rows[0] = a.getString(R.string.remote_profile_active, a.getString(PROFILES[active(a)]));
+        rows[1] = a.getString(R.string.remote_profile_diagnostics);
+        rows[2] = a.getString(R.string.remote_edit_add);
+        rows[3] = a.getString(R.string.remote_edit_brand);
         for (int i = 0; i < current.size(); i++) {
             RemoteBinding b = current.get(i);
-            rows[i + 2] = bindingLabel(b) + " · " + label(a, b.tap)
+            rows[i + 4] = bindingLabel(b) + " · " + label(a, b.tap)
                     + (b.twice == null ? "" : " / 2×: " + label(a, b.twice))
                     + (b.hold == null ? "" : " / " + label(a, b.hold));
         }
         new AlertDialog.Builder(a).setTitle(R.string.remote_edit_title).setItems(rows, (d, which) -> {
-            if (which == 0) capture(a, changed, "");
-            else if (which == 1) new AlertDialog.Builder(a).setTitle(R.string.remote_edit_brand)
+            if (which == 0) profiles(a, changed);
+            else if (which == 1) diagnose(a, changed);
+            else if (which == 2) capture(a, changed, "");
+            else if (which == 3) new AlertDialog.Builder(a).setTitle(R.string.remote_edit_brand)
                     .setItems(RemoteBinding.PHYSICAL, (choice, index) ->
                             capture(a, changed, RemoteBinding.PHYSICAL[index]))
                     .setNegativeButton(android.R.string.cancel, null).show();
-            else edit(a, changed, current.get(which - 2));
+            else edit(a, changed, current.get(which - 4));
         }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private static void profiles(Activity a, Runnable changed) {
+        int slot = active(a);
+        String[] rows = {
+                a.getString(R.string.remote_profile_switch),
+                a.getString(R.string.remote_profile_copy),
+                a.getString(R.string.remote_profile_snapshot),
+                a.getString(R.string.remote_profile_restore),
+                a.getString(R.string.remote_profile_reset)
+        };
+        new AlertDialog.Builder(a).setTitle(a.getString(R.string.remote_profile_active, a.getString(PROFILES[slot])))
+                .setItems(rows, (d, which) -> {
+                    if (which < 2) chooseProfile(a, changed, slot, which == 1);
+                    else if (which == 2) confirm(a, R.string.remote_profile_snapshot_confirm, () -> {
+                        Set<String> copy = RemoteProfileStore.validated(prefs(a).getStringSet(
+                                RemoteProfileStore.key(slot), Collections.emptySet()));
+                        if (copy == null) invalid(a);
+                        else prefs(a).edit().putStringSet(RemoteProfileStore.backupKey(slot), copy).apply();
+                        profiles(a, changed);
+                    });
+                    else if (which == 3) {
+                        if (!prefs(a).contains(RemoteProfileStore.backupKey(slot))) {
+                            Toast.makeText(a, R.string.remote_profile_no_snapshot, Toast.LENGTH_SHORT).show();
+                            profiles(a, changed);
+                        } else confirm(a, R.string.remote_profile_restore_confirm, () -> {
+                            Set<String> copy = RemoteProfileStore.validated(prefs(a).getStringSet(
+                                    RemoteProfileStore.backupKey(slot), Collections.emptySet()));
+                            if (copy == null || hasConflict(a, copy)) invalid(a);
+                            else {
+                                RemoteKeys.cancelPendingGestures();
+                                prefs(a).edit().putStringSet(RemoteProfileStore.key(slot), copy).apply();
+                                changed.run();
+                            }
+                            profiles(a, changed);
+                        });
+                    } else confirm(a, R.string.remote_profile_reset_confirm, () -> {
+                        RemoteKeys.cancelPendingGestures();
+                        prefs(a).edit().remove(RemoteProfileStore.key(slot)).apply();
+                        changed.run();
+                        profiles(a, changed);
+                    });
+                }).setNegativeButton(android.R.string.cancel, (d, w) -> showList(a, changed)).show();
+    }
+
+    private static void chooseProfile(Activity a, Runnable changed, int source, boolean copy) {
+        String[] names = new String[PROFILES.length];
+        for (int i = 0; i < names.length; i++) names[i] = a.getString(PROFILES[i]);
+        new AlertDialog.Builder(a).setTitle(copy ? R.string.remote_profile_copy : R.string.remote_profile_switch)
+                .setItems(names, (d, target) -> {
+                    if (target == source) { profiles(a, changed); return; }
+                    if (copy) confirm(a, R.string.remote_profile_copy_confirm, () -> {
+                        Set<String> values = RemoteProfileStore.validated(prefs(a).getStringSet(
+                                RemoteProfileStore.key(source), Collections.emptySet()));
+                        if (values == null || hasConflict(a, values)) invalid(a);
+                        else prefs(a).edit().putStringSet(RemoteProfileStore.key(target), values).apply();
+                        profiles(a, changed);
+                    });
+                    else {
+                        Set<String> values = RemoteProfileStore.validated(prefs(a).getStringSet(
+                                RemoteProfileStore.key(target), Collections.emptySet()));
+                        if (values == null || hasConflict(a, values)) {
+                            invalid(a); profiles(a, changed); return;
+                        }
+                        RemoteKeys.cancelPendingGestures();
+                        prefs(a).edit().putInt(RemoteProfileStore.ACTIVE, target).apply();
+                        changed.run(); profiles(a, changed);
+                    }
+                }).setNegativeButton(android.R.string.cancel, (d, w) -> profiles(a, changed)).show();
+    }
+
+    private static boolean hasConflict(Context c, Set<String> records) {
+        for (String raw : records) {
+            RemoteBinding b = RemoteBinding.decode(raw);
+            if (b == null || conflict(c, b.key, b.scan)) return true;
+        }
+        return false;
+    }
+
+    private static void invalid(Activity a) {
+        Toast.makeText(a, R.string.remote_profile_invalid, Toast.LENGTH_LONG).show();
+    }
+    private static void confirm(Activity a, int message, Runnable action) {
+        new AlertDialog.Builder(a).setMessage(message)
+                .setPositiveButton(android.R.string.ok, (d, w) -> action.run())
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private static void diagnose(Activity a, Runnable changed) {
+        RemoteKeys.cancelPendingGestures();
+        AlertDialog dialog = new AlertDialog.Builder(a).setTitle(R.string.remote_profile_diagnostics)
+                .setMessage(R.string.remote_profile_diag_help)
+                .setPositiveButton(android.R.string.ok, (d, w) -> showList(a, changed)).create();
+        dialog.setOnKeyListener((d, key, event) -> {
+            if (!RemoteBinding.candidate(key)) return false;
+            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+                int scan = event.getScanCode();
+                boolean assigned = false;
+                for (RemoteBinding b : bindings(a)) if (b.matches(key, scan)) assigned = true;
+                String status = a.getString(conflict(a, key, scan) ? R.string.remote_edit_conflict
+                        : assigned ? R.string.remote_visual_learned : R.string.remote_visual_unlearned);
+                dialog.setMessage(keyLabel(key, scan) + "\n" + status + "\n\n"
+                        + a.getString(R.string.remote_profile_diag_help));
+            }
+            return true;
+        });
+        dialog.show();
+        TclRemote.captureKeys(dialog);
     }
 
     private static String keyLabel(int key, int scan) {
@@ -244,11 +362,11 @@ final class RemoteEditor {
     }
 
     private static void save(Context c, RemoteBinding binding, boolean remove) {
-        RemoteKeys.cancelDoublePresses();
+        RemoteKeys.cancelPendingGestures();
         Set<String> next = new HashSet<>();
         for (RemoteBinding b : bindings(c))
             if (!b.matches(binding.key, binding.scan)) next.add(b.encode());
         if (!remove && next.size() < LIMIT) next.add(binding.encode());
-        prefs(c).edit().putStringSet(KEY, next).apply();
+        prefs(c).edit().putStringSet(key(c), next).apply();
     }
 }

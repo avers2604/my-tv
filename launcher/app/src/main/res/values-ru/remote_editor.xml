@@ -34,4 +34,21 @@
     <string name="remote_context_explanation">Как работают контексты</string>
     <string name="remote_context_help">Отдельное действие выполняется, если окно главного экрана My TV имеет фокус в момент выполнения команды. В остальных окнах используется общее назначение. HDMI и сторонние приложения пока нельзя надёжно различить на всех ТВ. Для двойного или долгого нажатия сначала задайте общее действие.</string>
     <string name="remote_context_enable_base">Сначала назначьте общее действие для этого типа нажатия.</string>
+    <string name="remote_profile_main">Основной</string>
+    <string name="remote_profile_family">Семейный</string>
+    <string name="remote_profile_extra">Дополнительный</string>
+    <string name="remote_profile_active">Профиль пульта: %1$s</string>
+    <string name="remote_profile_switch">Переключить профиль</string>
+    <string name="remote_profile_copy">Копировать профиль в другой слот</string>
+    <string name="remote_profile_snapshot">Создать локальную резервную копию</string>
+    <string name="remote_profile_restore">Восстановить резервную копию</string>
+    <string name="remote_profile_reset">Очистить активный профиль</string>
+    <string name="remote_profile_snapshot_confirm">Заменить локальную резервную копию этого профиля?</string>
+    <string name="remote_profile_restore_confirm">Заменить активные назначения из резервной копии?</string>
+    <string name="remote_profile_copy_confirm">Заменить назначения выбранного профиля? Его резервная копия сохранится.</string>
+    <string name="remote_profile_reset_confirm">Очистить пользовательские назначения этого профиля? Другие профили, резервная копия и штатные назначения сохранятся.</string>
+    <string name="remote_profile_no_snapshot">Локальной резервной копии нет.</string>
+    <string name="remote_profile_invalid">Профиль повреждён или содержит конфликт. Изменения не внесены.</string>
+    <string name="remote_profile_diagnostics">Диагностика дополнительных кнопок</string>
+    <string name="remote_profile_diag_help">Нажмите дополнительную или фирменную кнопку. Отображаются коды и назначения только событий, полученных My TV. Штатные кнопки защищены. OK — выход.</string>
 </resources>

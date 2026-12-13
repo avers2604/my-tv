@@ -34,4 +34,21 @@
     <string name="remote_context_explanation">How contexts work</string>
     <string name="remote_context_help">Home override applies only when My TV Home has window focus at action execution. Other windows use the general assignment. HDMI and other apps cannot be reliably distinguished on every TV yet. Enable a general double or long action first to preserve gesture timing.</string>
     <string name="remote_context_enable_base">Set the general action for this gesture first.</string>
+    <string name="remote_profile_main">Main</string>
+    <string name="remote_profile_family">Family</string>
+    <string name="remote_profile_extra">Extra</string>
+    <string name="remote_profile_active">Remote profile: %1$s</string>
+    <string name="remote_profile_switch">Switch profile</string>
+    <string name="remote_profile_copy">Copy active profile to another slot</string>
+    <string name="remote_profile_snapshot">Save local backup</string>
+    <string name="remote_profile_restore">Restore local backup</string>
+    <string name="remote_profile_reset">Clear active profile</string>
+    <string name="remote_profile_snapshot_confirm">Replace the local backup of this profile?</string>
+    <string name="remote_profile_restore_confirm">Replace active assignments with the local backup?</string>
+    <string name="remote_profile_copy_confirm">Replace assignments in the selected profile? Its backup is not changed.</string>
+    <string name="remote_profile_reset_confirm">Clear this profile’s custom assignments? Other profiles, backup and built-in shortcuts are preserved.</string>
+    <string name="remote_profile_no_snapshot">No local backup exists.</string>
+    <string name="remote_profile_invalid">Profile invalid or conflicting. No changes were made.</string>
+    <string name="remote_profile_diagnostics">Spare button diagnostics</string>
+    <string name="remote_profile_diag_help">Press an additional or branded key. Codes and assignment status are shown only for events delivered to My TV. Standard controls remain protected. OK exits.</string>
 </resources>

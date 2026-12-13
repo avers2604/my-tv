@@ -106,6 +106,9 @@ public final class QuickSettingsActivity extends Activity {
             addRow(rows, R.drawable.ic_picture, R.string.av_native_settings, 0, nativeAv);
         }
         addRow(rows, R.drawable.ic_picture, R.string.ambient_catalog_title, null, this::showAmbientCatalog);
+        addRow(rows,R.drawable.ic_picture,R.string.ambient_home_wallpaper,
+            getString(HomeLiveWallpaper.enabled(choices.getString(HomeLiveWallpaper.KEY,HomeLiveWallpaper.STATIC))
+                ?R.string.on:R.string.off),()->showHomeWallpaperChoice(choices));
         int sleepMinutes = SleepTimer.minutesLeft(this);
         TextView sleepStatus = addRow(rows, R.drawable.ic_settings, R.string.sleep_timer,
                 sleepMinutes > 0 ? getString(R.string.watch_remaining, sleepMinutes) : getString(R.string.off),
@@ -171,6 +174,20 @@ public final class QuickSettingsActivity extends Activity {
         row.setOnClickListener(v -> action.run());
         rows.addView(row);
         return hint;
+    }
+
+    private void showHomeWallpaperChoice(SharedPreferences choices){
+        boolean enabled=HomeLiveWallpaper.enabled(choices.getString(HomeLiveWallpaper.KEY,HomeLiveWallpaper.STATIC));
+        CharSequence[] options={getString(R.string.ambient_home_static),getString(R.string.ambient_catalog_weather)};
+        new AlertDialog.Builder(this).setTitle(R.string.ambient_home_wallpaper)
+            .setSingleChoiceItems(options,enabled?1:0,(dialog,index)->{
+                dialog.dismiss();
+                if((index==1)!=enabled){
+                    choices.edit().putString(HomeLiveWallpaper.KEY,index==1?HomeLiveWallpaper.WEATHER:HomeLiveWallpaper.STATIC)
+                        .putLong(Config.SETTINGS_REVISION_KEY,choices.getLong(Config.SETTINGS_REVISION_KEY,0)+1).apply();
+                }
+                finish();
+            }).setNegativeButton(android.R.string.cancel,null).show();
     }
 
     private void showAmbientCatalog() {

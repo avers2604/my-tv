@@ -6,4 +6,6 @@
     <string name="ambient_catalog_cabin">Зимняя комната</string>
     <string name="ambient_catalog_system">Системные настройки заставки</string>
     <string name="ambient_catalog_weather">Живая погода · анимированный пейзаж</string>
+    <string name="ambient_home_wallpaper">Живые обои главного экрана</string>
+    <string name="ambient_home_static">Прежние обои и тема</string>
 </resources>

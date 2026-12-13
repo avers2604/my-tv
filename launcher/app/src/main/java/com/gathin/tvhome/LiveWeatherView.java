@@ -23,7 +23,8 @@ final class LiveWeatherView extends View {
     private final float[] px,py,speed,rainX,rainY,snowX,snowY,cloudX,waterX,fogX;
     private final Shader daySky=gradient(0xff185b94,0xff9ec8da),
         greySky=gradient(0xff45566a,0xff98a8b4),nightSky=gradient(0xff06101f,0xff233547);
-    private boolean active,initialized;
+    private boolean active,initialized,motionEnabled=true;
+    private int homeShade;
     private long lastFrame;
     private float cloud,rain,snow,fog,night,wind;
     private WeatherMotion.Target target=WeatherMotion.target(-1,-1,Double.NaN,Double.NaN,Double.NaN,
@@ -50,6 +51,8 @@ final class LiveWeatherView extends View {
         cloudX=px.clone();waterX=px.clone();fogX=px.clone();
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);setFocusable(false);
     }
+    void setMotionEnabled(boolean enabled){motionEnabled=enabled;sync();}
+    void setHomeShade(int percent){homeShade=Math.max(0,Math.min(100,percent))*255/100;invalidate();}
     void setActive(boolean value){active=value;sync();}
     private boolean running(){
         return active&&isAttachedToWindow()&&getWindowVisibility()==VISIBLE&&hasWindowFocus()&&isShown();
@@ -76,7 +79,7 @@ final class LiveWeatherView extends View {
         target=WeatherMotion.target(fresh?r.weatherCode:-1,fresh?r.isDay:-1,
             fresh?r.cloudCover:Double.NaN,fresh?r.windSpeed:Double.NaN,fresh?r.windDirection:Double.NaN,
             fresh?r.rain:Double.NaN,fresh?r.snowfall:Double.NaN,fresh?r.showers:Double.NaN,hour<7||hour>=19);
-        if(!initialized){
+        if(!initialized||!motionEnabled){
             cloud=target.cloud;rain=target.rain;snow=target.snow;fog=target.fog;night=target.night;wind=target.wind;
             initialized=true;
         }
@@ -114,7 +117,7 @@ final class LiveWeatherView extends View {
         float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;
         long now=SystemClock.uptimeMillis();
         boolean visible=running();
-        float dt=visible&&lastFrame>0?Math.min(0.1f,Math.max(0,(now-lastFrame)/1000f)):0;
+        float dt=visible&&motionEnabled&&lastFrame>0?Math.min(0.1f,Math.max(0,(now-lastFrame)/1000f)):0;
         lastFrame=visible?now:0;step(dt);
         int saved=canvas.save();canvas.scale(w,h);
         skyLayer(canvas,daySky,1);skyLayer(canvas,greySky,Math.max(cloud*0.8f,fog*0.75f));
@@ -153,7 +156,8 @@ final class LiveWeatherView extends View {
             paint.setColor(0xffffffff);paint.setAlpha(Math.round(187*snow));
             for(int i=0;i<px.length;i++)canvas.drawOval(snowX[i],snowY[i],snowX[i]+0.003f*speed[i],snowY[i]+0.005f*speed[i],paint);
         }
+        if(homeShade>0){paint.setColor(homeShade<<24);canvas.drawRect(0,0,1,1,paint);}
         canvas.restoreToCount(saved);removeCallbacks(frame);
-        if(running())postDelayed(frame,LiveWeatherPolicy.frameMs(weak));
+        if(running()&&motionEnabled)postDelayed(frame,LiveWeatherPolicy.frameMs(weak));
     }
 }

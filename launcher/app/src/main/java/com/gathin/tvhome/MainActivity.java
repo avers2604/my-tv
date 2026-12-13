@@ -149,6 +149,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private String pendingCameraInset;
     private android.app.AlertDialog cameraInsetChooser;
     private WallpaperPlayer wallpaperPlayer;
+    private LiveWeatherView homeLiveWeather;
     private GlassView glass;
     private View ambient;
     private TextView heroName;
@@ -492,7 +493,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // signal level, so only it needs this minute's binder calls (about 7 ms on the UI thread).
             if (festive) updateWifiLabel();
             sky.update();
-            wallpaperPlayer.update();
+            if(wallpaperPlayer!=null)wallpaperPlayer.update();
             handler.postDelayed(this, MINUTE_MS);
         }
     };
@@ -558,13 +559,22 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // black under it is a second full-screen fill on every frame for nothing. The starting window still uses
         // the theme's background, so launch looks the same.
         getWindow().setBackgroundDrawable(null);
-        wallpaperPlayer = new WallpaperPlayer(this, root, cfg);
+        boolean liveHome=HomeLiveWallpaper.enabled(getSharedPreferences(Config.SETTINGS_NAME,MODE_PRIVATE)
+            .getString(HomeLiveWallpaper.KEY,HomeLiveWallpaper.STATIC));
+        if(!liveHome)wallpaperPlayer = new WallpaperPlayer(this, root, cfg);
         View homeBackdrop = findViewById(R.id.homeBackdrop);
-        if (homeBackdrop != null && (!cfg.wallpapers.isEmpty() || cfg.skyIntensity > 0)) {
+        if (homeBackdrop != null && (liveHome || !cfg.wallpapers.isEmpty() || cfg.skyIntensity > 0)) {
             homeBackdrop.setVisibility(View.GONE);
         }
         sky = findViewById(R.id.sky);
-        sky.setIntensity(cfg.skyIntensity);
+        sky.setIntensity(liveHome?0:cfg.skyIntensity);
+        if(liveHome){
+            homeLiveWeather=new LiveWeatherView(this);
+            homeLiveWeather.setMotionEnabled(HomeLiveWallpaper.animated(cfg.animations,cfg.reducedMotion));
+            homeLiveWeather.setHomeShade(Math.max(35,cfg.wallpaperDim));
+            root.addView(homeLiveWeather,root.indexOfChild(sky)+1,
+                new FrameLayout.LayoutParams(-1,-1));
+        }
         glass = findViewById(R.id.glass);
         glass.setStyle(cfg.glassStyle);
         if (festive) glass.setAccent(festival.accentColor());
@@ -588,7 +598,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         glowStyle = cfg.glowStyle;
         heroDotsShown = cfg.cinematicDots;
         cinematicWhiteFocus = cfg.cinematicWhiteFocus;
-        heroArtAlpha = cfg.cinematicArt / 100f;
+        heroArtAlpha = liveHome?0f:cfg.cinematicArt / 100f;
         if (cinematic) setUpCinematicShelf(cfg.cinematicScrim);
         // dock_title false: the name above the dock (and the cinematic lines under it) never shows; the glow
         // still follows the dock.
@@ -1273,7 +1283,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (showStats) startStats();
         if (gameDay != null) gameDay.start();
         sky.update();
-        wallpaperPlayer.start();
+        if(wallpaperPlayer!=null)wallpaperPlayer.start();
+        if(homeLiveWeather!=null)homeLiveWeather.setActive(true);
         handler.postDelayed(minuteTick, MINUTE_MS);
         if (festive && lamp != null) {
             lamp.start();
@@ -1458,7 +1469,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         cancelHoldOk();
         root.removeCallbacks(showIdleClock);
         endReorder();   // Home or another app while reordering keeps the order so far
-        wallpaperPlayer.stop();
+        if(homeLiveWeather!=null)homeLiveWeather.setActive(false);
+        if(wallpaperPlayer!=null)wallpaperPlayer.stop();
         stopAmbientAnimation();
         hero.animate().cancel();
         ambient.animate().cancel();
@@ -1514,7 +1526,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         heroArtKey = null;
         heroArt.setImageDrawable(null);
         watchingStrip.trimMemory();
-        wallpaperPlayer.releaseForMemoryPressure();
+        if(wallpaperPlayer!=null)wallpaperPlayer.releaseForMemoryPressure();
         tileRefresh.invalidate();
     }
 
@@ -1523,6 +1535,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         super.onWindowFocusChanged(hasFocus);
         remoteHomeFocused = hasFocus && resumed;
         if (hasFocus) {
+            boolean wantsLive=HomeLiveWallpaper.enabled(getSharedPreferences(Config.SETTINGS_NAME,MODE_PRIVATE)
+                .getString(HomeLiveWallpaper.KEY,HomeLiveWallpaper.STATIC));
+            if(resumed&&!isFinishing()&&wantsLive!=(homeLiveWeather!=null)){
+                recreate();return;
+            }
             root.post(this::openPendingCameraInset);
             startPendingSettingsReorder();
             if (libraryFocusPending && appLibrary == null) focusLibrary();
@@ -1568,7 +1585,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             unregisterReceiver(storageReceiver);
             waitingForStorage = false;
         }
-        wallpaperPlayer.close();
+        if(homeLiveWeather!=null)homeLiveWeather.setActive(false);
+        if(wallpaperPlayer!=null)wallpaperPlayer.close();
         ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);   // as registered
         TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
         if (tim != null) tim.unregisterCallback(inputCallback);

@@ -49,3 +49,5 @@ Live wallpaper chooser: three original stylized scenes, shared weather/day-night
 Artistic live scenes use original procedural gradients and geometry, independent of local weather: decorative aurora, fictional planet/starfield, flowing abstract color. Existing Home/ClockActivity lifecycle and weak hardware budgets apply. These are stylized first-pass scenes; no photorealistic assets or real aurora forecast. UI thumbnail gallery and advanced GPU effects remain planned.
 
 Indoor scenes: stylized procedural fireplace and aquarium, plus a weather-aware window view with glass drops only during rain. No sound, video or network changes. Home and manual Ambient share scene IDs and hardware budgets; real device frame pacing remains to be validated.
+
+Owner correction: full-screen firebox close-up only, and edge-to-edge window with exterior view only; no clock overlay on these two explicit manual scenes. Static actual-renderer thumbnails in native list, no moving gallery backgrounds. Home controls remain above wallpaper; hardware validation pending.

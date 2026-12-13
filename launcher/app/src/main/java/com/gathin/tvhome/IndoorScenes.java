@@ -17,7 +17,7 @@ final class IndoorScenes {
     private final Matrix transform=new Matrix();
     private final int flames,fish;
     private final float[] x,y,size;
-    private final Shader room=new LinearGradient(0,0,0,1,0xff292127,0xff100c10,Shader.TileMode.CLAMP);
+    private final Shader firebox=new LinearGradient(0,0,0,1,0xff090708,0xff2b1510,Shader.TileMode.CLAMP);
     private final Shader water=new LinearGradient(0,0,0,1,0xff16485d,0xff031c29,Shader.TileMode.CLAMP);
     private final Shader fire=new LinearGradient(0,-1,0,0,new int[]{0xffff723b,0xffffbd55,0xffffe0a1},null,Shader.TileMode.CLAMP);
     private final Shader glow=new RadialGradient(0,0,1,new int[]{0x80e77b33,0x00e77b33},null,Shader.TileMode.CLAMP);
@@ -38,22 +38,23 @@ final class IndoorScenes {
         p.setShader(shader);p.setAlpha(255);c.drawRect(0,0,1,1,p);p.setShader(null);
     }
     void fireplace(Canvas c,float phase){
-        background(c,room);
-        rect(c,0xff504039,.19f,.12f,.81f,.82f);
-        rect(c,0xff21191a,.25f,.19f,.75f,.76f);
+        // Entire frame is the interior of the firebox, not a room or a TV frame.
+        background(c,firebox);
         for(int row=0;row<5;row++){
-            float yy=.13f+row*.13f;
-            rect(c,0xff382c2a,.19f,yy,.25f,yy+.005f);
-            rect(c,0xff382c2a,.75f,yy,.81f,yy+.005f);
+            float yy=.08f+row*.16f;
+            rect(c,0xff160d0b,0,yy,1,yy+.003f);
+            for(int col=0;col<6;col++){
+                float xx=(col+(row%2)*.5f)/6f;
+                rect(c,0xff160d0b,xx,yy,xx+.002f,yy+.16f);
+            }
         }
-        transform.reset();transform.setScale(.45f,.49f);transform.postTranslate(.5f,.66f);
-        glow.setLocalMatrix(transform);p.setShader(glow);p.setAlpha(190);
-        c.drawRect(.05f,.17f,.95f,1,p);p.setShader(null);
-        rect(c,0xff79503a,.33f,.71f,.67f,.75f);
+        transform.reset();transform.setScale(.70f,.83f);transform.postTranslate(.5f,.82f);
+        glow.setLocalMatrix(transform);p.setShader(glow);p.setAlpha(215);
+        c.drawRect(0,0,1,1,p);p.setShader(null);
         for(int i=0;i<flames;i++){
-            float center=.36f+i*.28f/Math.max(1,flames-1);
-            float h=.17f+size[i]*.09f+.035f*wave(phase,73+i*3,x[i]*6);
-            int saved=c.save();c.translate(center,.72f);c.scale(.052f,h);
+            float center=.12f+i*.76f/Math.max(1,flames-1);
+            float h=.35f+size[i]*.19f+.065f*wave(phase,73+i*3,x[i]*6);
+            int saved=c.save();c.translate(center,.88f);c.scale(.11f,h);
             float bend=.35f*wave(phase,61+i*2,y[i]*6);
             flame.rewind();flame.moveTo(-.85f,0);
             flame.cubicTo(-1.1f,-.4f,bend-.4f,-.7f,bend,-1);
@@ -63,11 +64,20 @@ final class IndoorScenes {
         }
         for(int i=0;i<flames*2;i++){
             float t=IndoorScenePolicy.progress(phase,67+i%5,y[i]);
-            float xx=.36f+x[i]*.28f+.015f*wave(phase,29,x[i]*6);
+            float xx=.12f+x[i]*.76f+.025f*wave(phase,29,x[i]*6);
             p.setColor(0xffffb756);p.setAlpha(Math.round(180*(1-t)));
-            c.drawOval(xx,.72f-t*.32f,xx+.003f,.725f-t*.32f,p);
+            c.drawOval(xx,.88f-t*.65f,xx+.004f,.888f-t*.65f,p);
         }
-        rect(c,0xff1a1518,0,.82f,1,1);
+        // Overlapping charred logs and glowing ember bed within the firebox only.
+        rect(c,0xff30120b,0,.94f,1,1);
+        for(int i=0;i<4;i++){
+            int saved=c.save();float xx=.10f+i*.21f;
+            c.rotate(i%2==0?7f:-8f,xx+.14f,.88f);
+            p.setColor(0xff402015);c.drawRoundRect(xx,.84f,xx+.34f,.95f,.025f,.03f,p);
+            p.setColor(0xffa74420);c.drawRoundRect(xx+.02f,.849f,xx+.31f,.865f,.01f,.009f,p);
+            p.setColor(0xff21120e);c.drawRoundRect(xx+.05f,.90f,xx+.30f,.93f,.008f,.009f,p);
+            c.restoreToCount(saved);
+        }
     }
     void aquarium(Canvas c,float phase,float aspect){
         background(c,water);
@@ -105,16 +115,15 @@ final class IndoorScenes {
         int count=IndoorScenePolicy.visibleDrops(x.length,rain);
         for(int i=0;i<count;i++){
             float t=IndoorScenePolicy.progress(phase,23+i%9,y[i]);
-            float xx=.09f+x[i]*.82f,yy=.07f+t*.80f;
+            float xx=.035f+x[i]*.93f,yy=.03f+t*.94f;
             p.setColor(0xffd5ecf2);p.setAlpha(Math.round(95*rain));
             c.drawOval(xx,yy,xx+.004f*size[i],yy+.014f*size[i],p);
             p.setStrokeWidth(.0015f);c.drawLine(xx+.002f,yy,xx+.002f,yy-.026f*size[i],p);
         }
         int frame=LandscapeLayers.mix(0xff504a43,0xff181e27,night);
-        rect(c,frame,0,0,1,.065f);rect(c,frame,0,.87f,1,1);
-        rect(c,frame,0,0,.075f,1);rect(c,frame,.925f,0,1,1);
-        rect(c,frame,.491f,.06f,.509f,.88f);
-        rect(c,frame,.075f,.46f,.925f,.478f);
-        rect(c,LandscapeLayers.mix(0xff75685a,0xff2e3640,night),.045f,.865f,.955f,.90f);
+        // Edge-to-edge window: only frame, panes, outdoor view and glass drops.
+        rect(c,frame,0,0,1,.025f);rect(c,frame,0,.975f,1,1);
+        rect(c,frame,0,0,.015f,1);rect(c,frame,.985f,0,1,1);
+        rect(c,frame,.494f,.025f,.506f,.975f);
     }
 }

@@ -183,9 +183,10 @@ public final class QuickSettingsActivity extends Activity {
         LiveSceneOptions.Scene[] scenes=LiveSceneOptions.Scene.values();
         CharSequence[] labels=new CharSequence[scenes.length+1];
         labels[0]=getString(R.string.ambient_home_static);
-        for(int i=0;i<scenes.length;i++)labels[i+1]=getString(sceneLabel(scenes[i]));
+        String[] ids=new String[labels.length];
+        for(int i=0;i<scenes.length;i++){labels[i+1]=getString(sceneLabel(scenes[i]));ids[i+1]=scenes[i].id;}
         new AlertDialog.Builder(this).setTitle(R.string.ambient_home_wallpaper)
-            .setSingleChoiceItems(labels,enabled?current.ordinal()+1:0,(dialog,index)->{
+            .setAdapter(new SceneGalleryAdapter(this,labels,ids,enabled?current.ordinal()+1:0),(dialog,index)->{
                 dialog.dismiss();
                 if(index<0||index>=labels.length)return;
                 SharedPreferences.Editor edit=choices.edit().putString(HomeLiveWallpaper.KEY,index==0?HomeLiveWallpaper.STATIC:HomeLiveWallpaper.WEATHER);
@@ -246,8 +247,10 @@ public final class QuickSettingsActivity extends Activity {
                 default: labels[i]=getString(R.string.ambient_catalog_system);
             }
         }
+        String[] ids=new String[scenes.length];
+        for(int i=0;i<scenes.length;i++)if(LiveSceneOptions.isScene(scenes[i].id))ids[i]=scenes[i].id;
         new AlertDialog.Builder(this).setTitle(R.string.ambient_catalog_title)
-            .setItems(labels,(dialog,index)->{
+            .setAdapter(new SceneGalleryAdapter(this,labels,ids,-1),(dialog,index)->{
                 if(isFinishing()||index<0||index>=scenes.length)return;
                 AmbientCatalog.Scene scene=scenes[index];
                 Intent target;

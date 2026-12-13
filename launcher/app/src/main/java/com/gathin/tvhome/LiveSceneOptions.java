@@ -14,6 +14,7 @@ final class LiveSceneOptions {
         for(Scene scene:Scene.values())if(scene.id.equals(id))return scene;
         return Scene.LAKE;
     }
+    static boolean sceneOnly(String id){return Scene.FIREPLACE.id.equals(id)||Scene.WINDOW.id.equals(id);}
     static boolean isScene(String id){
         for(Scene scene:Scene.values())if(scene.id.equals(id))return true;
         return false;

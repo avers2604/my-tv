@@ -20,6 +20,7 @@ public class ClockActivity extends Activity {
 
     private ClockScene scene;
     private LiveWeatherView liveWeather;
+    private boolean sceneOnly;
 
     @Override
     @SuppressWarnings("deprecation")
@@ -31,6 +32,8 @@ public class ClockActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE);
         scene = new ClockScene(getWindow().getDecorView());
         String selected=getIntent().getStringExtra(AmbientCatalog.EXTRA_SCENE);
+        sceneOnly=LiveSceneOptions.sceneOnly(selected);
+        if(sceneOnly)findViewById(R.id.dreamContent).setVisibility(View.GONE);
         if(LiveSceneOptions.isScene(selected)){
             scene.useBlackBackground();
             View background=findViewById(R.id.dreamAmbient);
@@ -46,7 +49,7 @@ public class ClockActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        scene.start();
+        if(!sceneOnly)scene.start();
         if(liveWeather!=null)liveWeather.setActive(true);
     }
 

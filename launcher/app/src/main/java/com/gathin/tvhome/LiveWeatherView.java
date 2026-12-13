@@ -58,6 +58,8 @@ final class LiveWeatherView extends View {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);setFocusable(false);
     }
     void setScene(String id){explicitScene=LiveSceneOptions.scene(id);sync();}
+    /** Detached, non-animated thumbnail; never schedules callbacks or network I/O. */
+    void prepareThumbnail(String id){active=false;motionEnabled=false;explicitScene=LiveSceneOptions.scene(id);sync();readWeather();}
     void setMotionEnabled(boolean enabled){motionEnabled=enabled;sync();}
     void setHomeShade(int percent){homeShade=Math.max(0,Math.min(100,percent))*255/100;invalidate();}
     void setActive(boolean value){active=value;sync();}

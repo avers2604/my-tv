@@ -19,7 +19,7 @@ final class TvBackup {
     private static final String[] NUMBERS = {"columns", Config.ROWS_BELOW_DOCK_KEY, Config.DOCK_OPACITY_KEY};
     private static final int[] MINIMUM = {4, 0, 30};
     private static final int[] MAXIMUM = {7, 3, 100};
-    private static final String[] FLAGS = {"animations", "advanced_effects", Watching.SHOW_SHARED, Watching.SHOW_PREVIEWS};
+    private static final String[] FLAGS = {"animations", "advanced_effects", Watching.SHOW_SHARED, Watching.SHOW_PREVIEWS, HomeDesign.TRICOLOR_SHORTCUT};
     private static final String[] LABELS = {Config.CLOCK_FORMAT_KEY, TvProfile.KEY, HomeWeather.CITY, HomeDesign.KEY};
 
     private TvBackup() {}

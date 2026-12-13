@@ -4,4 +4,6 @@
     <string name="home_design_classic">Классический</string>
     <string name="home_design_ambient">Pure Ambient</string>
     <string name="ambient_watch_tv">Смотреть Триколор</string>
+    <string name="ambient_tricolor_title">Кнопка Триколора на главном экране</string>
+    <string name="ambient_tricolor_state">Кнопка Триколора: %1$s</string>
 </resources>

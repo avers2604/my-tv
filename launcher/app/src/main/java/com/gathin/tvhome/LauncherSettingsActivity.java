@@ -74,6 +74,12 @@ public final class LauncherSettingsActivity extends Activity {
                         dialog.dismiss();
                     }).setNegativeButton(android.R.string.cancel, null).show();
         });
+        findViewById(R.id.ambientTricolorChoice).setOnClickListener(v -> {
+            boolean enabled = choices.getBoolean(HomeDesign.TRICOLOR_SHORTCUT, HomeDesign.DEFAULT_TRICOLOR_SHORTCUT);
+            choices.edit().putBoolean(HomeDesign.TRICOLOR_SHORTCUT, !enabled).apply();
+            changed();
+            refresh();
+        });
         View reorderChoice = findViewById(R.id.reorderChoice);
         reorderChoice.setVisibility(config.launcherSettingsButton ? View.VISIBLE : View.GONE);
         reorderChoice.setOnClickListener(v -> {
@@ -535,6 +541,12 @@ public final class LauncherSettingsActivity extends Activity {
     }
 
     private void refresh() {
+        TextView shortcut = findViewById(R.id.ambientTricolorChoice);
+        boolean ambient = HomeDesign.useAmbient(choices.getString(HomeDesign.KEY, HomeDesign.CLASSIC),
+                getResources().getBoolean(R.bool.rtl_menu_bar));
+        boolean enabled = choices.getBoolean(HomeDesign.TRICOLOR_SHORTCUT, HomeDesign.DEFAULT_TRICOLOR_SHORTCUT);
+        shortcut.setVisibility(ambient ? View.VISIBLE : View.GONE);
+        shortcut.setText(getString(R.string.ambient_tricolor_state, getString(enabled ? R.string.on : R.string.off)));
         ((TextView) findViewById(R.id.homeDesignChoice)).setText(getString(R.string.home_design_state,
                 getString(HomeDesign.AMBIENT.equals(choices.getString(HomeDesign.KEY, HomeDesign.CLASSIC))
                         ? R.string.home_design_ambient : R.string.home_design_classic)));

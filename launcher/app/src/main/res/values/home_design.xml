@@ -4,4 +4,6 @@
     <string name="home_design_classic">Classic</string>
     <string name="home_design_ambient">Pure Ambient</string>
     <string name="ambient_watch_tv">Watch Tricolor</string>
+    <string name="ambient_tricolor_title">Tricolor shortcut on Home</string>
+    <string name="ambient_tricolor_state">Tricolor shortcut on Home: %1$s</string>
 </resources>

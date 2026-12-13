@@ -28,6 +28,13 @@
             android:text="@string/home_design_title" />
 
         <TextView
+            android:id="@+id/ambientTricolorChoice"
+            style="@style/SettingsRow"
+            android:layout_marginTop="8dp"
+            android:visibility="gone"
+            android:text="@string/ambient_tricolor_title" />
+
+        <TextView
             android:id="@+id/tvProfileChoice"
             style="@style/SettingsRow"
             android:layout_marginTop="18dp"

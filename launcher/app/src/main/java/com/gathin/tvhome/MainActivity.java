@@ -2205,7 +2205,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         dates.setLayoutParams(datesLp);
         ((LinearLayout) dates).setGravity(Gravity.CENTER_HORIZONTAL);
 
-        if (!tricolorInputId.isEmpty()) {
+        boolean showShortcut = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE)
+                .getBoolean(HomeDesign.TRICOLOR_SHORTCUT, HomeDesign.DEFAULT_TRICOLOR_SHORTCUT);
+        if (HomeDesign.showTricolorShortcut(showShortcut, tricolorInputId)) {
             TextView button = (TextView) getLayoutInflater().inflate(R.layout.tricolor_button, bar, false);
             button.setId(View.generateViewId());
             button.setText(R.string.ambient_watch_tv);

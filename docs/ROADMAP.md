@@ -118,3 +118,6 @@ Explicit persistent approval, hashed TV grant registry, Android Keystore encrypt
 
 ## CON-01i: foreground Connect Service
 Explicit start/stop, trusted-only resume, volume commands, network callback, bounded admission and no idle polling. Does not launch apps or support fresh pairing in background. Requires foreground service permissions for target 34; no boot start or auto recovery. Actual HDMI operation and device performance unverified. No APK requested.
+
+## CON-01j: one-shot reconnect
+One foreground retry after command transport failure for persistent grants, rediscover same saved identity and verify TLS anew; never resend ambiguous command. VPN help explains user-controlled LAN/split tunneling; service still stops on network change and does not bypass VPN. Device testing pending. No APK requested.

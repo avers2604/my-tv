@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">My TV Connect</string>
-    <string name="intro">Direct local TV connection. Discovery only in this development build; remote control is not connected yet.</string>
+    <string name="intro">Direct local TV connection. Pair with your TV for trusted volume control.</string>
     <string name="scan">Find TVs</string>
     <string name="stop_scan">Stop search</string>
     <string name="ready">Ready to search the local network</string>
@@ -47,4 +47,11 @@
     <string name="trust_saved">Trusted access saved. Volume control is active.</string>
     <string name="trust_not_saved">Temporary access only; persistent grant not saved.</string>
     <string name="trust_failed">Saved access unavailable. Try a new PIN; no automatic trust reset.</string>
+    <string name="network_help_title">Local network and VPN</string>
+    <string name="network_help_text">Connect works on the same home LAN. If VPN blocks LAN traffic, use the VPN app's own LAN access or split-tunneling settings if supported. Connect does not change VPN routes or bypass lockdown. Re-enable the TV background service after network changes.</string>
+    <string name="recovery_search">Connection lost. Searching for the same trusted TV…</string>
+    <string name="recovery_connecting">Reconnecting to verified TV…</string>
+    <string name="recovery_restored">Connection restored. The interrupted command was not resent. Check the TV before pressing again.</string>
+    <string name="recovery_failed">Could not reconnect. Select the saved TV to try again. The interrupted command was not resent.</string>
+    <string name="recovery_uncertain">Connection lost. The last command may have reached the TV; check before repeating.</string>
 </resources>

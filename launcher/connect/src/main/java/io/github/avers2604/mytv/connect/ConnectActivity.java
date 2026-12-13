@@ -32,7 +32,9 @@ public final class ConnectActivity extends Activity {
     private NsdManager.DiscoveryListener discovery;
     private TextView status;
     private LinearLayout devices, savedDevices;
-    private SavedTv reconnectTarget;
+    private SavedTv reconnectTarget, connectedTv;
+    private boolean recovering;
+    private final ConnectRecovery recovery = new ConnectRecovery();
     private Button scan;
     private LinearLayout controls;
     private boolean commandBusy;
@@ -68,6 +70,12 @@ public final class ConnectActivity extends Activity {
         qr.setText(R.string.qr_scan);
         qr.setOnClickListener(v -> scanQr());
         layout.addView(qr);
+        Button networkHelp = new Button(this);
+        networkHelp.setText(R.string.network_help_title);
+        networkHelp.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.network_help_title).setMessage(R.string.network_help_text)
+                .setPositiveButton(android.R.string.ok,null).show());
+        layout.addView(networkHelp);
         status = label(16, 0xffcbd9e8);
         status.setText(R.string.ready);
         layout.addView(status);
@@ -119,6 +127,14 @@ public final class ConnectActivity extends Activity {
                 .getStringSet("identities", java.util.Collections.emptySet()));
     }
 
+    private SavedTv findSaved(String fingerprint) {
+        byte[] bytes = ConnectIdentity.parse(fingerprint);
+        if (bytes == null) return null;
+        String canonical = ConnectIdentity.hex(bytes);
+        for (SavedTv tv : saved()) if (tv.pin.equals(canonical)) return tv;
+        return null;
+    }
+
     private void store(java.util.Set<String> records) {
         getSharedPreferences("connect_identity_book", MODE_PRIVATE).edit().putStringSet("identities", records).apply();
         renderSaved();
@@ -147,7 +163,8 @@ public final class ConnectActivity extends Activity {
             } else if (w == 2) askSave(tv.pin,tv.name);
             else new android.app.AlertDialog.Builder(this).setMessage(R.string.saved_forget_confirm)
                     .setPositiveButton(android.R.string.ok,(x,y)->{
-                        disconnect(); new ConnectGrantVault(this).forget(tv.pin); store(SavedTv.forget(saved(),tv.pin));
+                        cancelResolve(); stopDiscovery(R.string.ready); disconnect();
+                        new ConnectGrantVault(this).forget(tv.pin); store(SavedTv.forget(saved(),tv.pin));
                         status.setText(R.string.ready);
                     }).setNegativeButton(android.R.string.cancel,null).show();
         }).setNegativeButton(android.R.string.cancel,null).show();
@@ -244,6 +261,8 @@ public final class ConnectActivity extends Activity {
                         main.removeCallbacks(deadline);
                         if(activeProbe!=probe)return;
                         if (verified && pairingRequested && started) {
+                            connectedTv = resumeRequested || remembered ? findSaved(fingerprint) : null;
+                            recovery.connected(connectedTv != null);
                             status.setText(rememberRequested ? (remembered ? R.string.trust_saved : R.string.trust_not_saved) : R.string.pair_connected);
                             showControls(probe);
                             offerSave(fingerprint);
@@ -261,6 +280,8 @@ public final class ConnectActivity extends Activity {
     private void disconnect() {
         if(activeProbe!=null){activeProbe.close();activeProbe=null;}
         commandBusy=false;
+        connectedTv=null;
+        recovery.clear();
         if(controls!=null)controls.removeAllViews();
     }
 
@@ -288,9 +309,22 @@ public final class ConnectActivity extends Activity {
                 main.removeCallbacks(deadline);
                 if(activeProbe!=probe)return;
                 commandBusy=false;
-                if(response==null){disconnect();status.setText(R.string.probe_error);}
-                else status.setText("SENT".equals(response)?R.string.pair_sent:
-                        "FIXED_VOLUME".equals(response)?R.string.pair_fixed:R.string.pair_unavailable);
+                if(response==null){
+                    SavedTv target = connectedTv;
+                    boolean retry = recovery.take(started, target != null);
+                    disconnect();
+                    if (retry) {
+                        cancelResolve(); stopDiscovery(R.string.ready);
+                        reconnectTarget = target; recovering = true;
+                        startDiscovery();
+                        if (discovery != null) status.setText(R.string.recovery_search);
+                        else { reconnectTarget = null; recovering = false; status.setText(R.string.recovery_failed); }
+                    } else status.setText(R.string.recovery_uncertain);
+                } else {
+                    recovery.connected(connectedTv != null);
+                    status.setText("SENT".equals(response)?R.string.pair_sent:
+                            "FIXED_VOLUME".equals(response)?R.string.pair_fixed:R.string.pair_unavailable);
+                }
             });
         },"MyTV-volume-command").start();
     }
@@ -336,8 +370,9 @@ public final class ConnectActivity extends Activity {
                     names.put(raw, service); render();
                     if (reconnectTarget != null && reconnectTarget.matches(raw)) {
                         SavedTv target = reconnectTarget;
+                        boolean auto = recovering;
                         reconnectTarget = null;
-                        resolve(service, target);
+                        resolve(service, target, auto);
                     }
                 });
             }
@@ -359,7 +394,9 @@ public final class ConnectActivity extends Activity {
         status.setText(message); scan.setText(R.string.scan);
     }
     private void stopDiscovery(int message) {
+        if (recovering && message == R.string.scan_finished) message = R.string.recovery_failed;
         reconnectTarget = null;
+        recovering = false;
         NsdManager.DiscoveryListener old = discovery;
         finishDiscovery(message);
         if (old != null && nsd != null) {
@@ -380,6 +417,35 @@ public final class ConnectActivity extends Activity {
         }
     }
 
+    private void resumeAfterLoss(String address, int port, SavedTv target) {
+        if (!started || findSaved(target.pin) == null) { status.setText(R.string.recovery_failed); return; }
+        disconnect();
+        ConnectProbe probe = new ConnectProbe(); activeProbe = probe;
+        status.setText(R.string.recovery_connecting);
+        Runnable deadline = probe::close; main.postDelayed(deadline,10000);
+        new Thread(() -> {
+            boolean ok = false;
+            try {
+                String secret = new ConnectGrantVault(this).read(target.pin);
+                ok = secret != null && probe.resume(address,port,target.pin,secret);
+            } catch (Exception ignored) {}
+            final boolean verified = ok;
+            main.post(() -> {
+                main.removeCallbacks(deadline);
+                if (activeProbe != probe) return;
+                if (verified && started) {
+                    connectedTv = target;
+                    // Do not rearm on recovery itself. Only a later successful user command rearms.
+                    showControls(probe);
+                    status.setText(R.string.recovery_restored);
+                } else {
+                    disconnect();
+                    if (started) status.setText(R.string.recovery_failed);
+                }
+            });
+        },"MyTV-connect-recovery").start();
+    }
+
     private void cancelResolve() {
         // Old API has no public cancellation method on API 26; discard stale callbacks.
         resolving = null;
@@ -388,10 +454,10 @@ public final class ConnectActivity extends Activity {
     }
 
     @SuppressWarnings("deprecation")
-    private void resolve(NsdServiceInfo candidate) { resolve(candidate, null); }
+    private void resolve(NsdServiceInfo candidate) { resolve(candidate, null, false); }
 
     @SuppressWarnings("deprecation")
-    private void resolve(NsdServiceInfo candidate, SavedTv target) {
+    private void resolve(NsdServiceInfo candidate, SavedTv target, boolean auto) {
         if (!started || nsd == null || resolving != null) return;
         stopDiscovery(R.string.resolving);
         NsdManager.ResolveListener listener = new NsdManager.ResolveListener() {
@@ -409,6 +475,7 @@ public final class ConnectActivity extends Activity {
                     if (ip == null) { status.setText(R.string.resolve_error); return; }
                     status.setText(R.string.resolved_unverified);
                     if (target == null) showProbe(ip, service.getPort());
+                    else if (auto) resumeAfterLoss(ip, service.getPort(), target);
                     else showProbe(ip, service.getPort(), target.pin, true); // stored pin cannot be replaced by NSD
                 });
             }

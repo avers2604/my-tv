@@ -66,7 +66,7 @@ final class HomeWeather {
             latitude = location.getDouble("latitude");
             longitude = location.getDouble("longitude");
         }
-        JSONObject report = json("https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code,is_day"
+        JSONObject report = json("https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code,is_day,cloud_cover,wind_speed_10m,wind_direction_10m,rain,snowfall,showers"
                 + "&daily=temperature_2m_max,temperature_2m_min&forecast_days=3&timezone=auto"
                 + "&latitude=" + latitude + "&longitude=" + longitude);
         report.put("latitude", latitude).put("longitude", longitude);
@@ -116,6 +116,7 @@ final class HomeWeather {
         final String temperature;
         final int weatherCode;
         final int isDay;
+        final double cloudCover,windSpeed,windDirection,rain,snowfall,showers;
         final long timestamp;
         final java.time.LocalDate[] days;
         final String[] highs;
@@ -132,6 +133,12 @@ final class HomeWeather {
             Object day=current.opt("is_day");
             double flag=day instanceof Number?((Number)day).doubleValue():-1;
             isDay=flag==0?0:flag==1?1:-1;
+            cloudCover=optionalNumber(current,"cloud_cover");
+            windSpeed=optionalNumber(current,"wind_speed_10m");
+            windDirection=optionalNumber(current,"wind_direction_10m");
+            rain=optionalNumber(current,"rain");
+            snowfall=optionalNumber(current,"snowfall");
+            showers=optionalNumber(current,"showers");
             JSONObject daily = report.getJSONObject("daily");
             JSONArray dates = daily.getJSONArray("time");
             JSONArray high = daily.getJSONArray("temperature_2m_max");
@@ -145,6 +152,11 @@ final class HomeWeather {
                 highs[i] = degrees(high.getDouble(i));
                 lows[i] = degrees(low.getDouble(i));
             }
+        }
+
+        private static double optionalNumber(JSONObject object,String key){
+            Object value=object.opt(key);
+            return value instanceof Number?((Number)value).doubleValue():Double.NaN;
         }
 
         long age() {

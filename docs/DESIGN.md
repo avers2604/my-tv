@@ -36,3 +36,5 @@ Examples: Petersburg scene follows daylight, clouds, rain, snow or fog; nature s
 
 ## AMB-03a renderer first pass
 Procedural Canvas sky and water landscape with weather categories and moving clock in explicit Ambient scene. Existing city/cache plus optional is_day; no additional network request, no media files. Full and weak-hardware render budgets, stop frame callbacks outside active visible scene. Subsequent work: real artwork layers, smooth transition, Home integration and actual performance measurement.
+
+Weather transitions: bounded continuous cloud/fog/precipitation/night values, separate rain and snow fade layers, wind-dependent position integration and cached gradient overlays. No shader allocation per frame and no video. Visual transition defaults to approximately five seconds at full-scale delta; no measured performance claim. Next: seasonal palette and real artwork layers, then Home integration.

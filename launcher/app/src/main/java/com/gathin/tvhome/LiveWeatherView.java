@@ -11,22 +11,23 @@ import android.view.View;
 import java.time.LocalTime;
 import java.util.Random;
 
-/** Self-contained procedural weather scene. No bitmap, media, or network activity in draw. */
+/** Local procedural sky/water scene; no media or network activity in draw. */
 final class LiveWeatherView extends View {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final boolean weak;
-    private final float[] px,py,speed;
-    private final long epoch=SystemClock.uptimeMillis();
-    private boolean active,night;
-    private LiveWeatherPolicy.Kind kind=LiveWeatherPolicy.Kind.NEUTRAL;
-    private Shader sky;
+    private final float[] px,py,speed,rainX,rainY,snowX,snowY,cloudX,waterX,fogX;
+    private final Shader daySky=gradient(0xff185b94,0xff9ec8da),
+        greySky=gradient(0xff45566a,0xff98a8b4),nightSky=gradient(0xff06101f,0xff233547);
+    private boolean active,initialized;
+    private long lastFrame;
+    private float cloud,rain,snow,fog,night,wind;
+    private WeatherMotion.Target target=WeatherMotion.target(-1,-1,Double.NaN,Double.NaN,Double.NaN,
+        Double.NaN,Double.NaN,Double.NaN,false);
     private final Runnable frame=this::invalidate;
     private final Runnable weatherTick=new Runnable(){
         @Override public void run(){
             if(!running())return;
-            readWeather();
-            invalidate();
-            postDelayed(this,60_000L);
+            readWeather();invalidate();postDelayed(this,60_000L);
         }
     };
     LiveWeatherView(Context context){
@@ -39,25 +40,21 @@ final class LiveWeatherView extends View {
         px=new float[n];py=new float[n];speed=new float[n];
         Random rng=new Random(731);
         for(int i=0;i<n;i++){px[i]=rng.nextFloat();py[i]=rng.nextFloat();speed[i]=0.5f+rng.nextFloat();}
-        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        setFocusable(false);
-        sky=gradient();
+        rainX=px.clone();rainY=py.clone();snowX=px.clone();snowY=py.clone();
+        cloudX=px.clone();waterX=px.clone();fogX=px.clone();
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);setFocusable(false);
     }
-    void setActive(boolean value){
-        active=value;sync();
-    }
+    void setActive(boolean value){active=value;sync();}
     private boolean running(){
         return active&&isAttachedToWindow()&&getWindowVisibility()==VISIBLE&&hasWindowFocus()&&isShown();
     }
     private void sync(){
-        removeCallbacks(frame);removeCallbacks(weatherTick);
-        if(running()){
-            readWeather();invalidate();postDelayed(weatherTick,60_000L);
-        }
+        removeCallbacks(frame);removeCallbacks(weatherTick);lastFrame=0;
+        if(running()){readWeather();invalidate();postDelayed(weatherTick,60_000L);}
     }
     @Override protected void onAttachedToWindow(){super.onAttachedToWindow();sync();}
     @Override protected void onDetachedFromWindow(){
-        removeCallbacks(frame);removeCallbacks(weatherTick);super.onDetachedFromWindow();
+        removeCallbacks(frame);removeCallbacks(weatherTick);lastFrame=0;super.onDetachedFromWindow();
     }
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);sync();}
     @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);sync();}
@@ -67,67 +64,85 @@ final class LiveWeatherView extends View {
         HomeWeather.Reading r=city.isEmpty()?null:HomeWeather.cached(getContext(),city);
         boolean fresh=r!=null&&city.equals(r.city)&&LiveWeatherPolicy.fresh(r.timestamp,System.currentTimeMillis());
         int hour=LocalTime.now().getHour();
-        boolean nextNight=LiveWeatherPolicy.night(fresh?r.isDay:-1,hour<7||hour>=19);
-        LiveWeatherPolicy.Kind next=fresh?LiveWeatherPolicy.kind(r.weatherCode):LiveWeatherPolicy.Kind.NEUTRAL;
-        if(nextNight!=night||next!=kind){night=nextNight;kind=next;sky=gradient();}
+        target=WeatherMotion.target(fresh?r.weatherCode:-1,fresh?r.isDay:-1,
+            fresh?r.cloudCover:Double.NaN,fresh?r.windSpeed:Double.NaN,fresh?r.windDirection:Double.NaN,
+            fresh?r.rain:Double.NaN,fresh?r.snowfall:Double.NaN,fresh?r.showers:Double.NaN,hour<7||hour>=19);
+        if(!initialized){
+            cloud=target.cloud;rain=target.rain;snow=target.snow;fog=target.fog;night=target.night;wind=target.wind;
+            initialized=true;
+        }
     }
-    private Shader gradient(){
-        boolean overcast=kind==LiveWeatherPolicy.Kind.RAIN||kind==LiveWeatherPolicy.Kind.FOG
-            ||kind==LiveWeatherPolicy.Kind.STORM||kind==LiveWeatherPolicy.Kind.SNOW;
-        int top=night?0xff06101f:overcast?0xff45566a:0xff185b94;
-        int bottom=night?0xff233547:overcast?0xff98a8b4:0xff9ec8da;
-        return new LinearGradient(0,0,0,1,top,bottom,Shader.TileMode.CLAMP);
-    }
+    private static Shader gradient(int top,int bottom){return new LinearGradient(0,0,0,1,top,bottom,Shader.TileMode.CLAMP);}
     private static float wrap(float value){return value-(float)Math.floor(value);}
+    private static int mix(int a,int b,float f){
+        int r=Math.round(((a>>16)&255)*(1-f)+((b>>16)&255)*f);
+        int g=Math.round(((a>>8)&255)*(1-f)+((b>>8)&255)*f);
+        int bl=Math.round((a&255)*(1-f)+(b&255)*f);
+        return 0xff000000|(r<<16)|(g<<8)|bl;
+    }
+    private void step(float dt){
+        float delta=dt/5f;
+        cloud=WeatherMotion.approach(cloud,target.cloud,delta);
+        rain=WeatherMotion.approach(rain,target.rain,delta);
+        snow=WeatherMotion.approach(snow,target.snow,delta);
+        fog=WeatherMotion.approach(fog,target.fog,delta);
+        night=WeatherMotion.approach(night,target.night,delta);
+        wind=WeatherMotion.approach(wind,target.wind,2*delta);
+        for(int i=0;i<(weak?3:7);i++)cloudX[i]=wrap(cloudX[i]+dt*(0.003f+wind*0.02f)*speed[i]);
+        for(int i=0;i<(weak?4:9);i++)waterX[i]=wrap(waterX[i]+dt*(0.012f+wind*0.035f)*speed[i]);
+        for(int i=0;i<(weak?3:6);i++)fogX[i]=wrap(fogX[i]+dt*(0.004f+wind*0.013f)*speed[i]);
+        for(int i=0;i<px.length;i++){
+            if(rain>0){rainX[i]=wrap(rainX[i]+dt*wind*0.18f*speed[i]);rainY[i]=wrap(rainY[i]+dt*0.55f*speed[i]);}
+            if(snow>0){snowX[i]=wrap(snowX[i]+dt*(0.008f+wind*0.08f)*speed[i]);snowY[i]=wrap(snowY[i]+dt*0.045f*speed[i]);}
+        }
+    }
+    private void skyLayer(Canvas canvas,Shader shader,float opacity){
+        paint.setShader(shader);paint.setAlpha(Math.round(255*opacity));canvas.drawRect(0,0,1,1,paint);paint.setShader(null);
+    }
     @Override protected void onDraw(Canvas canvas){
         super.onDraw(canvas);
-        float w=getWidth(),h=getHeight();
-        if(w<=0||h<=0)return;
-        float t=(SystemClock.uptimeMillis()-epoch)%3_600_000L/1000f;
-        int saved=canvas.save();
-        canvas.scale(w,h);
-        paint.setShader(sky);paint.setAlpha(255);canvas.drawRect(0,0,1,1,paint);paint.setShader(null);
-        if(night&&(kind==LiveWeatherPolicy.Kind.CLEAR||kind==LiveWeatherPolicy.Kind.NEUTRAL)){
-            paint.setColor(0x99ffffff);
+        float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;
+        long now=SystemClock.uptimeMillis();
+        boolean visible=running();
+        float dt=visible&&lastFrame>0?Math.min(0.1f,Math.max(0,(now-lastFrame)/1000f)):0;
+        lastFrame=visible?now:0;step(dt);
+        int saved=canvas.save();canvas.scale(w,h);
+        skyLayer(canvas,daySky,1);skyLayer(canvas,greySky,Math.max(cloud*0.8f,fog*0.75f));
+        skyLayer(canvas,nightSky,night);
+        if(night>0&&cloud<1){
+            paint.setColor(0x99ffffff);paint.setAlpha(Math.round(153*night*(1-cloud)*(1-fog)));
             for(int i=0;i<px.length/2;i++)canvas.drawOval(px[i],py[i]*0.64f,px[i]+0.0015f,py[i]*0.64f+0.0027f,paint);
         }
-        if(kind!=LiveWeatherPolicy.Kind.CLEAR){
-            paint.setColor(night?0x223c5169:0x35ffffff);
-            int clouds=weak?3:7;
-            for(int i=0;i<clouds;i++){
-                float x=wrap(px[i]+t*0.003f*speed[i])*1.5f-0.25f,y=0.1f+py[i]*0.38f;
+        if(cloud>0){
+            paint.setColor(mix(0xffffffff,0xff3c5169,night));paint.setAlpha(Math.round(90*cloud));
+            for(int i=0;i<(weak?3:7);i++){
+                float x=cloudX[i]*1.5f-0.25f,y=0.1f+py[i]*0.38f;
                 canvas.drawOval(x-0.18f,y-0.035f,x+0.18f,y+0.065f,paint);
                 canvas.drawOval(x-0.07f,y-0.065f,x+0.12f,y+0.04f,paint);
             }
         }
-        // Low-poly horizon: artwork generated locally, not a photograph or video.
-        paint.setColor(night?0xff132839:0xff42667a);
-        canvas.drawRect(0,0.70f,1,1,paint);
-        paint.setColor(night?0xff192f3d:0xff638e9c);
+        paint.setColor(mix(0xff42667a,0xff132839,night));canvas.drawRect(0,0.70f,1,1,paint);
+        paint.setColor(mix(0xff638e9c,0xff192f3d,night));
         for(int i=0;i<(weak?4:9);i++){
-            float y=0.74f+i*0.025f,x=wrap(px[i]+t*0.012f*speed[i]);
-            canvas.drawRect(x*0.8f,y,x*0.8f+0.18f,y+0.002f,paint);
+            float y=0.74f+i*0.025f,x=waterX[i];
+            canvas.drawRect(x*0.8f,y,x*0.8f+0.18f,y+0.002f+Math.abs(wind)*0.002f,paint);
         }
-        if(kind==LiveWeatherPolicy.Kind.FOG){
-            paint.setColor(0x339aafbb);
+        if(fog>0){
+            paint.setColor(0xff9aafbb);paint.setAlpha(Math.round(51*fog));
             for(int i=0;i<(weak?3:6);i++){
-                float x=wrap(px[i]+t*0.004f)*1.6f-0.3f,y=0.33f+i*0.10f;
+                float x=fogX[i]*1.6f-0.3f,y=0.33f+i*0.10f;
                 canvas.drawOval(x-0.52f,y,x+0.52f,y+0.17f,paint);
             }
         }
-        if(kind==LiveWeatherPolicy.Kind.SNOW||kind==LiveWeatherPolicy.Kind.RAIN||kind==LiveWeatherPolicy.Kind.STORM){
-            boolean snow=kind==LiveWeatherPolicy.Kind.SNOW;
-            paint.setColor(snow?0xbbffffff:0x99c3dcec);
-            paint.setStrokeWidth(0.001f);
-            for(int i=0;i<px.length;i++){
-                float x=wrap(px[i]+t*(snow?0.008f:0.03f)*speed[i]);
-                float y=wrap(py[i]+t*(snow?0.045f:0.55f)*speed[i]);
-                if(snow)canvas.drawOval(x,y,x+0.003f*speed[i],y+0.005f*speed[i],paint);
-                else canvas.drawLine(x,y,x-0.008f,y-0.035f,paint);
-            }
+        if(rain>0){
+            paint.setColor(0xffc3dcec);paint.setAlpha(Math.round(153*rain));paint.setStrokeWidth(0.001f);
+            for(int i=0;i<px.length;i++)canvas.drawLine(rainX[i],rainY[i],rainX[i]-wind*0.018f,rainY[i]-0.035f,paint);
         }
-        canvas.restoreToCount(saved);
-        removeCallbacks(frame);
+        if(snow>0){
+            paint.setColor(0xffffffff);paint.setAlpha(Math.round(187*snow));
+            for(int i=0;i<px.length;i++)canvas.drawOval(snowX[i],snowY[i],snowX[i]+0.003f*speed[i],snowY[i]+0.005f*speed[i],paint);
+        }
+        canvas.restoreToCount(saved);removeCallbacks(frame);
         if(running())postDelayed(frame,LiveWeatherPolicy.frameMs(weak));
     }
 }

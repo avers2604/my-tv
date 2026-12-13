@@ -36,3 +36,15 @@ class EvidenceReviewTest(unittest.TestCase):
         for row in inv:row["components"]=[]
         e["poms"]=[];e["binaries"]=[]
         self.assertEqual(0,summarize(inv,e)["unique_coordinates"])
+
+    def test_identical_repeat_counted_once(self):
+        inv,e=sample()
+        e['binaries'].append(e['binaries'][0].copy())
+        report=summarize(inv,e)
+        self.assertEqual(2,report['binary_observations'])
+        self.assertEqual(1,report['identical_binary_repeats'])
+    def test_repeat_with_different_bytes_or_hash_blocks(self):
+        for update in ({'bytes':101},{'sha256':'c'*64}):
+            inv,e=sample()
+            e['binaries'].append(dict(e['binaries'][0],**update))
+            with self.assertRaises(ValueError):summarize(inv,e)

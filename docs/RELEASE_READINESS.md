@@ -62,3 +62,5 @@ SEC-04: CI #105 detected Guava 33.0.0-android GHSA-xxph-c9ww-hj94 (via Media3). 
 
 ## Scope decision 2026-12-14
 Winter Cabin excluded from My TV acceptance and regular CI matrix in design/pure-ambient (including related PRs and manual all selection). TV + Connect only; four TVs unchanged, no Winter APK/test/release gate. Standalone source, historical reports, independent explicit winter manual CI and other branch behavior retained. Existing generic host policy regression fixtures are preserved; they are not an Android Winter test run. No APK assembled.
+
+SEC-05: #107 TV compilation/tests succeeded and patched Guava selected; evidence checker false rejection on identical repeated AARs fixed, validated locally against actual #107 artifact. Connect #107 passed. TV OSV rerun and new scoped CI still pending; no APK.

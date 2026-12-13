@@ -24,7 +24,8 @@ def summarize(inventories,evidence):
         expected[config]={coord(row) for row in inventory["components"]}
     union=set.union(*expected.values())
     poms={}
-    binary_keys=set()
+    binary_keys={}
+    identical_repeats=0
     hashed={config:set() for config in CONFIGS}
     observed=collections.defaultdict(set)
     for row in evidence["binaries"]:
@@ -36,9 +37,13 @@ def summarize(inventories,evidence):
                 or not HEX.fullmatch(row["sha256"]) or type(row["bytes"]) is not int or row["bytes"]<=0):
             raise ValueError("Unexpected or invalid binary evidence")
         identity=(config,key,name)
+        fingerprint=(row["sha256"],row["bytes"])
         if identity in binary_keys:
-            raise ValueError("Duplicate binary evidence")
-        binary_keys.add(identity)
+            if binary_keys[identity]!=fingerprint:
+                raise ValueError("Conflicting duplicate binary evidence")
+            identical_repeats+=1
+            continue
+        binary_keys[identity]=fingerprint
         hashed[config].add(key)
         observed[(key,name)].add((row["sha256"],row["bytes"]))
     if any(len(values)!=1 for values in observed.values()):
@@ -59,6 +64,7 @@ def summarize(inventories,evidence):
         raise ValueError("Missing POM evidence rows")
     return {"scope":"Observed release compile/runtime evidence; not approved or verified against publisher",
             "unique_coordinates":len(union),"binary_observations":len(binary_keys),
+            "identical_binary_repeats":identical_repeats,
             "pom_status_counts":dict(sorted(collections.Counter(poms.values()).items())),
             "without_binary_observation":{config:[":".join(key) for key in sorted(expected[config]-hashed[config])]
                                           for config in CONFIGS},

@@ -109,3 +109,6 @@ Ordinary pushes/PRs: testReleaseUnitTest and lintRelease only for affected Andro
 
 ## CON-01f: temporary pairing + volume trial
 ConnectSessions integrated with pinned TLS, local consent, strict volume-only command frames and native dispatcher. Phone shows three volume controls after approval. Foreground, one connection, short timeout; no permanent pairing/HDMI access. Tests added; no APK build requested. See CONNECT.md.
+
+## CON-01g: saved verified TVs
+Phone-local identity catalog, stable discovery hint, rediscovery after address changes, explicit confirmation with locked saved pin. Fresh TV PIN/approval still required; no permanent control grant. No APK requested. See CONNECT.md.

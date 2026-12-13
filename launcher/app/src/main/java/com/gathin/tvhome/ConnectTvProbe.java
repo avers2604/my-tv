@@ -28,6 +28,7 @@ final class ConnectTvProbe implements AutoCloseable {
     private android.widget.ImageView qrView;
     private String manualDetails;
     private boolean showQr;
+    private boolean pairedScreen;
     private final ConnectSessions sessions = new ConnectSessions(SystemClock::elapsedRealtime, new SecureRandom());
     private String code;
     private AlertDialog approval;
@@ -106,8 +107,8 @@ final class ConnectTvProbe implements AutoCloseable {
                     }
                     renderQr();
                     advertisement = new ConnectAdvertisement(activity);
-                    advertisement.start(port, name -> {
-                        if (!closed && dialog.isShowing()) {
+                    advertisement.start(port, id.fingerprint, name -> {
+                        if (!closed && !pairedScreen && dialog.isShowing()) {
                             manualDetails = details + "\n\n" + (name == null
                                     ? activity.getString(R.string.connect_discovery_unavailable)
                                     : activity.getString(R.string.connect_discovery_name, name));
@@ -147,7 +148,7 @@ final class ConnectTvProbe implements AutoCloseable {
             }
             CompletableFuture<String> grant = new CompletableFuture<>();
             main.post(() -> {
-                if (closed || !dialog.isShowing() || !valid(network, local, prefix)) {
+                if (grant.isDone() || closed || !dialog.isShowing() || !valid(network, local, prefix)) {
                     sessions.denyPairing(); grant.complete(null); return;
                 }
                 pendingApproval = grant;
@@ -178,6 +179,7 @@ final class ConnectTvProbe implements AutoCloseable {
             socket.setSoTimeout(15000);
             main.post(() -> {
                 if (!closed && dialog.isShowing()) {
+                    pairedScreen = true;
                     qrView.setVisibility(android.view.View.GONE);
                     dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(false);
                     dialog.setMessage(activity.getString(R.string.connect_pair_active));
@@ -206,7 +208,7 @@ final class ConnectTvProbe implements AutoCloseable {
     }
 
     private void renderQr() {
-        if (closed || manualDetails == null) return;
+        if (closed || pairedScreen || manualDetails == null) return;
         qrView.setVisibility(showQr ? android.view.View.VISIBLE : android.view.View.GONE);
         dialog.setMessage(showQr ? activity.getString(R.string.connect_qr_instruction)
                 + "\n" + activity.getString(R.string.connect_pair_code, code) : manualDetails);

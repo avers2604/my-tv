@@ -20,7 +20,7 @@ import android.widget.TextView;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Foreground discovery only; candidate names are untrusted. No command connection yet. */
+/** Foreground discovery, saved identity book and temporary approved control. */
 public final class ConnectActivity extends Activity {
     private static final String TYPE = "_mytvconnect._tcp.";
     private static final int LIMIT = 32;
@@ -31,7 +31,8 @@ public final class ConnectActivity extends Activity {
     private NsdManager nsd;
     private NsdManager.DiscoveryListener discovery;
     private TextView status;
-    private LinearLayout devices;
+    private LinearLayout devices, savedDevices;
+    private SavedTv reconnectTarget;
     private Button scan;
     private LinearLayout controls;
     private boolean commandBusy;
@@ -70,6 +71,12 @@ public final class ConnectActivity extends Activity {
         status = label(16, 0xffcbd9e8);
         status.setText(R.string.ready);
         layout.addView(status);
+        TextView savedTitle = label(18, Color.WHITE);
+        savedTitle.setText(R.string.saved_title); layout.addView(savedTitle);
+        savedDevices = new LinearLayout(this);
+        savedDevices.setOrientation(LinearLayout.VERTICAL);
+        layout.addView(savedDevices);
+        renderSaved();
         devices = new LinearLayout(this);
         devices.setOrientation(LinearLayout.VERTICAL);
         layout.addView(devices);
@@ -106,11 +113,76 @@ public final class ConnectActivity extends Activity {
     }
 
     private ConnectProbe activeProbe;
+
+    private java.util.List<SavedTv> saved() {
+        return SavedTv.read(getSharedPreferences("connect_identity_book", MODE_PRIVATE)
+                .getStringSet("identities", java.util.Collections.emptySet()));
+    }
+
+    private void store(java.util.Set<String> records) {
+        getSharedPreferences("connect_identity_book", MODE_PRIVATE).edit().putStringSet("identities", records).apply();
+        renderSaved();
+    }
+
+    private void renderSaved() {
+        savedDevices.removeAllViews();
+        for (SavedTv tv : saved()) {
+            Button button = new Button(this);
+            button.setAllCaps(false); button.setText(tv.name);
+            button.setOnClickListener(v -> savedMenu(tv));
+            savedDevices.addView(button);
+        }
+    }
+
+    private void savedMenu(SavedTv tv) {
+        String[] rows = {getString(R.string.saved_find), getString(R.string.saved_manual),
+                getString(R.string.saved_rename), getString(R.string.saved_forget)};
+        new android.app.AlertDialog.Builder(this).setTitle(tv.name).setItems(rows,(d,w)->{
+            if (w == 0) {
+                cancelResolve(); stopDiscovery(R.string.ready); disconnect();
+                reconnectTarget = tv; startDiscovery();
+            } else if (w == 1) {
+                cancelResolve(); stopDiscovery(R.string.ready);
+                showProbe("",0,tv.pin,true);
+            } else if (w == 2) askSave(tv.pin,tv.name);
+            else new android.app.AlertDialog.Builder(this).setMessage(R.string.saved_forget_confirm)
+                    .setPositiveButton(android.R.string.ok,(x,y)->{
+                        disconnect(); store(SavedTv.forget(saved(),tv.pin));
+                        status.setText(R.string.ready);
+                    }).setNegativeButton(android.R.string.cancel,null).show();
+        }).setNegativeButton(android.R.string.cancel,null).show();
+    }
+
+    private void askSave(String fingerprint,String existingName) {
+        android.widget.EditText name = new android.widget.EditText(this);
+        name.setSingleLine(true); name.setHint(R.string.saved_name);
+        name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(40)});
+        name.setText(existingName);
+        new android.app.AlertDialog.Builder(this).setTitle(R.string.saved_save)
+            .setView(name).setPositiveButton(android.R.string.ok,(d,w)->{
+                SavedTv tv = SavedTv.of(name.getText().toString(),fingerprint);
+                java.util.Set<String> records = SavedTv.save(saved(),tv);
+                if (records == null) android.widget.Toast.makeText(this,R.string.saved_invalid,android.widget.Toast.LENGTH_LONG).show();
+                else store(records);
+            }).setNegativeButton(android.R.string.cancel,null).show();
+    }
+
+    private void offerSave(String fingerprint) {
+        byte[] bytes = ConnectIdentity.parse(fingerprint);
+        if (bytes == null) return;
+        String canonical = ConnectIdentity.hex(bytes);
+        for (SavedTv tv : saved()) if (tv.pin.equals(canonical)) return;
+        askSave(canonical, "");
+    }
     private void showProbe(String selectedAddress, int selectedPort) {
-        showProbe(selectedAddress, selectedPort, "");
+        showProbe(selectedAddress, selectedPort, "", false);
     }
 
     private void showProbe(String selectedAddress, int selectedPort, String selectedPin){
+        showProbe(selectedAddress, selectedPort, selectedPin, false);
+    }
+
+    private void showProbe(String selectedAddress, int selectedPort, String selectedPin, boolean lockedPin){
         LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(20),dp(8),dp(20),dp(8));
         android.widget.EditText address=new android.widget.EditText(this),port=new android.widget.EditText(this),pin=new android.widget.EditText(this);
@@ -119,6 +191,7 @@ public final class ConnectActivity extends Activity {
         pin.setHint(R.string.probe_pin);pin.setSingleLine(true);
         address.setText(selectedAddress);
         pin.setText(selectedPin);
+        if (lockedPin) pin.setEnabled(false);
         if (selectedPort > 0) port.setText(Integer.toString(selectedPort));
         android.widget.EditText code = new android.widget.EditText(this);
         code.setHint(R.string.pair_code); code.setSingleLine(true);
@@ -146,9 +219,13 @@ public final class ConnectActivity extends Activity {
                         if (verified && pairingRequested && started) {
                             status.setText(R.string.pair_connected);
                             showControls(probe);
+                            offerSave(fingerprint);
                         } else {
                             disconnect();
-                            if(started)status.setText(verified?R.string.probe_ok:R.string.probe_error);
+                            if(started) {
+                                status.setText(verified?R.string.probe_ok:R.string.probe_error);
+                                if (verified) offerSave(fingerprint);
+                            }
                         }
                     });
                 },"MyTV-phone-probe").start();
@@ -204,6 +281,7 @@ public final class ConnectActivity extends Activity {
         disconnect();
         cancelResolve();
         stopDiscovery(R.string.ready);
+        reconnectTarget = null;
         names.clear(); render();
         super.onStop();
     }
@@ -229,6 +307,11 @@ public final class ConnectActivity extends Activity {
                     if (discovery != this || !started || !TYPE.equalsIgnoreCase(type) || raw == null
                             || raw.isEmpty() || raw.length() > 128 || names.size() >= LIMIT) return;
                     names.put(raw, service); render();
+                    if (reconnectTarget != null && reconnectTarget.matches(raw)) {
+                        SavedTv target = reconnectTarget;
+                        reconnectTarget = null;
+                        resolve(service, target);
+                    }
                 });
             }
             @Override public void onServiceLost(NsdServiceInfo service) {
@@ -249,6 +332,7 @@ public final class ConnectActivity extends Activity {
         status.setText(message); scan.setText(R.string.scan);
     }
     private void stopDiscovery(int message) {
+        reconnectTarget = null;
         NsdManager.DiscoveryListener old = discovery;
         finishDiscovery(message);
         if (old != null && nsd != null) {
@@ -277,7 +361,10 @@ public final class ConnectActivity extends Activity {
     }
 
     @SuppressWarnings("deprecation")
-    private void resolve(NsdServiceInfo candidate) {
+    private void resolve(NsdServiceInfo candidate) { resolve(candidate, null); }
+
+    @SuppressWarnings("deprecation")
+    private void resolve(NsdServiceInfo candidate, SavedTv target) {
         if (!started || nsd == null || resolving != null) return;
         stopDiscovery(R.string.resolving);
         NsdManager.ResolveListener listener = new NsdManager.ResolveListener() {
@@ -294,7 +381,8 @@ public final class ConnectActivity extends Activity {
                     String ip = ConnectEndpoint.address(service.getHost(), service.getPort());
                     if (ip == null) { status.setText(R.string.resolve_error); return; }
                     status.setText(R.string.resolved_unverified);
-                    showProbe(ip, service.getPort()); // pin remains empty; never trust discovery data
+                    if (target == null) showProbe(ip, service.getPort());
+                    else showProbe(ip, service.getPort(), target.pin, true); // stored pin cannot be replaced by NSD
                 });
             }
         };

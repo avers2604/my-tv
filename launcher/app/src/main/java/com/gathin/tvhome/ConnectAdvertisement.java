@@ -5,8 +5,7 @@ import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
 import android.os.Handler;
 import android.os.Looper;
-import java.security.SecureRandom;
-import java.util.Locale;
+import io.github.avers2604.mytv.protocol.ConnectDiscoveryId;
 import java.util.function.Consumer;
 
 /** Publishes only an untrusted, ephemeral discovery hint. All state is main-thread owned. */
@@ -20,11 +19,13 @@ final class ConnectAdvertisement implements AutoCloseable {
         nsd = (NsdManager) context.getSystemService(Context.NSD_SERVICE);
     }
 
-    void start(int port, Consumer<String> result) {
+    void start(int port, String fingerprint, Consumer<String> result) {
         if (closed || listener != null || nsd == null) { result.accept(null); return; }
         NsdServiceInfo info = new NsdServiceInfo();
         info.setServiceType("_mytvconnect._tcp.");
-        info.setServiceName(String.format(Locale.ROOT, "My TV %04X", new SecureRandom().nextInt(65536)));
+        String name = ConnectDiscoveryId.serviceName(fingerprint);
+        if (name == null) { result.accept(null); return; }
+        info.setServiceName(name);
         info.setPort(port);
         listener = new NsdManager.RegistrationListener() {
             @Override public void onServiceRegistered(NsdServiceInfo service) {

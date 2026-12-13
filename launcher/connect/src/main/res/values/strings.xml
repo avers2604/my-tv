@@ -32,4 +32,13 @@
     <string name="pair_sent">Command sent to Android audio system.</string>
     <string name="pair_fixed">TV reports fixed volume.</string>
     <string name="pair_unavailable">Volume command unavailable.</string>
+    <string name="saved_title">Saved TVs</string>
+    <string name="saved_find">Find this TV on the local network</string>
+    <string name="saved_manual">Enter address and port manually</string>
+    <string name="saved_rename">Rename</string>
+    <string name="saved_forget">Forget TV</string>
+    <string name="saved_forget_confirm">Remove this saved TV identity? Current phone connection will close.</string>
+    <string name="saved_save">Save verified TV identity</string>
+    <string name="saved_name">TV name or room</string>
+    <string name="saved_invalid">Invalid name or saved TV limit reached (8).</string>
 </resources>

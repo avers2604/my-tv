@@ -32,4 +32,13 @@
     <string name="pair_sent">Команда передана аудиосистеме Android.</string>
     <string name="pair_fixed">Телевизор сообщает о фиксированной громкости.</string>
     <string name="pair_unavailable">Управление громкостью недоступно.</string>
+    <string name="saved_title">Мои телевизоры</string>
+    <string name="saved_find">Найти этот телевизор в сети</string>
+    <string name="saved_manual">Ввести адрес и порт вручную</string>
+    <string name="saved_rename">Переименовать</string>
+    <string name="saved_forget">Забыть телевизор</string>
+    <string name="saved_forget_confirm">Удалить сохранённую подлинность телевизора? Текущее подключение телефона будет закрыто.</string>
+    <string name="saved_save">Сохранить проверенный телевизор</string>
+    <string name="saved_name">Название телевизора или комнаты</string>
+    <string name="saved_invalid">Некорректное название или достигнут лимит (8 телевизоров).</string>
 </resources>

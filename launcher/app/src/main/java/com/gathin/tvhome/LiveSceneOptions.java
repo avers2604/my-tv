@@ -5,8 +5,9 @@ final class LiveSceneOptions {
     static final String SCENE="live_scene", WEATHER="live_scene_weather",
         DAYLIGHT="live_scene_daylight", SEASON="live_scene_season", WIND="live_scene_wind";
     enum Scene {
-        LAKE("live_weather"),CITY("live_city"),COAST("live_coast");
+        LAKE("live_weather"),CITY("live_city"),COAST("live_coast"),AURORA("live_aurora"),SPACE("live_space"),ABSTRACT("live_abstract");
         final String id;Scene(String id){this.id=id;}
+        boolean artistic(){return this==AURORA||this==SPACE||this==ABSTRACT;}
     }
     private LiveSceneOptions(){}
     static Scene scene(String id){

@@ -16,4 +16,7 @@
     <string name="ambient_effect_daylight">Follow day and night</string>
     <string name="ambient_effect_season">Follow the season</string>
     <string name="ambient_effect_wind">Wind-driven motion</string>
+    <string name="ambient_scene_aurora">Northern lights</string>
+    <string name="ambient_scene_space">Space · planet and stars</string>
+    <string name="ambient_scene_abstract">Flowing gradients</string>
 </resources>

@@ -199,6 +199,9 @@ public final class QuickSettingsActivity extends Activity {
         switch(scene){
             case CITY:return R.string.ambient_scene_city;
             case COAST:return R.string.ambient_scene_coast;
+            case AURORA:return R.string.ambient_scene_aurora;
+            case SPACE:return R.string.ambient_scene_space;
+            case ABSTRACT:return R.string.ambient_scene_abstract;
             default:return R.string.ambient_scene_lake;
         }
     }
@@ -230,6 +233,9 @@ public final class QuickSettingsActivity extends Activity {
                 case LIVE_WEATHER: labels[i]=getString(R.string.ambient_scene_lake);break;
                 case LIVE_CITY: labels[i]=getString(R.string.ambient_scene_city);break;
                 case LIVE_COAST: labels[i]=getString(R.string.ambient_scene_coast);break;
+                case LIVE_AURORA: labels[i]=getString(R.string.ambient_scene_aurora);break;
+                case LIVE_SPACE: labels[i]=getString(R.string.ambient_scene_space);break;
+                case LIVE_ABSTRACT: labels[i]=getString(R.string.ambient_scene_abstract);break;
                 case WINTER_CABIN: labels[i]=getString(R.string.ambient_catalog_cabin);break;
                 default: labels[i]=getString(R.string.ambient_catalog_system);
             }

@@ -16,4 +16,7 @@
     <string name="ambient_effect_daylight">Учитывать день и ночь</string>
     <string name="ambient_effect_season">Учитывать сезон</string>
     <string name="ambient_effect_wind">Учитывать ветер</string>
+    <string name="ambient_scene_aurora">Северное сияние</string>
+    <string name="ambient_scene_space">Космос · планета и звёзды</string>
+    <string name="ambient_scene_abstract">Динамическая абстракция</string>
 </resources>

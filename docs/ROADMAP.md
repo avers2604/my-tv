@@ -284,3 +284,6 @@ Release readiness audit docs/RELEASE_READINESS.md. Portable format-1 backup gain
 
 ## LIB-03 — Android 11 baseline and dependency expansion
 Owner decision: all three My TV Android modules move from API 26 to API 30. Android 8–10 no longer install new builds. Keep compile/target 34 and AGP 8.5.2 initially; separately evaluate SDK/AGP upgrade before modern dependency upgrades. AGSL still gated API 33+. Fix checked JSONException declarations in AmbientBackupTest (CI #84 TV compile error; Connect and Winter passed). New dependency candidates and phased tasks in docs/DEPENDENCY_EXPANSION.md. No version bump, APK, publish or dependency upgrade in this migration commit. Verify real device Android versions before installing.
+
+## LIB-04 — extended library research
+Added 19 candidate groups with specific tasks, priorities, and integration gates in docs/DEPENDENCY_EXPANSION.md; JankStats stable 1.0.0 replaces provisional beta candidate. Prioritize test/diagnostic tooling, local photo support, focused TV grid prototype. Optional Filament/libGDX research only in isolated prototype; no production game engine, no unused runtime dependencies. Android 11 minimum remains, compile/target 34 compatibility still to verify. No APK or code dependencies changed in this research step.

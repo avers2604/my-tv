@@ -58,7 +58,7 @@
     <string name="native_searching">Поиск штатной службы Remote v2…</string>
     <string name="native_finished">Поиск завершён. Ниже сетевые объявления, а не проверенные телевизоры.</string>
     <string name="native_error">Не удалось выполнить поиск штатной службы пульта.</string>
-    <string name="native_unverified">Штатное сопряжение доступно по ручному адресу. Отправка команд пока не подключена.</string>
+    <string name="native_unverified">Штатное сопряжение доступно по ручному адресу. После сопряжения откройте штатный пульт.</string>
     <string name="native_pair_title">Сопряжение Android TV / Google TV</string>
     <string name="native_pair_help">Введите локальный IPv4-адрес телевизора. Телевизор должен показать штатный код сопряжения. Подключайте только своё устройство.</string>
     <string name="native_pair_forget">Забыть адрес</string>
@@ -69,7 +69,25 @@
     <string name="native_pair_code">Шесть шестнадцатеричных символов</string>
     <string name="native_pair_code_help">Введите шесть символов с экрана ТВ (0–9, A–F).</string>
     <string name="native_pair_check">Проверка кода и подтверждения ТВ…</string>
-    <string name="native_pair_success">Штатное сопряжение завершено. Сертификат ТВ сохранён локально. Отправка команд штатного пульта пока не подключена.</string>
+    <string name="native_pair_success">Штатное сопряжение завершено. Сертификат ТВ сохранён локально. Откройте штатный пульт для подключения.</string>
     <string name="native_pair_failed">Не удалось выполнить сопряжение. Проверьте код ТВ, сеть и сертификат. Сохранённое доверие автоматически не заменяется.</string>
     <string name="native_pair_timeout">Время сопряжения истекло. Начните заново.</string>
+    <string name="native_control_title">Пульт Android TV / Google TV</string>
+    <string name="native_control_pair_first">Сначала выполните штатное сопряжение телевизора.</string>
+    <string name="native_control_connecting">Подключение к сохранённому телевизору…</string>
+    <string name="native_control_ready">Пульт готов. Доступные кнопки зависят от возможностей ТВ.</string>
+    <string name="native_control_failed">Соединение завершено или проверка не пройдена. Выберите сопряжённый ТВ заново.</string>
+    <string name="native_control_sent">Кнопка отправлена. Реакция ТВ не подтверждена.</string>
+    <string name="native_control_uncertain">Связь прервана. Последняя команда могла дойти до ТВ; повторно она не отправляется.</string>
+    <string name="native_key_back">Назад</string>
+    <string name="native_key_home">Домой</string>
+    <string name="native_key_power">Питание</string>
+    <string name="native_key_up">↑</string>
+    <string name="native_key_left">←</string>
+    <string name="native_key_ok">OK</string>
+    <string name="native_key_right">→</string>
+    <string name="native_key_down">↓</string>
+    <string name="native_key_prev">Предыдущий</string>
+    <string name="native_key_play">Старт / пауза</string>
+    <string name="native_key_next">Следующий</string>
 </resources>

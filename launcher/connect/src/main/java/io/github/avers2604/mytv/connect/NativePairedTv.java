@@ -8,6 +8,17 @@ final class NativePairedTv {
     private final SharedPreferences prefs;
     NativePairedTv(Context context){prefs=context.getSharedPreferences("native_remote_pairs_v1",Context.MODE_PRIVATE);}
     String pin(String address){return prefs.getString(address,null);}
+    String[] addresses(){
+        java.util.List<String> result=new java.util.ArrayList<>();
+        for(String address:prefs.getAll().keySet()){
+            try{
+                if(ConnectProbe.privateAddress(address).getHostAddress().equals(address)
+                        &&ConnectIdentity.parse(pin(address))!=null)result.add(address);
+            }catch(Exception ignored){}
+        }
+        java.util.Collections.sort(result);
+        return result.toArray(new String[0]);
+    }
     boolean save(String address,String pin){
         if(ConnectIdentity.parse(pin)==null)return false;
         String old=pin(address);

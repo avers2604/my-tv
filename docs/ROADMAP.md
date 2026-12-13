@@ -133,3 +133,6 @@ Pinned upstream Protobuf schemas, Java Lite generation, bounded frame codec, RSA
 
 ## CON-02c: native TLS pairing
 RSA Android Keystore identity, explicit native pairing on 6467, six hex code, local saved certificate after ACK, cancellation/deadlines, separate local forget. Native controls on 6466 and integration with discovery selection pending. No APK requested.
+
+## CON-02d: native virtual remote
+Paired device selection, pinned TLS command session 6466, negotiated native key controls, foreground D-pad/Home/Back/volume/media/power. Hardware tests and native discovery-to-pair integration pending. No APK requested.

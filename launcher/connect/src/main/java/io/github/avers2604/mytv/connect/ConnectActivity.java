@@ -31,6 +31,7 @@ public final class ConnectActivity extends Activity {
     private NsdManager nsd;
     private NativeRemoteDiscovery nativeDiscovery;
     private NativePairingDialog nativePairing;
+    private NativeRemoteDialog nativeRemote;
     private NsdManager.DiscoveryListener discovery;
     private TextView status;
     private LinearLayout devices, savedDevices;
@@ -81,6 +82,16 @@ public final class ConnectActivity extends Activity {
             nativePairing=NativePairingDialog.show(this);
         });
         layout.addView(nativePair);
+        Button nativeControl=new Button(this);
+        nativeControl.setText(R.string.native_control_title);
+        nativeControl.setOnClickListener(v->{
+            cancelResolve();stopDiscovery(R.string.ready);disconnect();
+            if(nativeDiscovery!=null){nativeDiscovery.close();nativeDiscovery=null;}
+            if(nativePairing!=null){nativePairing.close();nativePairing=null;}
+            if(nativeRemote!=null)nativeRemote.close();
+            nativeRemote=NativeRemoteDialog.show(this);
+        });
+        layout.addView(nativeControl);
         Button probe=new Button(this);
         probe.setText(R.string.probe_title);
         probe.setOnClickListener(v->showProbe("", 0));
@@ -360,6 +371,7 @@ public final class ConnectActivity extends Activity {
         started = false;
         if (nativeDiscovery != null) { nativeDiscovery.close(); nativeDiscovery = null; }
         if (nativePairing != null) { nativePairing.close(); nativePairing = null; }
+        if (nativeRemote != null) { nativeRemote.close(); nativeRemote = null; }
         disconnect();
         cancelResolve();
         stopDiscovery(R.string.ready);

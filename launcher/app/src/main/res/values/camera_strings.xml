@@ -32,5 +32,11 @@
     <string name="camera_discovered">ONVIF candidates</string>
     <string name="camera_discovery_failed">Discovery unavailable. Connect directly to local Wi-Fi or Ethernet without VPN.</string>
     <string name="camera_discovery_empty">No compatible ONVIF responses. Check ONVIF and multicast settings, or add manually.</string>
-    <string name="camera_discovery_details">Reported device service: %1$s. The device is not authenticated. Add a profile with the actual RTSP path; automatic stream lookup comes later.</string>
+    <string name="camera_discovery_details">Reported device service: %1$s. The device is not authenticated. Confirm the camera, then read media profiles or enter the RTSP path manually.</string>
+    <string name="camera_onvif_profiles">Read camera profiles</string>
+    <string name="camera_onvif_credentials">Confirm this is your camera. Enter its local ONVIF credentials; blank only for anonymous access. HTTP and RTSP may be unencrypted. Use a separate read-only account on a trusted LAN.</string>
+    <string name="camera_onvif_loading">Reading camera media settings…</string>
+    <string name="camera_onvif_save">Save selected stream</string>
+    <string name="camera_onvif_save_message">Save %1$s from %2$s as an encrypted local camera profile? RTSP playback uses these same credentials.</string>
+    <string name="camera_onvif_failed">Could not read the ONVIF Media1 profile or stream. Check the camera clock, ONVIF account, service and network. Manual RTSP setup is still available.</string>
 </resources>

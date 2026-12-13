@@ -104,7 +104,7 @@ public final class CameraPreviewActivity extends Activity {
         main.removeCallbacks(timeout);network=null;rendered=false;
         if(registered){try{manager.unregisterNetworkCallback(callback);}catch(RuntimeException ignored){}registered=false;}
         ExoPlayer old=player;player=null;
-        if(old!=null){try{old.clearVideoSurfaceView(surface);old.release();}catch(RuntimeException ignored){}}
+        if(old!=null){try{old.clearVideoSurfaceView(surface);}catch(RuntimeException ignored){}try{old.release();}catch(RuntimeException ignored){}}
     }
     @Override protected void onStop(){started=false;release();super.onStop();if(!isFinishing())finish();}
 }

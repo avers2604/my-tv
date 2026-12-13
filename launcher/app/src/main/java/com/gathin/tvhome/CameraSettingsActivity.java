@@ -14,6 +14,7 @@ public final class CameraSettingsActivity extends Activity {
     private boolean testing,active;
     private OnvifDiscovery discovery;
     private AlertDialog searchDialog;
+    private OnvifProfileDialog profileDialog;
     private TextView status;
     @Override protected void attachBaseContext(Context base){super.attachBaseContext(LauncherLocale.wrap(base));}
     @Override protected void onCreate(Bundle state){
@@ -32,7 +33,7 @@ public final class CameraSettingsActivity extends Activity {
         setContentView(scroll);render();add.requestFocus();
     }
     @Override protected void onStart(){super.onStart();active=true;}
-    @Override protected void onStop(){active=false;cancelDiscovery();super.onStop();}
+    @Override protected void onStop(){active=false;cancelDiscovery();if(profileDialog!=null){profileDialog.close();profileDialog=null;}super.onStop();}
     private void cancelDiscovery(){
         if(discovery!=null){discovery.close();discovery=null;}
         if(searchDialog!=null){searchDialog.setOnDismissListener(null);searchDialog.dismiss();searchDialog=null;}
@@ -61,12 +62,21 @@ public final class CameraSettingsActivity extends Activity {
                         OnvifDiscovery.Result selected=result.get(w);
                         new AlertDialog.Builder(this).setTitle(selected.host).setMessage(
                             getString(R.string.camera_discovery_details,selected.deviceService))
-                            .setPositiveButton(R.string.camera_add,(x,y)->edit(null,selected.host))
+                            .setPositiveButton(R.string.camera_onvif_profiles,(x,y)->{
+                                if(!active)return;
+                                if(profileDialog!=null)profileDialog.close();
+                                profileDialog=new OnvifProfileDialog(this,selected);profileDialog.show();
+                            })
+                            .setNeutralButton(R.string.camera_add,(x,y)->edit(null,selected.host))
                             .setNegativeButton(android.R.string.cancel,null).show();
                     }).setNegativeButton(android.R.string.cancel,null).create();
                 AlertDialog list=searchDialog;list.setOnDismissListener(d->{if(searchDialog==list)searchDialog=null;});list.show();
             });
         },"MyTV-onvif-discovery").start();
+    }
+    boolean saveOnvif(CameraProfile profile){
+        if(!active||isFinishing()||!vault.save(profile))return false;
+        status.setText(R.string.camera_saved);render();return true;
     }
     private void render(){
         rows.removeAllViews();

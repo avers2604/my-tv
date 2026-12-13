@@ -32,5 +32,11 @@
     <string name="camera_discovered">Найденные устройства ONVIF</string>
     <string name="camera_discovery_failed">Поиск недоступен. Подключите ТВ напрямую к локальной Wi-Fi или Ethernet без VPN.</string>
     <string name="camera_discovery_empty">Совместимых ответов ONVIF нет. Проверьте ONVIF и multicast или добавьте камеру вручную.</string>
-    <string name="camera_discovery_details">Заявленный адрес службы: %1$s. Устройство не аутентифицировано. При добавлении укажите реальный путь RTSP; автоматическое получение потока будет добавлено позднее.</string>
+    <string name="camera_discovery_details">Заявленный адрес службы: %1$s. Устройство не аутентифицировано. Подтвердите камеру, затем получите профили или укажите RTSP вручную.</string>
+    <string name="camera_onvif_profiles">Получить профили камеры</string>
+    <string name="camera_onvif_credentials">Убедитесь, что это ваша камера. Введите локальные реквизиты ONVIF; пустые поля только для анонимного доступа. HTTP и RTSP могут быть незашифрованными. Используйте отдельную учётную запись для просмотра в доверенной сети.</string>
+    <string name="camera_onvif_loading">Чтение параметров видеопотоков…</string>
+    <string name="camera_onvif_save">Сохранить выбранный поток</string>
+    <string name="camera_onvif_save_message">Сохранить %1$s с %2$s как зашифрованный локальный профиль? Для RTSP используются те же реквизиты.</string>
+    <string name="camera_onvif_failed">Не удалось получить профиль или поток ONVIF Media1. Проверьте часы камеры, учётную запись ONVIF, службу и сеть. Ручная настройка RTSP доступна.</string>
 </resources>

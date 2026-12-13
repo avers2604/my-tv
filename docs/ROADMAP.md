@@ -194,3 +194,6 @@ Single muted RTSP/TCP stream via pinned Media3 1.4.1 candidate, endpoint-restric
 
 ## CAM-01c: local ONVIF discovery
 Bounded user-started WS-Discovery, strict correlated response parsing, same-subnet/sender endpoint check and explicit candidate selection. Manual RTSP path still required. Next: read-only GetProfiles/GetStreamUri with endpoint and XML limits; then PTZ/PiP. Prior RTSP CI dependency resolution blocked compilation. No APK.
+
+## CAM-01d: automatic stream selection
+Read-only ONVIF Media1 capabilities, profiles and stream URI with explicit credentials/selection, H264 lower resolution first, encrypted selected profile. WS-Security UsernameToken; bounded direct LAN SOAP, no redirects or arbitrary configuration. Fix prior Media3 compile classpath with direct common/exoplayer dependencies. Next: persist verified PTZ capability and profile token, then PTZ/presets and PiP. No APK.

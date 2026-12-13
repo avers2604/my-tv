@@ -57,3 +57,5 @@ Home gallery adds explicit full-screen UI-free preview and apply/Back semantics;
 Home playback options: fixed scene, auto weather, shuffled favorites with visible-session intervals, or user-configurable day/night schedule in TV local time. No automatic launch or rotation while HDMI/apps are in front; manual preview/ambient remains isolated. Scene transitions still immediate; next implement bounded single-renderer fade.
 
 Scene change transition: fade out/in through black, single active scene and one combined contrast/fade overlay, no simultaneous renderers or full-screen bitmap. Nominal 1.6 seconds in visible animation time; reduced motion and previews skip transition. GPU shader implementation remains a separate capability-gated task.
+
+Enhanced abstract rendering on Android 13+ hardware-accelerated non-weak devices uses native AGSL RuntimeShader, with existing Canvas gradient fallback on older/weak devices or Java shader failure. No new rendering surface, video, engine or dependencies. Thumbnail remains Canvas approximation. GPU compatibility and visual output not yet verified on physical TVs.

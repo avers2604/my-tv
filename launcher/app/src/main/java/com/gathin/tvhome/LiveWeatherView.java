@@ -20,6 +20,8 @@ final class LiveWeatherView extends View {
     private final LandscapeLayers landscape;
     private final ScenicBackdrops backdrops;
     private ArtisticScenes artistic;
+    private GpuAbstractEffect.Backend gpuAbstract;
+    private boolean gpuAbstractAttempted;
     private IndoorScenes indoor;
     private LiveSceneOptions.Scene selectedScene=LiveSceneOptions.Scene.LAKE;
     private LiveSceneOptions.Scene explicitScene;
@@ -122,6 +124,10 @@ final class LiveWeatherView extends View {
         if(next==LiveSceneOptions.Scene.FIREPLACE||next==LiveSceneOptions.Scene.AQUARIUM||next==LiveSceneOptions.Scene.WINDOW){
             if(indoor==null)indoor=new IndoorScenes(weak);
         }else if(next.artistic()&&artistic==null)artistic=new ArtisticScenes(weak);
+        if(next==LiveSceneOptions.Scene.ABSTRACT&&!gpuAbstractAttempted&&running()){
+            gpuAbstractAttempted=true;
+            gpuAbstract=GpuAbstractEffect.create(weak,isHardwareAccelerated());
+        }
         int hour=LocalTime.now().getHour();
         LandscapeSeason nextSeason=LandscapeSeason.at(r!=null?r.latitude:Double.NaN,
             LandscapeSeason.month(Instant.now(),r==null?null:r.timezone,ZoneId.systemDefault()));
@@ -191,7 +197,9 @@ final class LiveWeatherView extends View {
             switch(selectedScene){
                 case AURORA:artistic.aurora(canvas,landscapePhase);break;
                 case SPACE:artistic.space(canvas,landscapePhase,w/h);break;
-                default:artistic.abstractScene(canvas,landscapePhase);
+                default:
+                    if(gpuAbstract==null||!gpuAbstract.draw(canvas,landscapePhase,w/h))
+                        artistic.abstractScene(canvas,landscapePhase);
             }
         }else{
         skyLayer(canvas,daySky,1);skyLayer(canvas,greySky,Math.max(cloud*0.8f,fog*0.75f));

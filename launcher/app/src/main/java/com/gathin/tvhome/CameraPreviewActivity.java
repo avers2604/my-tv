@@ -18,7 +18,12 @@ public final class CameraPreviewActivity extends Activity {
     private ExoPlayer player;
     private SurfaceView surface;
     private TextView status;
-    private Button retry,pip;
+    private Button retry,pip,control,prev,next;
+    private LinearLayout grid,gridControls;
+    private CameraVideoFrame videoFrame;
+    private final java.util.List<CameraProfile> cameras=new java.util.ArrayList<>();
+    private int selected,mode=1;
+    private final Button[] modeButtons=new Button[3];
     private CameraPtzDialog ptz;
     private TextView title;
     private LinearLayout layout,buttons;
@@ -43,25 +48,85 @@ public final class CameraPreviewActivity extends Activity {
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        camera=new CameraVault(this).read(getIntent().getStringExtra(EXTRA_ID));
-        if(camera==null){finish();return;}
+        CameraVault vault=new CameraVault(this);
+        String requested=getIntent().getStringExtra(EXTRA_ID);
+        for(String id:vault.ids()){CameraProfile p=vault.read(id);if(p!=null)cameras.add(p);}
+        selected=-1;
+        for(int i=0;i<cameras.size();i++)if(cameras.get(i).id.equals(requested))selected=i;
+        if(selected<0){finish();return;}
+        camera=cameras.get(selected);
+        int initial=getIntent().getIntExtra("camera_grid_mode",1);
+        mode=CameraGridPolicy.validMode(initial)?initial:1;
         layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);layout.setBackgroundColor(0xff101720);
         pad=Math.round(12*getResources().getDisplayMetrics().density);layout.setPadding(pad,pad,pad,pad);
         title=new TextView(this);title.setText(camera.name);title.setTextSize(22);layout.addView(title);
-        surface=new SurfaceView(this);surface.setSecure(true);layout.addView(surface,new LinearLayout.LayoutParams(-1,0,1));
+        gridControls=new LinearLayout(this);gridControls.setOrientation(LinearLayout.HORIZONTAL);layout.addView(gridControls);
+        int[] modes={1,2,4};
+        for(int i=0;i<modes.length;i++){
+            int value=modes[i];Button b=new Button(this);b.setText(getString(R.string.camera_grid_mode,value));modeButtons[i]=b;
+            gridControls.addView(b,new LinearLayout.LayoutParams(0,-2,1));b.setOnClickListener(v->select(selected,value));
+        }
+        prev=new Button(this);prev.setText(R.string.camera_grid_prev);gridControls.addView(prev,new LinearLayout.LayoutParams(0,-2,1));
+        next=new Button(this);next.setText(R.string.camera_grid_next);gridControls.addView(next,new LinearLayout.LayoutParams(0,-2,1));
+        prev.setOnClickListener(v->page(-1));next.setOnClickListener(v->page(1));
+        grid=new LinearLayout(this);grid.setOrientation(LinearLayout.VERTICAL);layout.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
         status=new TextView(this);status.setText(R.string.camera_preview_connecting);layout.addView(status);
         buttons=new LinearLayout(this);buttons.setOrientation(LinearLayout.HORIZONTAL);layout.addView(buttons);
         retry=new Button(this);retry.setText(R.string.camera_preview_retry);retry.setEnabled(false);retry.setOnClickListener(v->open());
         buttons.addView(retry);
-        if(camera.hasOnvif()){
-            Button control=new Button(this);control.setText(R.string.camera_ptz);buttons.addView(control);
-            control.setOnClickListener(v->{if(!started||isInPictureInPictureMode())return;if(ptz!=null)ptz.close();ptz=new CameraPtzDialog(this,camera);ptz.show();});
-        }
+        control=new Button(this);control.setText(R.string.camera_ptz);buttons.addView(control);
+        control.setOnClickListener(v->{if(!started||!camera.hasOnvif()||isInPictureInPictureMode())return;if(ptz!=null)ptz.close();ptz=new CameraPtzDialog(this,camera);ptz.show();});
         if(Build.VERSION.SDK_INT>=34&&getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)){
             pip=new Button(this);pip.setText(R.string.camera_pip);pip.setEnabled(false);buttons.addView(pip);pip.setOnClickListener(v->enterPip());
         }
         Button close=new Button(this);close.setText(android.R.string.cancel);close.setOnClickListener(v->finish());buttons.addView(close);
-        setContentView(layout);close.requestFocus();
+        buildGrid();setContentView(layout);close.requestFocus();
+    }
+    private void page(int delta){
+        int target=CameraGridPolicy.pageTarget(cameras.size(),selected,mode,delta);
+        if(target>=0)select(target,mode);
+    }
+    private void select(int index,int nextMode){
+        if(!started||isInPictureInPictureMode()||pipRequested||CameraGridPolicy.pageStart(cameras.size(),index,nextMode)<0||
+            (index==selected&&mode==nextMode))return;
+        if(ptz!=null){ptz.close();ptz=null;}
+        release(); // detach/release before creating the next surface or decoder
+        selected=index;mode=nextMode;camera=cameras.get(index);
+        buildGrid();open();
+    }
+    private void buildGrid(){
+        grid.removeAllViews();
+        title.setText(camera.name);
+        int[] modes={1,2,4};
+        for(int i=0;i<modes.length;i++)modeButtons[i].setEnabled(mode!=modes[i]);
+        prev.setEnabled(CameraGridPolicy.pageTarget(cameras.size(),selected,mode,-1)>=0);
+        next.setEnabled(CameraGridPolicy.pageTarget(cameras.size(),selected,mode,1)>=0);
+        control.setVisibility(camera.hasOnvif()?View.VISIBLE:View.GONE);
+        if(pip!=null){pip.setVisibility(mode==1?View.VISIBLE:View.GONE);pip.setEnabled(false);}
+        int columns=mode==1?1:2,rows=mode==4?2:1;
+        for(int r=0;r<rows;r++){
+            LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);
+            grid.addView(row,new LinearLayout.LayoutParams(-1,0,1));
+            for(int c=0;c<columns;c++){
+                int index=CameraGridPolicy.cell(cameras.size(),selected,mode,r*columns+c);
+                LinearLayout tile=new LinearLayout(this);tile.setOrientation(LinearLayout.VERTICAL);tile.setBackgroundColor(0xff202c39);
+                LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-1,1);
+                int gap=Math.max(1,pad/3);params.setMargins(gap,gap,gap,gap);row.addView(tile,params);
+                if(index==selected){
+                    videoFrame=new CameraVideoFrame(this);surface=videoFrame.surface;
+                    tile.addView(videoFrame,new LinearLayout.LayoutParams(-1,0,1));
+                }else if(index>=0){
+                    Button choose=new Button(this);choose.setAllCaps(false);
+                    choose.setText(getString(R.string.camera_grid_inactive,cameras.get(index).name));
+                    tile.addView(choose,new LinearLayout.LayoutParams(-1,-1));
+                    choose.setOnClickListener(v->select(index,mode));
+                }else{
+                    TextView empty=new TextView(this);empty.setText(R.string.camera_grid_empty);empty.setGravity(Gravity.CENTER);
+                    tile.addView(empty,new LinearLayout.LayoutParams(-1,-1));
+                }
+            }
+        }
+        retry.setEnabled(false);
     }
     @Override protected void onStart(){
         super.onStart();started=true;
@@ -86,7 +151,10 @@ public final class CameraPreviewActivity extends Activity {
             current.addListener(new Player.Listener(){
                 @Override public void onRenderedFirstFrame(){
                     if(player!=current||!started)return;
-                    rendered=true;main.removeCallbacks(timeout);status.setText(R.string.camera_preview_live);if(pip!=null)pip.setEnabled(true);
+                    rendered=true;main.removeCallbacks(timeout);status.setText(R.string.camera_preview_live);if(pip!=null)pip.setEnabled(mode==1);
+                }
+                @Override public void onVideoSizeChanged(VideoSize size){
+                    if(player==current&&videoFrame!=null)videoFrame.videoSize(size.width,size.height,size.pixelWidthHeightRatio);
                 }
                 @Override public void onPlaybackStateChanged(int state){
                     if(player!=current||!started)return;
@@ -120,14 +188,14 @@ public final class CameraPreviewActivity extends Activity {
         if(old!=null){try{old.clearVideoSurfaceView(surface);}catch(RuntimeException ignored){}try{old.release();}catch(RuntimeException ignored){}}
     }
     private void enterPip(){
-        if(Build.VERSION.SDK_INT<34||!started||!rendered||player==null||pipRequested||isInPictureInPictureMode())return;
+        if(Build.VERSION.SDK_INT<34||mode!=1||!started||!rendered||player==null||pipRequested||isInPictureInPictureMode())return;
         if(ptz!=null){ptz.close();ptz=null;}
         try{
             androidx.media3.common.VideoSize size=player.getVideoSize();
             android.util.Rational ratio=new android.util.Rational(16,9);
             if(size.width>0&&size.height>0){
-                double aspect=(double)size.width/size.height;
-                if(aspect>=1/2.39&&aspect<=2.39)ratio=new android.util.Rational(size.width,size.height);
+                double aspect=(double)size.width*size.pixelWidthHeightRatio/size.height;
+                if(aspect>=1/2.39&&aspect<=2.39)ratio=new android.util.Rational((int)Math.round(aspect*1000),1000);
             }
             pipRequested=true;
             boolean entered=enterPictureInPictureMode(new android.app.PictureInPictureParams.Builder()
@@ -140,7 +208,8 @@ public final class CameraPreviewActivity extends Activity {
         super.onPictureInPictureModeChanged(inPip,config);pipRequested=false;
         if(layout==null)return;
         title.setVisibility(inPip?View.GONE:View.VISIBLE);status.setVisibility(inPip?View.GONE:View.VISIBLE);
-        buttons.setVisibility(inPip?View.GONE:View.VISIBLE);layout.setPadding(inPip?0:pad,inPip?0:pad,inPip?0:pad,inPip?0:pad);
+        buttons.setVisibility(inPip?View.GONE:View.VISIBLE);gridControls.setVisibility(inPip?View.GONE:View.VISIBLE);
+        layout.setPadding(inPip?0:pad,inPip?0:pad,inPip?0:pad,inPip?0:pad);
         if(ptz!=null){ptz.close();ptz=null;}
     }
     @Override protected void onPause(){

@@ -203,3 +203,6 @@ Encrypted ONVIF association with migration, revalidated PTZ options, finite rela
 
 ## CAM-03a: DVRIP lighting diagnostic
 Explicit legacy login and read-only bounded camera lighting query; reported fields only, no configuration writes or automatic retries. Next: verify on owner camera before narrow write adapter; continue with single-decoder multi-camera view and in-app legacy inset. No APK.
+
+## CAM-04a/b: camera grid and image fit
+1/2/4 cells, pages up to eight profiles, only selected stream live, inactive placeholders, release before switch, fit video ratio. Preserve PTZ and single-cell native PiP. Next: in-launcher inset with a single decoder and explicit lifecycle; optional simultaneous streams only after decoder/RAM measurements. No APK.

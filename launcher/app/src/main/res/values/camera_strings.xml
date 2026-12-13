@@ -62,4 +62,11 @@
     <string name="camera_dvrip_unknown">Not reported</string>
     <string name="camera_dvrip_result">Reported values (not measured LED state):\nWhiteLight.WorkMode: %1$s\nDayNightSwitch.SwitchMode: %2$s\nDayNightColor: %3$s\nNo settings changed.</string>
     <string name="camera_dvrip_partial">One or more sections were unavailable or multi-channel. Unsupported does not mean absent.</string>
+    <string name="camera_grid_open">Camera grid (one live stream)</string>
+    <string name="camera_grid_mode">%1$d cells</string>
+    <string name="camera_grid_prev">Previous</string>
+    <string name="camera_grid_next">Next</string>
+    <string name="camera_grid_inactive">%1$s\nInactive · select to watch</string>
+    <string name="camera_grid_empty">Empty</string>
+    <string name="camera_grid_no_profiles">Add a camera profile first.</string>
 </resources>

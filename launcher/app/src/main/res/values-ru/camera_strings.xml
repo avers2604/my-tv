@@ -62,4 +62,11 @@
     <string name="camera_dvrip_unknown">Не сообщается</string>
     <string name="camera_dvrip_result">Заявленные параметры (не фактическое состояние LED):\nWhiteLight.WorkMode: %1$s\nDayNightSwitch.SwitchMode: %2$s\nDayNightColor: %3$s\nНастройки не изменены.</string>
     <string name="camera_dvrip_partial">Одна или несколько секций недоступны либо многоканальны. Это не доказывает отсутствие функции.</string>
+    <string name="camera_grid_open">Сетка камер (один видеопоток)</string>
+    <string name="camera_grid_mode">Ячеек: %1$d</string>
+    <string name="camera_grid_prev">Назад</string>
+    <string name="camera_grid_next">Далее</string>
+    <string name="camera_grid_inactive">%1$s\nНеактивна · нажмите для просмотра</string>
+    <string name="camera_grid_empty">Пусто</string>
+    <string name="camera_grid_no_profiles">Сначала добавьте профиль камеры.</string>
 </resources>

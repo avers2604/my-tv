@@ -30,6 +30,7 @@ public final class CameraSettingsActivity extends Activity {
         status=new TextView(this);layout.addView(status);
         Button add=new Button(this);add.setText(R.string.camera_add);add.setOnClickListener(v->edit(null));layout.addView(add);
         Button discover=new Button(this);discover.setText(R.string.camera_discover);discover.setOnClickListener(v->discover());layout.addView(discover);
+        Button grid=new Button(this);grid.setText(R.string.camera_grid_open);grid.setOnClickListener(v->openGrid());layout.addView(grid);
         rows=new LinearLayout(this);rows.setOrientation(LinearLayout.VERTICAL);layout.addView(rows);
         setContentView(scroll);render();add.requestFocus();
     }
@@ -78,6 +79,14 @@ public final class CameraSettingsActivity extends Activity {
     boolean saveOnvif(CameraProfile profile){
         if(!active||isFinishing()||!vault.save(profile))return false;
         status.setText(R.string.camera_saved);render();return true;
+    }
+    private void openGrid(){
+        if(!active)return;
+        for(String id:vault.ids())if(vault.read(id)!=null){
+            startActivity(new android.content.Intent(this,CameraPreviewActivity.class)
+                .putExtra(CameraPreviewActivity.EXTRA_ID,id).putExtra("camera_grid_mode",4));return;
+        }
+        status.setText(R.string.camera_grid_no_profiles);
     }
     private void render(){
         rows.removeAllViews();

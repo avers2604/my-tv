@@ -115,6 +115,7 @@ public final class QuickSettingsActivity extends Activity {
                 ?R.string.on:R.string.off),()->showHomeWallpaperChoice(choices));
         addRow(rows,R.drawable.ic_settings,R.string.ambient_effects,null,()->showLiveEffects(choices));
         addRow(rows,R.drawable.ic_settings,R.string.ambient_benchmark,null,this::showAmbientBenchmark);
+        addRow(rows,R.drawable.ic_settings,R.string.home_probe_title,null,this::showHomeProbe);
         addRow(rows,R.drawable.ic_settings,R.string.gles_lab_title,null,()->{
             try{startActivity(new Intent(this,GlesLabActivity.class));finish();}
             catch(ActivityNotFoundException|SecurityException e){Toast.makeText(this,R.string.not_available,Toast.LENGTH_SHORT).show();}
@@ -316,6 +317,21 @@ public final class QuickSettingsActivity extends Activity {
             case WINDOW:return R.string.ambient_scene_window;
             default:return R.string.ambient_scene_lake;
         }
+    }
+
+    private void showHomeProbe(){
+        HomeFrameProbe.Report report=HomeFrameProbe.last;
+        String message=getString(R.string.home_probe_hint);
+        if(report!=null){
+            HomeFrameStats.Result r=report.result;
+            if(r==null||r.frames==0)message+="\n\n"+getString(R.string.home_probe_empty);
+            else message+="\n\n"+getString(R.string.home_probe_result,report.lite?"Lite":"Normal",
+                report.elapsedMs/1000.0,r.frames,r.jank,100.0*r.jank/r.frames,r.meanMs,r.p95Ms);
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.home_probe_title).setMessage(message)
+            .setPositiveButton(R.string.home_probe_start,(d,w)->{
+                HomeFrameProbe.arm();finish();
+            }).setNegativeButton(android.R.string.cancel,null).show();
     }
 
     private void showAmbientBenchmark(){

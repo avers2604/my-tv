@@ -221,3 +221,6 @@ No additional runtime dependency; nonexported fullscreen abstract scene, GLSurfa
 
 ## LIB-12c — shared periodic noise
 FastNoiseLite-backed PeriodicNoise reused by flame, normal cloud/fog/water and aquarium lighting. Fixed 128-sample tables, existing draw counts, no extra dependency, Lite unchanged. CI #93 passed prior GLES lab; new CI pending.
+
+## LIB-13a–c — JankStats and opt-in LeakCanary
+JankStats 1.0.0 runtime with manual bounded Home session; LeakCanary 2.14 optional debug only (-PenableLeakCanary=true). Added host startup script, not Macrobenchmark yet. ProfileInstaller and generated profiles remain LIB-13d. CI pending; no APK or measured performance improvement.

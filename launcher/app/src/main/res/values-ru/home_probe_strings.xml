@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_probe_title">Тест плавности главного экрана</string>
+    <string name="home_probe_hint">Запустите локальный тест на 30 секунд. Перемещайтесь между приложениями с пульта. Откройте этот диалог снова для просмотра отчёта. Уход с главного экрана или выключение дисплея завершает тест. Данные не отправляются.</string>
+    <string name="home_probe_start">Начать тест</string>
+    <string name="home_probe_empty">Нет подходящих кадров или измерение недоступно.</string>
+    <string name="home_probe_result">%1$s · %2$.1f с\nКадры: %3$d\nРывки (JankStats): %4$d (%5$.1f%%)\nВремя UI: среднее %6$.2f мс · p95 %7$.2f мс</string>
+</resources>

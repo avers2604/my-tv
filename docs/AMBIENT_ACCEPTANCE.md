@@ -50,3 +50,6 @@ Quick Settings → OpenGL test: on eligible iFFALCON and TCL BeyondTV4/API30, re
 
 ## Natural motion LIB-12c — NOT RUN on TV
 Compare normal cloud/twilight/fog/rain/water and aquarium across fixed weather, cached weather updates, 600s phase wrap, reduced motion and sleep/HDMI transitions. Check no alpha flash or clipping, previous counts and weak appearance preserved, frame recording and memory on same firmware; no physically accurate optical claim. Existing GLES lab remains separate.
+
+## Home performance (LIB-13a–c) — NOT RUN on TV
+Manual 30s Home smoothness session on each eligible TV, identical D-pad sequence, check focus loss/HDMI/sleep/timeout early stop and no background collection, report only valid UI durations and library jank count; compare same firmware and profile. Manual authorized cold-start tool only when safe to force-stop My TV. Optional LeakCanary build separate from regular debug/release, verify retained Activity/bitmap contexts after repeated transitions; no uploaded heaps. See docs/PERFORMANCE_TESTING.md.

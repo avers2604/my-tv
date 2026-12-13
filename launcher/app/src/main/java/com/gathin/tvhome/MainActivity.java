@@ -175,6 +175,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private float heroArtAlpha = 0.5f;
     /** Private image preparation, a byte-bounded cache and latest-only focus requests. */
     private final HeroArtLoader heroArtLoader = new HeroArtLoader();
+    private final HomeFrameProbe frameProbe=new HomeFrameProbe();
     /** The focus glow's colour while the cinematic shelf tints it, 0 for plain white glass. */
     private int glassAccent;
     private int ambientColor = -1;
@@ -1259,6 +1260,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 break;
         }
         if (openLiveTvAfterBoot()) return;
+        frameProbe.sync(this,resumed);
         if(cinematic&&heroArtAlpha>0f&&heroShown&&grid.hasFocus())showHeroArt(lastFocused);
         watchingStrip.refresh();
         refreshWeather();
@@ -1452,6 +1454,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     @Override
     protected void onPause() {
+        frameProbe.stop();
         super.onPause();
         resumed = false;
         heroArtLoader.cancel();
@@ -1534,6 +1537,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         remoteHomeFocused = hasFocus && resumed;
+        frameProbe.sync(this,remoteHomeFocused);
         if (hasFocus) {
             boolean wantsLive=HomeLiveWallpaper.enabled(getSharedPreferences(Config.SETTINGS_NAME,MODE_PRIVATE)
                 .getString(HomeLiveWallpaper.KEY,HomeLiveWallpaper.STATIC));
@@ -1567,6 +1571,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     @Override
     protected void onDestroy() {
+        frameProbe.stop();
         heroArtLoader.close();
         pendingCameraInset=null;
         if(cameraInsetChooser!=null){cameraInsetChooser.dismiss();cameraInsetChooser=null;}

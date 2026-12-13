@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_probe_title">Home smoothness test</string>
+    <string name="home_probe_hint">Start a local 30-second test. Move between apps using the remote. Reopen this dialog to see the last report. Leaving Home or turning off the screen ends the test. Nothing is uploaded.</string>
+    <string name="home_probe_start">Start test</string>
+    <string name="home_probe_empty">No valid frames collected, or frame tracking is unavailable.</string>
+    <string name="home_probe_result">%1$s · %2$.1f s\nFrames: %3$d\nJank (JankStats): %4$d (%5$.1f%%)\nUI duration mean: %6$.2f ms · p95: %7$.2f ms</string>
+</resources>

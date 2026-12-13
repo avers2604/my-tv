@@ -55,3 +55,5 @@ Owner correction: full-screen firebox close-up only, and edge-to-edge window wit
 Home gallery adds explicit full-screen UI-free preview and apply/Back semantics; auto scene selection is opt-in and only maps fresh weather to existing weather-aware landscapes. Manual choice remains a fallback and is not overwritten by auto; no background scene changes while HDMI is active. Preview retains pure fireplace and window compositions.
 
 Home playback options: fixed scene, auto weather, shuffled favorites with visible-session intervals, or user-configurable day/night schedule in TV local time. No automatic launch or rotation while HDMI/apps are in front; manual preview/ambient remains isolated. Scene transitions still immediate; next implement bounded single-renderer fade.
+
+Scene change transition: fade out/in through black, single active scene and one combined contrast/fade overlay, no simultaneous renderers or full-screen bitmap. Nominal 1.6 seconds in visible animation time; reduced motion and previews skip transition. GPU shader implementation remains a separate capability-gated task.

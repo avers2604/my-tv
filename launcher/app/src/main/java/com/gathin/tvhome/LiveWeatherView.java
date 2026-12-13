@@ -23,6 +23,16 @@ final class LiveWeatherView extends View {
     private IndoorScenes indoor;
     private LiveSceneOptions.Scene selectedScene=LiveSceneOptions.Scene.LAKE;
     private LiveSceneOptions.Scene explicitScene;
+    private final SceneFade sceneFade=new SceneFade();
+    private SceneState requestedState;
+    private static final class SceneState {
+        final LiveSceneOptions.Scene scene;
+        final LandscapeSeason season;
+        final WeatherMotion.Target target;
+        SceneState(LiveSceneOptions.Scene scene,LandscapeSeason season,WeatherMotion.Target target){
+            this.scene=scene;this.season=season;this.target=target;
+        }
+    }
     private LandscapeSeason season=LandscapeSeason.NEUTRAL;
     private float landscapePhase;
     private final float[] px,py,speed,rainX,rainY,snowX,snowY,cloudX,waterX,fogX;
@@ -108,25 +118,26 @@ final class LiveWeatherView extends View {
         }
         boolean fresh=r!=null&&LiveWeatherPolicy.fresh(r.timestamp,System.currentTimeMillis());
         LiveSceneOptions.Scene next=WeatherSceneSelection.choose(fallback,automatic,weather,fresh,fresh?r.weatherCode:-1);
-        if(next!=selectedScene)initialized=false;
-        selectedScene=next;
-        if(selectedScene==LiveSceneOptions.Scene.FIREPLACE||selectedScene==LiveSceneOptions.Scene.AQUARIUM||selectedScene==LiveSceneOptions.Scene.WINDOW){
+        // Allocate the next scene's reusable geometry outside onDraw, before fade starts.
+        if(next==LiveSceneOptions.Scene.FIREPLACE||next==LiveSceneOptions.Scene.AQUARIUM||next==LiveSceneOptions.Scene.WINDOW){
             if(indoor==null)indoor=new IndoorScenes(weak);
-        }
-        if(selectedScene.artistic()){
-            if(artistic==null&&selectedScene!=LiveSceneOptions.Scene.FIREPLACE&&selectedScene!=LiveSceneOptions.Scene.AQUARIUM)artistic=new ArtisticScenes(weak);
-            return;
-        }
+        }else if(next.artistic()&&artistic==null)artistic=new ArtisticScenes(weak);
         int hour=LocalTime.now().getHour();
-        // Latitude belongs to the selected city even when its weather data is stale.
-        season=LandscapeSeason.at(r!=null?r.latitude:Double.NaN,
+        LandscapeSeason nextSeason=LandscapeSeason.at(r!=null?r.latitude:Double.NaN,
             LandscapeSeason.month(Instant.now(),r==null?null:r.timezone,ZoneId.systemDefault()));
-        if(!prefs.getBoolean(LiveSceneOptions.SEASON,true))season=LandscapeSeason.NEUTRAL;
-        target=WeatherMotion.target(fresh?r.weatherCode:-1,fresh?r.isDay:-1,
+        if(!prefs.getBoolean(LiveSceneOptions.SEASON,true))nextSeason=LandscapeSeason.NEUTRAL;
+        WeatherMotion.Target nextTarget=WeatherMotion.target(fresh?r.weatherCode:-1,fresh?r.isDay:-1,
             fresh?r.cloudCover:Double.NaN,fresh?r.windSpeed:Double.NaN,fresh?r.windDirection:Double.NaN,
             fresh?r.rain:Double.NaN,fresh?r.snowfall:Double.NaN,fresh?r.showers:Double.NaN,hour<7||hour>=19);
-        target=LiveSceneOptions.effects(target,weather,
+        nextTarget=LiveSceneOptions.effects(nextTarget,weather,
             prefs.getBoolean(LiveSceneOptions.DAYLIGHT,true),prefs.getBoolean(LiveSceneOptions.WIND,true));
+        requestedState=new SceneState(next,nextSeason,nextTarget);
+        sceneFade.request(next,running()&&motionEnabled&&explicitScene==null);
+        if(sceneFade.current()==next)applyScene(requestedState);
+    }
+    private void applyScene(SceneState state){
+        if(state.scene!=selectedScene)initialized=false;
+        selectedScene=state.scene;season=state.season;target=state.target;
         if(!initialized||!motionEnabled){
             cloud=target.cloud;rain=target.rain;snow=target.snow;fog=target.fog;night=target.night;wind=target.wind;
             initialized=true;
@@ -141,6 +152,9 @@ final class LiveWeatherView extends View {
         return 0xff000000|(r<<16)|(g<<8)|bl;
     }
     private void step(float dt){
+        sceneFade.advance(dt);
+        if(requestedState!=null&&sceneFade.current()!=selectedScene&&sceneFade.current()==requestedState.scene)
+            applyScene(requestedState);
         landscapePhase=ArtisticScenePolicy.advance(landscapePhase,dt);
         if(selectedScene.artistic())return;
         float delta=dt/5f;
@@ -222,7 +236,8 @@ final class LiveWeatherView extends View {
         }
         if(selectedScene==LiveSceneOptions.Scene.WINDOW&&indoor!=null)indoor.window(canvas,landscapePhase,rain,night);
         }
-        if(homeShade>0){paint.setColor(homeShade<<24);canvas.drawRect(0,0,1,1,paint);}
+        int shade=SceneFade.combinedAlpha(homeShade,sceneFade.opacity());
+        if(shade>0){paint.setColor(shade<<24);canvas.drawRect(0,0,1,1,paint);}
         canvas.restoreToCount(saved);removeCallbacks(frame);
         if(running()&&motionEnabled)postDelayed(frame,LiveWeatherPolicy.frameMs(weak));
     }

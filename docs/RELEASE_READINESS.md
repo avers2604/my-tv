@@ -64,3 +64,5 @@ SEC-04: CI #105 detected Guava 33.0.0-android GHSA-xxph-c9ww-hj94 (via Media3). 
 Winter Cabin excluded from My TV acceptance and regular CI matrix in design/pure-ambient (including related PRs and manual all selection). TV + Connect only; four TVs unchanged, no Winter APK/test/release gate. Standalone source, historical reports, independent explicit winter manual CI and other branch behavior retained. Existing generic host policy regression fixtures are preserved; they are not an Android Winter test run. No APK assembled.
 
 SEC-05: #107 TV compilation/tests succeeded and patched Guava selected; evidence checker false rejection on identical repeated AARs fixed, validated locally against actual #107 artifact. Connect #107 passed. TV OSV rerun and new scoped CI still pending; no APK.
+
+SEC-06: activate strict Gradle release compile/runtime locks for TV and Connect from CI #107 artifacts, 66/3 coordinates; fresh graph comparison in CI. No active verification-metadata/checksum trust or full license approval; debug/test/build tooling outside lock scope. New validation pending. No APK.

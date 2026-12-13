@@ -72,6 +72,16 @@ android {
     }
 }
 
+// Pin the accepted release dependency graph; debug/test/benchmark remain separate.
+configurations.configureEach {
+    if (name in ['releaseCompileClasspath', 'releaseRuntimeClasspath']) {
+        resolutionStrategy.activateDependencyLocking()
+    }
+}
+dependencyLocking {
+    lockMode = org.gradle.api.artifacts.dsl.LockMode.STRICT
+}
+
 dependencies {
     constraints {
         implementation('com.google.guava:guava') {

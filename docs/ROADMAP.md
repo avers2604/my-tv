@@ -397,6 +397,10 @@ Winter Cabin is excluded from current My TV physical acceptance, release gate an
 ## SEC-05 — identical artifact repeat handling
 Actual CI #107 artifact confirms Guava 33.7.2-android and four identical repeats for AndroidX Core/Lifecycle AAR observations. Count once, reject conflicting fingerprints; two local regression tests and replay of real evidence passed (66 coordinates, 118 unique observations). TV OSV still needs successful repeat. Connect #107 passed; HW-02 scope TV/Connect only. No APK or active locking.
 
+
+## SEC-06 — strict release dependency locking
+TV/Connect lock state from actual CI #107 candidates, 66/3 coordinates, Gradle strict mode scoped to release compile/runtime; CI exact selected coordinate comparison. No runtime version changes; independent artifact verification and licenses pending. New CI must validate lock semantics, no APK or device work. Winter excluded.
+
 ## FINAL-KOTLIN — заключительный этап (решение владельца 13.12.2026)
 Owner decision 2026-12-13: Kotlin migration is the final planned development phase, strictly AFTER actual physical-TV acceptance of the Java version and remediation of discovered issues. Until that gate, continue Java/XML, including library integration and optimization. No early application-code conversion.
 - Входной критерий: завершены предыдущие работы; зафиксированы проверенная Java-версия и фактические результаты на iFFALCON iFF65Q72, iFF50Q72, TCL 32S65A (при поддержке Android 11+) и TCL Smart TV Pro / BeyondTV4 / AR04; устранены блокирующие дефекты HDMI/CEC/ARC, пульта, приложений, запуска, сна, Ambient и Connect. Если устройство не соответствует minSdk 30, явно зафиксировать несовместимость и согласовать замену тестового устройства, не снижать minSdk автоматически. CI не заменяет проверку на ТВ. Отдельная ветка миграции и сохранённый проверенный Java APK с известной подписью/ревизией.

@@ -134,6 +134,11 @@ jobs:
           done
           python3 "$GITHUB_WORKSPACE/.github/ci/dependency_sbom.py" "$dir/build/reports/dependencies/releaseRuntimeClasspath.json" --module "$MODULE" --revision "$GITHUB_SHA"
           python3 "$GITHUB_WORKSPACE/.github/ci/dependency_lock_candidate.py" "$dir/build/reports/dependencies"
+          if [[ "$MODULE" == tv || "$MODULE" == connect ]]; then
+            # Verify actual resolved coordinates also match the tracked release lock.
+            diff -u <(grep -v '^#' "$dir/gradle.lockfile" | LC_ALL=C sort) \
+                    <(grep -v '^#' "$dir/build/reports/dependencies/gradle.lockfile.candidate" | LC_ALL=C sort)
+          fi
       - name: Collect observed artifact checksums and POM license evidence
         env:
           MODULE: ${{ matrix.module }}

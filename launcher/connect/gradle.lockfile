@@ -1,0 +1,6 @@
+# Initial release lock state from CI #107 report artifact 16697139039.
+# Scope: release compile/runtime only. Version lock is not artifact trust approval.
+com.google.protobuf:protobuf-javalite:4.34.1=releaseCompileClasspath,releaseRuntimeClasspath
+com.google.zxing:core:3.5.4=releaseCompileClasspath,releaseRuntimeClasspath
+com.journeyapps:zxing-android-embedded:4.3.0=releaseCompileClasspath,releaseRuntimeClasspath
+empty=

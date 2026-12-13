@@ -73,6 +73,8 @@ final class NativeRemoteSession implements AutoCloseable {
         write(protocol.key(key));
     }
     boolean supportsHold(RemoteKeyCode key){return !closed&&protocol.supportsHold(key);}
+    boolean supportsApps(){return !closed&&protocol.supportsApps();}
+    void launch(String pkg)throws IOException{write(protocol.app(pkg));}
     void hold(RemoteKeyCode key)throws IOException{
         // Fixed pulse, not an unbounded repeating job; attempt release even on interruption.
         write(protocol.key(key,RemoteDirection.START_LONG));

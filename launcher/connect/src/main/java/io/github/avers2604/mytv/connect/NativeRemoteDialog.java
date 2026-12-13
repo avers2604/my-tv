@@ -15,6 +15,9 @@ final class NativeRemoteDialog implements AutoCloseable {
     private NativeRemoteSession session;
     private TextView status;
     private NativeTouchpad touchpad;
+    private NativeAppFavorites favorites;
+    private LinearLayout appRows;
+    private final List<Button> appButtons=new ArrayList<>();
     private boolean closed,busy,ready;
     private final Map<Button,RemoteKeyCode> keys=new LinkedHashMap<>();
     private final Runnable connectDeadline=()->fail(R.string.native_control_failed);
@@ -53,6 +56,12 @@ final class NativeRemoteDialog implements AutoCloseable {
         LinearLayout layout=new LinearLayout(activity);layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(12,8,12,8);scroll.addView(layout);
         status=new TextView(activity);status.setText(R.string.native_control_connecting);layout.addView(status);
+        favorites=new NativeAppFavorites(activity,pin);
+        Button apps=new Button(activity);apps.setText(R.string.native_apps_title);
+        layout.addView(apps);
+        appRows=new LinearLayout(activity);appRows.setOrientation(LinearLayout.VERTICAL);appRows.setVisibility(View.GONE);
+        layout.addView(appRows);renderApps();
+        apps.setOnClickListener(v->appRows.setVisibility(appRows.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE));
         row(layout,new int[]{R.string.native_key_back,R.string.native_key_home,R.string.native_key_power},
             new RemoteKeyCode[]{RemoteKeyCode.KEYCODE_BACK,RemoteKeyCode.KEYCODE_HOME,RemoteKeyCode.KEYCODE_POWER});
         row(layout,new int[]{0,R.string.native_key_up,0},
@@ -119,10 +128,64 @@ final class NativeRemoteDialog implements AutoCloseable {
             keys.put(button,key);row.addView(button,params);
         }
     }
+    private void renderApps(){
+        appRows.removeAllViews();appButtons.clear();
+        TextView help=new TextView(activity);help.setText(R.string.native_apps_help);appRows.addView(help);
+        for(NativeAppShortcut shortcut:favorites.list()){
+            LinearLayout row=new LinearLayout(activity);row.setOrientation(LinearLayout.HORIZONTAL);appRows.addView(row);
+            Button launch=new Button(activity);launch.setAllCaps(false);launch.setText(shortcut.name);
+            launch.setEnabled(false);launch.setOnClickListener(v->launchApp(shortcut.pkg));
+            row.addView(launch,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));appButtons.add(launch);
+            Button edit=new Button(activity);edit.setText(R.string.native_app_edit);edit.setOnClickListener(v->editApp(shortcut));
+            row.addView(edit);
+        }
+        Button add=new Button(activity);add.setText(R.string.native_app_add);add.setOnClickListener(v->editApp(null));appRows.addView(add);
+        update();
+    }
+    private void editApp(NativeAppShortcut previous){
+        LinearLayout form=new LinearLayout(activity);form.setOrientation(LinearLayout.VERTICAL);
+        EditText name=new EditText(activity),pkg=new EditText(activity);
+        name.setSingleLine(true);pkg.setSingleLine(true);name.setHint(R.string.native_app_name);pkg.setHint(R.string.native_app_package);
+        name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(40)});
+        pkg.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(255)});
+        if(previous!=null){name.setText(previous.name);pkg.setText(previous.pkg);pkg.setEnabled(false);}
+        form.addView(name);form.addView(pkg);
+        AlertDialog.Builder builder=new AlertDialog.Builder(activity).setTitle(R.string.native_app_edit).setView(form)
+            .setPositiveButton(android.R.string.ok,null).setNegativeButton(android.R.string.cancel,null);
+        if(previous!=null)builder.setNeutralButton(R.string.native_app_remove,(d,w)->{
+            if(!closed){favorites.save(NativeAppShortcut.remove(favorites.list(),previous.pkg));renderApps();}
+        });
+        AlertDialog editor=builder.create();editor.show();
+        editor.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            if(closed){editor.dismiss();return;}
+            NativeAppShortcut item=NativeAppShortcut.of(name.getText().toString(),pkg.getText().toString().trim());
+            Set<String> records=NativeAppShortcut.update(favorites.list(),item);
+            if(records==null){pkg.setError(activity.getString(R.string.native_app_invalid));return;}
+            favorites.save(records);editor.dismiss();renderApps();
+        });
+    }
+    private void launchApp(String pkg){
+        if(closed||!ready||busy||session==null||!session.supportsApps())return;
+        NativeRemoteSession current=session;busy=true;update();
+        Runnable deadline=current::close;main.postDelayed(deadline,5000);
+        new Thread(()->{
+            boolean ok=false;
+            try{current.launch(pkg);ok=true;}catch(Exception ignored){}
+            final boolean sent=ok;
+            main.post(()->{
+                main.removeCallbacks(deadline);
+                if(closed||session!=current)return;
+                busy=false;
+                if(!sent)fail(R.string.native_control_uncertain);
+                else{status.setText(R.string.native_app_sent);update();}
+            });
+        },"MyTV-native-app").start();
+    }
     private void update(){
         for(Map.Entry<Button,RemoteKeyCode> entry:keys.entrySet())
             entry.getKey().setEnabled(ready&&!busy&&session!=null&&session.supports(entry.getValue()));
         if(touchpad!=null)touchpad.setEnabled(ready&&!busy&&session!=null&&session.supports(RemoteKeyCode.KEYCODE_DPAD_CENTER));
+        for(Button app:appButtons)app.setEnabled(ready&&!busy&&session!=null&&session.supportsApps());
     }
     private void send(RemoteKeyCode key){send(key,false);}
     private void send(RemoteKeyCode key,boolean hold){

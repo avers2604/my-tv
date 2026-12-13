@@ -10,9 +10,9 @@ public class NativeRemoteCommandTest {
         assertFalse(p.supports(RemoteKeyCode.KEYCODE_DPAD_CENTER));
         RemoteMessage response=p.handle(RemoteMessage.newBuilder().setRemoteConfigure(
             RemoteConfigure.newBuilder().setCode1(1|2|32|512)).build());
-        assertEquals(35,response.getRemoteConfigure().getCode1());
+        assertEquals(547,response.getRemoteConfigure().getCode1());
         assertFalse(p.ready());
-        assertEquals(35,p.handle(RemoteMessage.newBuilder().setRemoteSetActive(
+        assertEquals(547,p.handle(RemoteMessage.newBuilder().setRemoteSetActive(
             RemoteSetActive.newBuilder()).build()).getRemoteSetActive().getActive());
         p.handle(RemoteMessage.newBuilder().setRemoteStart(RemoteStart.newBuilder().setStarted(true)).build());
         assertTrue(p.ready());

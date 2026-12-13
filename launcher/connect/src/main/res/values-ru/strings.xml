@@ -112,4 +112,13 @@
     <string name="native_digit7">7</string>
     <string name="native_digit8">8</string>
     <string name="native_digit9">9</string>
+    <string name="native_apps_title">Избранные приложения ТВ</string>
+    <string name="native_apps_help">Ярлыки не являются списком установленных приложений. Штатный запуск зависит от прошивки и обработчика market-ссылок. Если приложение не открылось, нажмите Домой и выберите его на ТВ.</string>
+    <string name="native_app_edit">Изменить</string>
+    <string name="native_app_add">Добавить ярлык</string>
+    <string name="native_app_remove">Удалить</string>
+    <string name="native_app_name">Название приложения</string>
+    <string name="native_app_package">Имя пакета (com.example.app)</string>
+    <string name="native_app_invalid">Некорректное имя пакета или название, либо достигнут лимит 12.</string>
+    <string name="native_app_sent">Запрос запуска отправлен. Открытие приложения не подтверждено.</string>
 </resources>

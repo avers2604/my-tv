@@ -112,4 +112,13 @@
     <string name="native_digit7">7</string>
     <string name="native_digit8">8</string>
     <string name="native_digit9">9</string>
+    <string name="native_apps_title">Favorite TV apps</string>
+    <string name="native_apps_help">Shortcuts are not an installed app list. Native app launch depends on TV firmware and the market link handler. If it does not open, use Home and select the app on TV.</string>
+    <string name="native_app_edit">Edit</string>
+    <string name="native_app_add">Add shortcut</string>
+    <string name="native_app_remove">Remove</string>
+    <string name="native_app_name">App name</string>
+    <string name="native_app_package">Package ID (com.example.app)</string>
+    <string name="native_app_invalid">Invalid package or name, or limit of 12 reached.</string>
+    <string name="native_app_sent">App launch request sent. Opening the app is not confirmed.</string>
 </resources>

@@ -149,3 +149,6 @@ Click discovery result → validate native private endpoint → known certificat
 6. Modern unified remote UI with accessibility, one-handed layout, custom shortcuts and per-device capability states.
 7. Optional custom Connect integration for configured Tricolor input, Ambient, cameras and Audio & Vision; no duplicate command execution. Preserve all prior launcher features.
 8. Hardware matrix: iFFALCON 65Q72/50Q72, TCL 32S65A, Google TV, HDMI/CEC/ARC, VPN and weak-device performance. Selective CI only, APK after explicit request.
+
+## CON-02g: favorites and native app launch
+Per-TV favorites, native APP_LINK package launch, editable shortcuts incl VK Video. Native market handler compatibility remains uncertain; actual installed app inventory and reliable custom Connect typed launch are next. No APK requested.

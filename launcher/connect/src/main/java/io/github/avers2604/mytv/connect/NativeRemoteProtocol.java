@@ -5,8 +5,8 @@ import remote.Remotemessage.*;
 
 /** Minimal native Remote v2 negotiation, only keys and supported power/volume features. */
 final class NativeRemoteProtocol {
-    static final int PING=1, KEY=2, POWER=32, VOLUME=64;
-    static final int OFFERED=PING|KEY|POWER|VOLUME;
+    static final int PING=1, KEY=2, POWER=32, VOLUME=64, APP_LINK=512;
+    static final int OFFERED=PING|KEY|POWER|VOLUME|APP_LINK;
     private int features;
     private boolean configured, ready;
 
@@ -35,6 +35,13 @@ final class NativeRemoteProtocol {
         return null;
     }
     synchronized boolean ready(){return ready;}
+    synchronized boolean supportsApps(){return ready&&(features&APP_LINK)!=0;}
+    synchronized RemoteMessage app(String pkg)throws IOException{
+        String link=NativeAppShortcut.link(pkg);
+        if(!supportsApps()||link==null)throw new IOException("App launch unavailable");
+        return RemoteMessage.newBuilder().setRemoteAppLinkLaunchRequest(
+            RemoteAppLinkLaunchRequest.newBuilder().setAppLink(link)).build();
+    }
     synchronized boolean supports(RemoteKeyCode key){
         if(!ready||key==null)return false;
         switch(key){

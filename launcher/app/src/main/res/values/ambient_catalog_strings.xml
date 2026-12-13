@@ -26,4 +26,15 @@
     <string name="ambient_preview">Full-screen preview</string>
     <string name="ambient_apply">Set wallpaper</string>
     <string name="ambient_preview_hint">Preview without interface. Press OK during preview to set this Home wallpaper, or Back to leave without changes.</string>
+    <string name="ambient_scene_rotate">Shuffle favorite scenes</string>
+    <string name="ambient_scene_schedule">Day and night schedule</string>
+    <string name="ambient_favorites">Choose favorite scenes</string>
+    <string name="ambient_favorites_empty">Choose at least one scene</string>
+    <string name="ambient_interval">Change scene every</string>
+    <string name="ambient_interval_minutes">%1$d min</string>
+    <string name="ambient_schedule_day">Choose daytime scene</string>
+    <string name="ambient_schedule_night">Choose nighttime scene</string>
+    <string name="ambient_day_start">Day starts at</string>
+    <string name="ambient_night_start">Night starts at</string>
+    <string name="ambient_schedule_invalid">Choose different start times</string>
 </resources>

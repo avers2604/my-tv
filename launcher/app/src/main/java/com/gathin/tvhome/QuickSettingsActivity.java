@@ -180,24 +180,31 @@ public final class QuickSettingsActivity extends Activity {
     private void showHomeWallpaperChoice(SharedPreferences choices){
         boolean enabled=HomeLiveWallpaper.enabled(choices.getString(HomeLiveWallpaper.KEY,HomeLiveWallpaper.STATIC));
         boolean automatic=choices.getBoolean(LiveSceneOptions.AUTO,false);
+        String playback=choices.getString(ScenePlayback.MODE,ScenePlayback.FIXED);
         LiveSceneOptions.Scene current=LiveSceneOptions.scene(choices.getString(LiveSceneOptions.SCENE,null));
         LiveSceneOptions.Scene[] scenes=LiveSceneOptions.Scene.values();
-        CharSequence[] labels=new CharSequence[scenes.length+2];
+        CharSequence[] labels=new CharSequence[scenes.length+4];
         labels[0]=getString(R.string.ambient_home_static);
         labels[1]=getString(R.string.ambient_scene_auto);
+        labels[2]=getString(R.string.ambient_scene_rotate);
+        labels[3]=getString(R.string.ambient_scene_schedule);
         String[] ids=new String[labels.length];
-        for(int i=0;i<scenes.length;i++){labels[i+2]=getString(sceneLabel(scenes[i]));ids[i+2]=scenes[i].id;}
+        for(int i=0;i<scenes.length;i++){labels[i+4]=getString(sceneLabel(scenes[i]));ids[i+4]=scenes[i].id;}
+        int selected=!enabled?0:ScenePlayback.ROTATE.equals(playback)?2:
+            ScenePlayback.SCHEDULE.equals(playback)?3:automatic?1:current.ordinal()+4;
         new AlertDialog.Builder(this).setTitle(R.string.ambient_home_wallpaper)
-            .setAdapter(new SceneGalleryAdapter(this,labels,ids,!enabled?0:automatic?1:current.ordinal()+2),(dialog,index)->{
+            .setAdapter(new SceneGalleryAdapter(this,labels,ids,selected),(dialog,index)->{
                 dialog.dismiss();
                 if(isFinishing()||index<0||index>=labels.length)return;
                 if(index<2){
                     choices.edit().putString(HomeLiveWallpaper.KEY,index==0?HomeLiveWallpaper.STATIC:HomeLiveWallpaper.WEATHER)
-                        .putBoolean(LiveSceneOptions.AUTO,index==1)
+                        .putBoolean(LiveSceneOptions.AUTO,index==1).putString(ScenePlayback.MODE,ScenePlayback.FIXED)
                         .putLong(Config.SETTINGS_REVISION_KEY,choices.getLong(Config.SETTINGS_REVISION_KEY,0)+1).apply();
                     finish();return;
                 }
-                LiveSceneOptions.Scene chosen=scenes[index-2];
+                if(index==2){showRotationFavorites(choices);return;}
+                if(index==3){showScheduleDay(choices);return;}
+                LiveSceneOptions.Scene chosen=scenes[index-4];
                 new AlertDialog.Builder(this).setTitle(sceneLabel(chosen))
                     .setMessage(R.string.ambient_preview_hint)
                     .setPositiveButton(R.string.ambient_apply,(d,w)->{
@@ -220,7 +227,68 @@ public final class QuickSettingsActivity extends Activity {
         if(!LiveSceneOptions.isScene(id))return;
         choices.edit().putString(HomeLiveWallpaper.KEY,HomeLiveWallpaper.WEATHER)
             .putString(LiveSceneOptions.SCENE,id).putBoolean(LiveSceneOptions.AUTO,false)
+            .putString(ScenePlayback.MODE,ScenePlayback.FIXED)
             .putLong(Config.SETTINGS_REVISION_KEY,choices.getLong(Config.SETTINGS_REVISION_KEY,0)+1).apply();
+    }
+
+    private void savePlayback(SharedPreferences choices,SharedPreferences.Editor edit,String mode){
+        edit.putString(HomeLiveWallpaper.KEY,HomeLiveWallpaper.WEATHER)
+            .putBoolean(LiveSceneOptions.AUTO,false).putString(ScenePlayback.MODE,mode)
+            .putLong(Config.SETTINGS_REVISION_KEY,choices.getLong(Config.SETTINGS_REVISION_KEY,0)+1).apply();
+        finish();
+    }
+
+    private CharSequence[] liveLabels(){
+        LiveSceneOptions.Scene[] scenes=LiveSceneOptions.Scene.values();
+        CharSequence[] labels=new CharSequence[scenes.length];
+        for(int i=0;i<scenes.length;i++)labels[i]=getString(sceneLabel(scenes[i]));
+        return labels;
+    }
+
+    private void showRotationFavorites(SharedPreferences choices){
+        LiveSceneOptions.Scene[] scenes=LiveSceneOptions.Scene.values();
+        java.util.Set<String> old=choices.getStringSet(ScenePlayback.FAVORITES,null);
+        boolean[] selected=new boolean[scenes.length];
+        for(int i=0;i<scenes.length;i++)selected[i]=old==null||old.contains(scenes[i].id);
+        new AlertDialog.Builder(this).setTitle(R.string.ambient_favorites)
+            .setMultiChoiceItems(liveLabels(),selected,(d,i,checked)->selected[i]=checked)
+            .setPositiveButton(android.R.string.ok,(d,w)->{
+                java.util.Set<String> ids=new java.util.HashSet<>();
+                for(int i=0;i<scenes.length;i++)if(selected[i])ids.add(scenes[i].id);
+                if(ids.isEmpty()){Toast.makeText(this,R.string.ambient_favorites_empty,Toast.LENGTH_SHORT).show();return;}
+                int[] minutes={5,15,30,60};
+                CharSequence[] labels=new CharSequence[minutes.length];
+                for(int i=0;i<minutes.length;i++)labels[i]=getString(R.string.ambient_interval_minutes,minutes[i]);
+                new AlertDialog.Builder(this).setTitle(R.string.ambient_interval)
+                    .setItems(labels,(dialog,index)->savePlayback(choices,choices.edit()
+                        .putStringSet(ScenePlayback.FAVORITES,ids).putInt(ScenePlayback.INTERVAL,minutes[index]),ScenePlayback.ROTATE))
+                    .setNegativeButton(android.R.string.cancel,null).show();
+            }).setNegativeButton(android.R.string.cancel,null).show();
+    }
+
+    private void showScheduleDay(SharedPreferences choices){
+        LiveSceneOptions.Scene[] scenes=LiveSceneOptions.Scene.values();
+        new AlertDialog.Builder(this).setTitle(R.string.ambient_schedule_day)
+            .setItems(liveLabels(),(d,i)->new AlertDialog.Builder(this).setTitle(R.string.ambient_schedule_night)
+                .setItems(liveLabels(),(dialog,j)->showScheduleTimes(choices,scenes[i].id,scenes[j].id))
+                .setNegativeButton(android.R.string.cancel,null).show())
+            .setNegativeButton(android.R.string.cancel,null).show();
+    }
+
+    private void showScheduleTimes(SharedPreferences choices,String day,String night){
+        int dayStart=ScenePlayback.minute(choices.getInt(ScenePlayback.DAY_START,ScenePlayback.DEFAULT_DAY),ScenePlayback.DEFAULT_DAY);
+        int nightStart=ScenePlayback.minute(choices.getInt(ScenePlayback.NIGHT_START,ScenePlayback.DEFAULT_NIGHT),ScenePlayback.DEFAULT_NIGHT);
+        android.app.TimePickerDialog first=new android.app.TimePickerDialog(this,(view,h,m)->{
+            int start=h*60+m;
+            android.app.TimePickerDialog second=new android.app.TimePickerDialog(this,(v,h2,m2)->{
+                int end=h2*60+m2;
+                if(start==end){Toast.makeText(this,R.string.ambient_schedule_invalid,Toast.LENGTH_SHORT).show();return;}
+                savePlayback(choices,choices.edit().putString(ScenePlayback.DAY,day).putString(ScenePlayback.NIGHT,night)
+                    .putInt(ScenePlayback.DAY_START,start).putInt(ScenePlayback.NIGHT_START,end),ScenePlayback.SCHEDULE);
+            },nightStart/60,nightStart%60,true);
+            second.setTitle(R.string.ambient_night_start);second.show();
+        },dayStart/60,dayStart%60,true);
+        first.setTitle(R.string.ambient_day_start);first.show();
     }
 
     private static int sceneLabel(LiveSceneOptions.Scene scene){

@@ -26,4 +26,15 @@
     <string name="ambient_preview">Полноэкранный просмотр</string>
     <string name="ambient_apply">Установить обои</string>
     <string name="ambient_preview_hint">Просмотр без интерфейса. Нажмите OK для установки этих обоев главного экрана или Назад для выхода без изменений.</string>
+    <string name="ambient_scene_rotate">Случайная смена избранных сцен</string>
+    <string name="ambient_scene_schedule">Расписание день и ночь</string>
+    <string name="ambient_favorites">Выберите избранные сцены</string>
+    <string name="ambient_favorites_empty">Выберите хотя бы одну сцену</string>
+    <string name="ambient_interval">Интервал смены сцены</string>
+    <string name="ambient_interval_minutes">%1$d мин</string>
+    <string name="ambient_schedule_day">Выберите дневную сцену</string>
+    <string name="ambient_schedule_night">Выберите ночную сцену</string>
+    <string name="ambient_day_start">Начало дня</string>
+    <string name="ambient_night_start">Начало ночи</string>
+    <string name="ambient_schedule_invalid">Время начала должно различаться</string>
 </resources>

@@ -29,6 +29,8 @@ final class LiveWeatherView extends View {
     private final Shader daySky=gradient(0xff185b94,0xff9ec8da),
         greySky=gradient(0xff45566a,0xff98a8b4),nightSky=gradient(0xff06101f,0xff233547);
     private boolean active,initialized,motionEnabled=true;
+    private final ScenePlayback.Session rotation=new ScenePlayback.Session(new Random());
+    private String previousPlayback=ScenePlayback.FIXED;
     private int homeShade;
     private long lastFrame;
     private float cloud,rain,snow,fog,night,wind;
@@ -68,10 +70,12 @@ final class LiveWeatherView extends View {
     }
     private void sync(){
         removeCallbacks(frame);removeCallbacks(weatherTick);lastFrame=0;
+        rotation.visibility(running(),SystemClock.uptimeMillis());
         if(running()){readWeather();invalidate();postDelayed(weatherTick,60_000L);}
     }
     @Override protected void onAttachedToWindow(){super.onAttachedToWindow();sync();}
     @Override protected void onDetachedFromWindow(){
+        rotation.visibility(false,SystemClock.uptimeMillis());
         removeCallbacks(frame);removeCallbacks(weatherTick);lastFrame=0;super.onDetachedFromWindow();
     }
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);sync();}
@@ -80,7 +84,21 @@ final class LiveWeatherView extends View {
     private void readWeather(){
         android.content.SharedPreferences prefs=getContext().getSharedPreferences(Config.SETTINGS_NAME,Context.MODE_PRIVATE);
         LiveSceneOptions.Scene fallback=explicitScene!=null?explicitScene:LiveSceneOptions.scene(prefs.getString(LiveSceneOptions.SCENE,null));
-        boolean automatic=explicitScene==null&&prefs.getBoolean(LiveSceneOptions.AUTO,false);
+        String mode=explicitScene==null?prefs.getString(ScenePlayback.MODE,ScenePlayback.FIXED):ScenePlayback.FIXED;
+        long uptime=SystemClock.uptimeMillis();
+        if(!mode.equals(previousPlayback)){rotation.reset(uptime);previousPlayback=mode;}
+        if(ScenePlayback.ROTATE.equals(mode)){
+            fallback=rotation.pick(ScenePlayback.favorites(prefs.getStringSet(ScenePlayback.FAVORITES,null)),
+                fallback,prefs.getInt(ScenePlayback.INTERVAL,15),uptime);
+        }else if(ScenePlayback.SCHEDULE.equals(mode)){
+            LocalTime time=LocalTime.now();
+            boolean day=ScenePlayback.day(time.getHour()*60+time.getMinute(),
+                ScenePlayback.minute(prefs.getInt(ScenePlayback.DAY_START,ScenePlayback.DEFAULT_DAY),ScenePlayback.DEFAULT_DAY),
+                ScenePlayback.minute(prefs.getInt(ScenePlayback.NIGHT_START,ScenePlayback.DEFAULT_NIGHT),ScenePlayback.DEFAULT_NIGHT));
+            fallback=LiveSceneOptions.scene(prefs.getString(day?ScenePlayback.DAY:ScenePlayback.NIGHT,
+                day?LiveSceneOptions.Scene.LAKE.id:LiveSceneOptions.Scene.SPACE.id));
+        }
+        boolean automatic=explicitScene==null&&ScenePlayback.FIXED.equals(mode)&&prefs.getBoolean(LiveSceneOptions.AUTO,false);
         boolean weather=prefs.getBoolean(LiveSceneOptions.WEATHER,true);
         HomeWeather.Reading r=null;
         if(!fallback.artistic()||(automatic&&weather)){
@@ -89,7 +107,9 @@ final class LiveWeatherView extends View {
             if(r!=null&&!city.equals(r.city))r=null;
         }
         boolean fresh=r!=null&&LiveWeatherPolicy.fresh(r.timestamp,System.currentTimeMillis());
-        selectedScene=WeatherSceneSelection.choose(fallback,automatic,weather,fresh,fresh?r.weatherCode:-1);
+        LiveSceneOptions.Scene next=WeatherSceneSelection.choose(fallback,automatic,weather,fresh,fresh?r.weatherCode:-1);
+        if(next!=selectedScene)initialized=false;
+        selectedScene=next;
         if(selectedScene==LiveSceneOptions.Scene.FIREPLACE||selectedScene==LiveSceneOptions.Scene.AQUARIUM||selectedScene==LiveSceneOptions.Scene.WINDOW){
             if(indoor==null)indoor=new IndoorScenes(weak);
         }

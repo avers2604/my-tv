@@ -53,3 +53,5 @@ Indoor scenes: stylized procedural fireplace and aquarium, plus a weather-aware 
 Owner correction: full-screen firebox close-up only, and edge-to-edge window with exterior view only; no clock overlay on these two explicit manual scenes. Static actual-renderer thumbnails in native list, no moving gallery backgrounds. Home controls remain above wallpaper; hardware validation pending.
 
 Home gallery adds explicit full-screen UI-free preview and apply/Back semantics; auto scene selection is opt-in and only maps fresh weather to existing weather-aware landscapes. Manual choice remains a fallback and is not overwritten by auto; no background scene changes while HDMI is active. Preview retains pure fireplace and window compositions.
+
+Home playback options: fixed scene, auto weather, shuffled favorites with visible-session intervals, or user-configurable day/night schedule in TV local time. No automatic launch or rotation while HDMI/apps are in front; manual preview/ambient remains isolated. Scene transitions still immediate; next implement bounded single-renderer fade.

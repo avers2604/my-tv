@@ -49,3 +49,6 @@ Isolated dependency-free Rust 2x box downsampling for premultiplied RGBA8, with 
 
 ## RUST-01a / RUST-02a
 Host-only periodic integer value-noise fields and regular height meshes with bounded buffers, seeded deterministic Java/Rust differential fixtures. This is a new algorithm candidate, not equivalent to current FastNoiseLite/Canvas visuals. First Rust host CI and Android CI #99 passed for prior RUST-03a revision. New host parity CI pending; no JNI, native APK or measured bottleneck. Next prioritize actual device profiling before native integration.
+
+## RUST-TEST-01 / ABI-01
+Prior host CI #2 passed nine unit tests in both profiles and 56 differential fixtures. Add host timing (720p/1080p/4K RGBA, 128/256 grid+mesh, 12 warmups/11 samples, full-output digest outside timed operation) and validated CSV summary; informational host result only. Manual NDK r28/API30 cross-link standalone parity binary for arm64-v8a and armeabi-v7a, ELF header report, no app build, no device execution. No JNI bridge until physical CPU profiling/ABI evidence supports it. Native release acceptance still requires alignment, JNI lifecycle and actual same-TV A/B. References https://doc.rust-lang.org/rustc/platform-support/android.html and https://developer.android.com/ndk/guides/abis .

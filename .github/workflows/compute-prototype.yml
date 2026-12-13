@@ -40,3 +40,20 @@ jobs:
           cargo run --release --example parity --locked --offline > "$RUNNER_TEMP/mytv-compute/rust.txt"
           diff -u "$RUNNER_TEMP/mytv-compute/java.txt" "$RUNNER_TEMP/mytv-compute/rust.txt"
           echo "32 RGBA fixtures and 24 field/mesh fixtures match"
+      - name: Host timing report (informational, not a release gate for speed)
+        working-directory: experiments/compute
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s . -p 'test_timing.py'
+          output="$RUNNER_TEMP/mytv-compute"
+          java -cp "$output" ComputeTiming > "$output/java-timing.csv"
+          cargo run --release --example timing --locked --offline > "$output/rust-timing.csv"
+          python3 compare_timing.py "$output/java-timing.csv" "$output/rust-timing.csv" | tee "$output/timing-summary.json"
+      - name: Upload host timing samples
+        uses: actions/upload-artifact@v4
+        with:
+          name: compute-host-timing
+          path: |
+            ${{ runner.temp }}/mytv-compute/*-timing.csv
+            ${{ runner.temp }}/mytv-compute/timing-summary.json
+          if-no-files-found: error

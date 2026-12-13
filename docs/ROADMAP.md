@@ -365,6 +365,10 @@ CI #98 TV and Winter passed, Connect AGP dependency HTTP429. Add CI AGP merged r
 ## RUST-01a / RUST-02a — bounded noise and geometry host candidates
 Prior Android #99 all modules and Compute prototype #1 passed. Add fixed-point tileable u16 fields and normalized height mesh with u32 indices, 256x256 bound, exact length validation and no unsafe/external crates. Java reference and seeded full-output diff: 32 RGBA cases, 24 field+mesh cases, five additional Rust unit tests. New CI pending; no FastNoiseLite equivalence, JNI, APK or hardware speed claim. See experiments/compute/README.md. Actual device profiling gates further integration.
 
+
+## RUST-TEST-01 / ABI-01 — host timing and optional Android cross-link
+Compute prototype #2 passed nine tests in debug/release and all 56 Java/Rust exact fixtures. Add comparable host microbenchmark with raw samples, median/p95, output digest checks, parser tests, no speed gate. Manual NDK r28/API30 ARM64/ARMv7 standalone cross-link workflow, ELF architecture report only. No JNI, APK, actual TV performance or ABI claim. New host CI pending, manual cross-link not run. See experiments/compute/README.md.
+
 ## FINAL-KOTLIN — заключительный этап (решение владельца 13.12.2026)
 Owner decision 2026-12-13: Kotlin migration is the final planned development phase, strictly AFTER actual physical-TV acceptance of the Java version and remediation of discovered issues. Until that gate, continue Java/XML, including library integration and optimization. No early application-code conversion.
 - Входной критерий: завершены предыдущие работы; зафиксированы проверенная Java-версия и фактические результаты на iFFALCON iFF65Q72, iFF50Q72, TCL 32S65A (при поддержке Android 11+) и TCL Smart TV Pro / BeyondTV4 / AR04; устранены блокирующие дефекты HDMI/CEC/ARC, пульта, приложений, запуска, сна, Ambient и Connect. Если устройство не соответствует minSdk 30, явно зафиксировать несовместимость и согласовать замену тестового устройства, не снижать minSdk автоматически. CI не заменяет проверку на ТВ. Отдельная ветка миграции и сохранённый проверенный Java APK с известной подписью/ревизией.

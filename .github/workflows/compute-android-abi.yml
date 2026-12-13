@@ -1,0 +1,52 @@
+name: Compute Android ABI (manual)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-linux-android
+            clang: aarch64-linux-android30-clang
+            abi: arm64-v8a
+            machine: AArch64
+          - target: armv7-linux-androideabi
+            clang: armv7a-linux-androideabi30-clang
+            abi: armeabi-v7a
+            machine: ARM
+    steps:
+      - uses: actions/checkout@v4
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'ndk;28.0.13004108'
+      - name: Cross-link standalone test executable (no APK)
+        working-directory: experiments/compute
+        env:
+          TARGET: ${{ matrix.target }}
+          CLANG: ${{ matrix.clang }}
+          MACHINE: ${{ matrix.machine }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          ndk="$ANDROID_SDK_ROOT/ndk/28.0.13004108/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$ndk/$CLANG"
+          rustup target add "$TARGET"
+          var="CARGO_TARGET_$(echo "$TARGET" | tr '[:lower:]-' '[:upper:]_')_LINKER"
+          export "$var=$ndk/$CLANG"
+          cargo build --release --example parity --target "$TARGET" --locked --offline
+          exe="target/$TARGET/release/examples/parity"
+          "$ndk/llvm-readelf" -h -l "$exe" | tee "$RUNNER_TEMP/elf.txt"
+          grep -E "Machine:[[:space:]]+$MACHINE([[:space:]]|$)" "$RUNNER_TEMP/elf.txt"
+          mkdir -p "$RUNNER_TEMP/abi-report"
+          cp "$RUNNER_TEMP/elf.txt" "$RUNNER_TEMP/abi-report/"
+          sha256sum "$exe" > "$RUNNER_TEMP/abi-report/sha256.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compute-abi-${{ matrix.abi }}
+          path: ${{ runner.temp }}/abi-report/
+          if-no-files-found: error

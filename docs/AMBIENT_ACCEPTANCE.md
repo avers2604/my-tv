@@ -41,3 +41,6 @@ Cold/warm Home start, first-focus usable before picture, fallback color and capt
 
 ## Grid focus lab — LIB-11b (NOT RUN)
 On each of four supported TVs, Quick Settings → Focus lab. Compare the same 60 tiles (5 columns) in both engines: 10 right/left, down/up, edge of row/last row, hold D-pad, reverse during scrolling, OK counts, toggle engine at item 36 and verify restored position, Back/reopen, sleep/wake. Visible toggle or MENU/INFO switches engine. Count position changes/OK, note focus loss/scroll jump and compare traces externally; no benchmark claim from counters alone. Test normal Home separately, confirm no regressions. Real app catalog/dock integration and final decision deferred.
+
+## Procedural noise / fireplace (LIB-12a) — NOT RUN on TV
+Compare normal fireplace motion with previous commit, validate smooth phase wrap, flame bounds and visual coherence, no increase in particle count; test weak-profile unchanged, reduced-motion and pause/display-off lifecycle; compare frame recording and memory on same TV. Verify no video playback or network, no native dependency. Evaluate optional GLES next.

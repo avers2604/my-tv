@@ -212,3 +212,6 @@ Catalog 1.3.2 -> 1.4.0 with compileSdk 35 already configured; no DpadRecyclerVie
 
 ## LIB-11b — DpadRecyclerView 1.4.3 experiment
 Runtime dependency connected only to a manual FocusLabActivity with synthetic tiles and standard-grid comparison. Main launcher still GridLayoutManager. CI #90 all modules passed prior code; new dependency CI pending. No application Kotlin source or Compose migration. Real firmware tests required before adopting library in production grid.
+
+## LIB-12a — FastNoiseLite active
+Vendored pinned MIT Java source (not a Gradle download), 128-sample loop, normal-profile fireplace only; see docs/third-party/FASTNOISELITE.md. Lite retains original motion. DpadRecyclerView 1.4.3 Maven group corrected after CI #91 failure; new CI pending. No APK, no hardware measurements.

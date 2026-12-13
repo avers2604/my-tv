@@ -17,6 +17,7 @@ final class IndoorScenes {
     private final Matrix transform=new Matrix();
     private final int flames;
     private final boolean weak;
+    private final FlameNoise flameNoise;
     private final float[] emberX,emberY,emberR;
     private final Path[] bark=new Path[4];
     private final float[] x,y,size;
@@ -31,6 +32,7 @@ final class IndoorScenes {
     private final Shader glow=new RadialGradient(0,0,1,new int[]{0x80e77b33,0x00e77b33},null,Shader.TileMode.CLAMP);
     IndoorScenes(boolean weak){
         this.weak=weak;
+        flameNoise=weak?null:new FlameNoise(129);
         flames=IndoorScenePolicy.flames(weak);
         int n=IndoorScenePolicy.drops(weak);x=new float[n];y=new float[n];size=new float[n];
         Random rng=new Random(129);
@@ -76,6 +78,11 @@ final class IndoorScenes {
             float center=.12f+i*.76f/Math.max(1,flames-1);
             float h=FireGlassMotion.flameHeight(phase,i,size[i],x[i]*6);
             float bend=FireGlassMotion.flameBend(phase,i,y[i]*6);
+            if(flameNoise!=null){
+                float turbulence=flameNoise.sample(phase,i);
+                h=Math.max(.2f,Math.min(.8f,h+.035f*turbulence));
+                bend+=.12f*turbulence;
+            }
             int saved=c.save();c.translate(center,.88f);c.scale(.11f,h);
             flame.rewind();flame.moveTo(-.85f,0);
             flame.cubicTo(-1.1f,-.35f,bend-.65f,-.5f,bend-.23f,-.71f);

@@ -24,7 +24,7 @@ glide = "4.16.0"
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 zxing-embedded = { module = "com.journeyapps:zxing-android-embedded", version.ref = "zxingEmbedded" }
 androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version.ref = "recyclerview" }
-dpad-recyclerview = { module = "com.rubensousa:dpadrecyclerview", version.ref = "dpadRecyclerView" }
+dpad-recyclerview = { module = "com.rubensousa.dpadrecyclerview:dpadrecyclerview", version.ref = "dpadRecyclerView" }
 androidx-dynamicanimation = { module = "androidx.dynamicanimation:dynamicanimation", version.ref = "dynamicAnimation" }
 media3-common = { module = "androidx.media3:media3-common", version.ref = "media3" }
 media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }

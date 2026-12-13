@@ -72,6 +72,18 @@ final class NativeRemoteSession implements AutoCloseable {
     void send(RemoteKeyCode key)throws IOException{
         write(protocol.key(key));
     }
+    boolean supportsHold(RemoteKeyCode key){return !closed&&protocol.supportsHold(key);}
+    void hold(RemoteKeyCode key)throws IOException{
+        // Fixed pulse, not an unbounded repeating job; attempt release even on interruption.
+        write(protocol.key(key,RemoteDirection.START_LONG));
+        try{
+            Thread.sleep(600);
+        }catch(InterruptedException interrupted){
+            Thread.currentThread().interrupt();
+        }finally{
+            if(!closed)write(protocol.key(key,RemoteDirection.END_LONG));
+        }
+    }
     private void write(RemoteMessage message)throws IOException{
         synchronized(writeLock){
             SSLSocket socket=channel;

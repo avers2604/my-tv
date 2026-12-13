@@ -42,13 +42,34 @@ final class NativeRemoteProtocol {
             case KEYCODE_VOLUME_UP:case KEYCODE_VOLUME_DOWN:case KEYCODE_VOLUME_MUTE:return (features&VOLUME)!=0;
             case KEYCODE_DPAD_UP:case KEYCODE_DPAD_DOWN:case KEYCODE_DPAD_LEFT:case KEYCODE_DPAD_RIGHT:
             case KEYCODE_DPAD_CENTER:case KEYCODE_HOME:case KEYCODE_BACK:case KEYCODE_MEDIA_PLAY_PAUSE:
-            case KEYCODE_MEDIA_NEXT:case KEYCODE_MEDIA_PREVIOUS:case KEYCODE_MEDIA_STOP:return (features&KEY)!=0;
+            case KEYCODE_MEDIA_NEXT:case KEYCODE_MEDIA_PREVIOUS:case KEYCODE_MEDIA_STOP:
+            case KEYCODE_MEDIA_REWIND:case KEYCODE_MEDIA_FAST_FORWARD:
+            case KEYCODE_CHANNEL_UP:case KEYCODE_CHANNEL_DOWN:case KEYCODE_TV_INPUT:
+            case KEYCODE_TV_INPUT_HDMI_1:case KEYCODE_TV_INPUT_HDMI_2:
+            case KEYCODE_TV_INPUT_HDMI_3:case KEYCODE_TV_INPUT_HDMI_4:
+            case KEYCODE_0:case KEYCODE_1:case KEYCODE_2:case KEYCODE_3:case KEYCODE_4:
+            case KEYCODE_5:case KEYCODE_6:case KEYCODE_7:case KEYCODE_8:case KEYCODE_9:
+                return (features&KEY)!=0;
+            default:return false;
+        }
+    }
+    synchronized boolean supportsHold(RemoteKeyCode key){
+        if(!supports(key))return false;
+        switch(key){
+            case KEYCODE_DPAD_UP:case KEYCODE_DPAD_DOWN:case KEYCODE_DPAD_LEFT:case KEYCODE_DPAD_RIGHT:
+            case KEYCODE_DPAD_CENTER:case KEYCODE_VOLUME_UP:case KEYCODE_VOLUME_DOWN:
+                return true;
             default:return false;
         }
     }
     synchronized RemoteMessage key(RemoteKeyCode key)throws IOException{
-        if(!supports(key))throw new IOException("Unsupported key");
+        return key(key,RemoteDirection.SHORT);
+    }
+    synchronized RemoteMessage key(RemoteKeyCode key,RemoteDirection direction)throws IOException{
+        if(!supports(key)||direction==null||(direction!=RemoteDirection.SHORT&&
+            (!(direction==RemoteDirection.START_LONG||direction==RemoteDirection.END_LONG)||!supportsHold(key))))
+            throw new IOException("Unsupported key or direction");
         return RemoteMessage.newBuilder().setRemoteKeyInject(RemoteKeyInject.newBuilder()
-                .setKeyCode(key).setDirection(RemoteDirection.SHORT)).build();
+                .setKeyCode(key).setDirection(direction)).build();
     }
 }

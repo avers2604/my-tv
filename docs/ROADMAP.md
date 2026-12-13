@@ -139,3 +139,13 @@ Paired device selection, pinned TLS command session 6466, negotiated native key 
 
 ## CON-02e: select discovered native TV
 Click discovery result → validate native private endpoint → known certificate opens remote, unknown address opens prefilled pairing. Pair success offers direct control. Late pairing timeout callbacks ignored. Changed IP still requires fresh pairing. No APK requested.
+
+## Connect expanded scope — owner accepted all proposed improvements
+1. Native Android TV / Google TV discovery, pairing, key remote, named device catalog and certificate-safe rediscovery/reconnect (IP change still requires explicit pairing until improved).
+2. CON-02f: touchpad, bounded long click, digital/channel/media/source/HDMI key controls implemented; actual firmware/CEC/ARC tests pending. Continuous hold and smooth swipe repetition to evaluate separately.
+3. Native app-link capability and curated app shortcuts; integrate installed-app list via custom Connect only if appropriate, no arbitrary intent/shell.
+4. Native IME keyboard, then explicit opt-in voice input with mic permission and privacy controls; no recording in background.
+5. Bluetooth HID fallback feasibility and license review; no mandatory external server.
+6. Modern unified remote UI with accessibility, one-handed layout, custom shortcuts and per-device capability states.
+7. Optional custom Connect integration for configured Tricolor input, Ambient, cameras and Audio & Vision; no duplicate command execution. Preserve all prior launcher features.
+8. Hardware matrix: iFFALCON 65Q72/50Q72, TCL 32S65A, Google TV, HDMI/CEC/ARC, VPN and weak-device performance. Selective CI only, APK after explicit request.

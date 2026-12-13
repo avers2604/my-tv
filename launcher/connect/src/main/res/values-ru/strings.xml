@@ -90,4 +90,26 @@
     <string name="native_key_prev">Предыдущий</string>
     <string name="native_key_play">Старт / пауза</string>
     <string name="native_key_next">Следующий</string>
+    <string name="native_touchpad">Тачпад · свайп для навигации · касание OK</string>
+    <string name="native_channel_down">Канал −</string>
+    <string name="native_channel_up">Канал +</string>
+    <string name="native_input">Источник</string>
+    <string name="native_rewind">Перемотка назад</string>
+    <string name="native_stop">Стоп</string>
+    <string name="native_forward">Перемотка вперёд</string>
+    <string name="native_more_keys">HDMI и цифровые кнопки</string>
+    <string name="native_hdmi1">HDMI 1</string>
+    <string name="native_hdmi2">HDMI 2</string>
+    <string name="native_hdmi3">HDMI 3</string>
+    <string name="native_hdmi4">HDMI 4</string>
+    <string name="native_digit0">0</string>
+    <string name="native_digit1">1</string>
+    <string name="native_digit2">2</string>
+    <string name="native_digit3">3</string>
+    <string name="native_digit4">4</string>
+    <string name="native_digit5">5</string>
+    <string name="native_digit6">6</string>
+    <string name="native_digit7">7</string>
+    <string name="native_digit8">8</string>
+    <string name="native_digit9">9</string>
 </resources>

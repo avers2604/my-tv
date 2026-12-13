@@ -13,7 +13,7 @@ Scope: branch design/pure-ambient at e713bbf, source/tree and selected implement
 ## Release gate / backlog
 | Priority | Area | Status / next action |
 |---|---|---|
-| P0 | Build validation | Full TV/Connect/Winter unit + lint; latest successful SHA required, no APK by default |
+| P0 | Build validation | Full TV/Connect unit + lint; latest successful SHA required, no APK by default |
 | P0 | Compatibility | Physical iFFALCON/TCL tests, including HDMI/CEC/ARC, power, Home selection, Google TV OEM restrictions |
 | P0 | Update | Verify same package, signing certificate and monotonic versionCode against installed version before publishing; do not merge/tag or bump without release decision |
 | P1 | Ambient | Nine procedural scenes and diagnostics implemented; actual rendering, memory, frame timing, power and AGSL remain untested; local photo collection/system Dream integration still open |
@@ -26,7 +26,7 @@ Scope: branch design/pure-ambient at e713bbf, source/tree and selected implement
 | Deferred | Cameras | Keep existing implementation; new camera features stay in separate workstream |
 
 ## Before any release
-Run existing CI on all three modules without build_apk, complete hardware acceptance, inspect actual resolved dependency graph and advisories, review manifest exported components and permission gates, verify backup restore and installed-version upgrade, then explicitly decide release version/signing/build. All unresolved hardware checks remain NOT RUN. No merge, APK, publishing or version bump in this audit.
+Run existing CI on TV and Connect without build_apk, complete hardware acceptance, inspect actual resolved dependency graph and advisories, review manifest exported components and permission gates, verify backup restore and installed-version upgrade, then explicitly decide release version/signing/build. All unresolved hardware checks remain NOT RUN. No merge, APK, publishing or version bump in this audit.
 
 2026-12-13 owner-approved minimum Android 11 for TV, Connect and Winter; actual device versions must be verified. CI #84 TV test compilation failed on checked JSONException; fixed in subsequent commit, verification pending.
 
@@ -59,3 +59,6 @@ SEC-02: candidate release compile/runtime Gradle lockfile and observed SHA-256/P
 SEC-03: diagnosed CI #104 Winter false rejection from downloaded artifact: zero release Maven components. Narrow confirmed-empty status not-applicable; evidence consistency checks and clear CI summary. Prior Connect OSV passed, TV job #104 cancelled by newer push. Actual #105/new CI and license/hash review pending; no APK.
 
 SEC-04: CI #105 detected Guava 33.0.0-android GHSA-xxph-c9ww-hj94 (via Media3). Strict constraint to upstream fixed 33.7.2-android; new CI/OSV/physical regression pending. Connect prior scan no known matches; Winter empty graph corrected SEC-03. Old evidence obsolete after upgrade. No APK.
+
+## Scope decision 2026-12-14
+Winter Cabin excluded from My TV acceptance and regular CI matrix in design/pure-ambient (including related PRs and manual all selection). TV + Connect only; four TVs unchanged, no Winter APK/test/release gate. Standalone source, historical reports, independent explicit winter manual CI and other branch behavior retained. Existing generic host policy regression fixtures are preserved; they are not an Android Winter test run. No APK assembled.

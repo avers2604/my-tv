@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       module:
-        description: Android module
+        description: Android module (Winter is standalone; acceptance branch all means TV and Connect)
         type: choice
         options: [all, tv, connect, winter]
         default: all
@@ -55,10 +55,13 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           SELECTED: ${{ inputs.module }}
+          EXCLUDE_WINTER: ${{ github.ref == 'refs/heads/design/pure-ambient' || github.base_ref == 'design/pure-ambient' || github.head_ref == 'design/pure-ambient' }}
         shell: bash
         run: |
           set -euo pipefail
-          all='["tv","connect","winter"]'
+          scope=()
+          if [[ "$EXCLUDE_WINTER" == true ]]; then scope+=(--exclude-winter); fi
+          all=$(python3 .github/ci/select_modules.py "${scope[@]}" --all)
           if [[ "$EVENT" == workflow_dispatch ]]; then
             case "$SELECTED" in
               tv|connect|winter) modules="[\"$SELECTED\"]" ;;
@@ -66,14 +69,14 @@ jobs:
             esac
           elif [[ "$EVENT" == pull_request ]]; then
             if git diff --name-only -z --no-renames "$PR_BASE...$PR_HEAD" > "$RUNNER_TEMP/mytv-paths"; then
-              modules=$(python3 .github/ci/select_modules.py < "$RUNNER_TEMP/mytv-paths")
+              modules=$(python3 .github/ci/select_modules.py "${scope[@]}" < "$RUNNER_TEMP/mytv-paths")
             else
               modules="$all"
             fi
           elif [[ "$PUSH_BEFORE" =~ ^0+$ ]] || [[ -z "$PUSH_BEFORE" ]]; then
             modules="$all"
           elif git diff --name-only -z --no-renames "$PUSH_BEFORE" "$PUSH_HEAD" > "$RUNNER_TEMP/mytv-paths"; then
-            modules=$(python3 .github/ci/select_modules.py < "$RUNNER_TEMP/mytv-paths")
+            modules=$(python3 .github/ci/select_modules.py "${scope[@]}" < "$RUNNER_TEMP/mytv-paths")
           else
             modules="$all"
           fi

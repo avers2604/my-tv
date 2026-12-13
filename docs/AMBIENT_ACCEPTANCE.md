@@ -55,3 +55,5 @@ Compare normal cloud/twilight/fog/rain/water and aquarium across fixed weather, 
 Manual 30s Home smoothness session on each eligible TV, identical D-pad sequence, check focus loss/HDMI/sleep/timeout early stop and no background collection, report only valid UI durations and library jank count; compare same firmware and profile. Manual authorized cold-start tool only when safe to force-stop My TV. Optional LeakCanary build separate from regular debug/release, verify retained Activity/bitmap contexts after repeated transitions; no uploaded heaps. See docs/PERFORMANCE_TESTING.md.
 
 For unified physical device inventory and P0/P1 acceptance evidence, see docs/PHYSICAL_ACCEPTANCE.md and tools/device_profile.py. All physical rows remain NOT RUN.
+
+Scope 2026-12-14: standalone Winter Cabin excluded from current acceptance; validate the nine integrated My TV procedural scenes only, with Connect as applicable. Existing four TV targets unchanged.

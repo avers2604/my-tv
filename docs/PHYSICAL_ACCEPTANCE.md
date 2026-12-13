@@ -1,6 +1,9 @@
 # Physical Java acceptance — HW-01
 Status: NOT RUN. Applies to a single recorded Java revision and known APK signature/version. No APK assembled in this change. Do not select default Home, install, force-stop, change firmware or enable ADB automatically. Only owner-authorized device sessions.
 
+## Scope (owner decision 2026-12-14)
+Only My TV (TV launcher) and My TV Connect are included in current physical acceptance. Winter Cabin is excluded: no installation, screensaver acceptance, timing, soak or release gate for the standalone add-on. Existing standalone source and manual independent validation remain available. No change to the four-TV device list or Android 11 minimum.
+
 ## 1. Inventory, before installation
 Use an authorized ADB connection, one explicitly selected TV. From repository root:
 `python3 tools/device_profile.py --serial DEVICE > device-profile.json`

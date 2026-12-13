@@ -46,3 +46,6 @@ TCL Smart TV Pro / BeyondTV4 / rtd288o / AR04 (Android 11 confirmed by owner scr
 
 ## RUST-03a implementation
 Isolated dependency-free Rust 2x box downsampling for premultiplied RGBA8, with Java reference fixtures and bounded input/edge behavior; dedicated host CI. No .so, Android integration or measured speedup. See experiments/compute/README.md. Actual choice of JNI target remains subject to profiling.
+
+## RUST-01a / RUST-02a
+Host-only periodic integer value-noise fields and regular height meshes with bounded buffers, seeded deterministic Java/Rust differential fixtures. This is a new algorithm candidate, not equivalent to current FastNoiseLite/Canvas visuals. First Rust host CI and Android CI #99 passed for prior RUST-03a revision. New host parity CI pending; no JNI, native APK or measured bottleneck. Next prioritize actual device profiling before native integration.

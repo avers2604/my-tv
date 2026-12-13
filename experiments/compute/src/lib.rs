@@ -1,6 +1,8 @@
 #![forbid(unsafe_code)]
-//! Host-only prototype: exact 2x box downsampling of tightly packed premultiplied RGBA8.
+//! Host-only prototypes: RGBA8 downsampling, periodic value noise, and height meshes.
 //! No Android/JNI, allocations, global state, threads, or external dependencies in the kernel.
+
+pub mod field;
 
 pub const MAX_SIDE: usize = 8192;
 pub const MAX_PIXELS: usize = 8_400_000;

@@ -30,3 +30,13 @@ jobs:
       - name: Java reference fixtures
         working-directory: experiments/compute
         run: java reference/HalfBoxReference.java
+      - name: Compare every Java and Rust output on identical seeded fixtures
+        working-directory: experiments/compute
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/mytv-compute"
+          javac -d "$RUNNER_TEMP/mytv-compute" reference/*.java
+          java -cp "$RUNNER_TEMP/mytv-compute" ComputeParity > "$RUNNER_TEMP/mytv-compute/java.txt"
+          cargo run --release --example parity --locked --offline > "$RUNNER_TEMP/mytv-compute/rust.txt"
+          diff -u "$RUNNER_TEMP/mytv-compute/java.txt" "$RUNNER_TEMP/mytv-compute/rust.txt"
+          echo "32 RGBA fixtures and 24 field/mesh fixtures match"

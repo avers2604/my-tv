@@ -16,3 +16,5 @@ TV release minify + shrinkResources already active, -dontobfuscate intentionally
 CI #97 all modules passed including SBOM; new CI pending. Actual OSV and checksum approval still outstanding.
 
 LIB-15d: CI now requests AGP processReleaseManifest and inspects its merged output. Unexpected high-impact permissions and unreviewed unprotected exports block validation; other additions require review, including protected library exports. Report not proof of final packaged manifest security, no actual first report yet.
+
+CI #99 merged-manifest report: Connect and Winter policy-passed; TV review-required, no blocking errors. Added permission io.github.avers2604.mytv.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION and exported androidx.profileinstaller.ProfileInstallReceiver reported. Review declaration/protection and resolved origin before approval; not a new manually enabled benchmark profile or a clean security verdict.

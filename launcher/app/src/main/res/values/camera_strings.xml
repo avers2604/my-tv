@@ -54,4 +54,12 @@
     <string name="camera_ptz_uncertain">Camera command failed or response was lost. It will not be repeated.</string>
     <string name="camera_pip">Picture-in-picture</string>
     <string name="camera_pip_unavailable">Picture-in-picture could not start on this TV.</string>
+    <string name="camera_dvrip">iCSee lighting diagnostics (DVRIP)</string>
+    <string name="camera_dvrip_consent">Confirm this is your iCSee/Xiongmai camera at %1$s. This legacy DVRIP-Web login sends a reusable password-derived value over unencrypted TCP 34567. Use only a trusted isolated LAN and a dedicated camera account. No settings are changed. Credentials may be edited for this check only.</string>
+    <string name="camera_dvrip_read">Read lighting capabilities</string>
+    <string name="camera_dvrip_loading">Reading lighting settings…</string>
+    <string name="camera_dvrip_failed">DVRIP diagnostic unavailable: login, network, protocol or response validation failed. No retry or configuration write was sent.</string>
+    <string name="camera_dvrip_unknown">Not reported</string>
+    <string name="camera_dvrip_result">Reported values (not measured LED state):\nWhiteLight.WorkMode: %1$s\nDayNightSwitch.SwitchMode: %2$s\nDayNightColor: %3$s\nNo settings changed.</string>
+    <string name="camera_dvrip_partial">One or more sections were unavailable or multi-channel. Unsupported does not mean absent.</string>
 </resources>

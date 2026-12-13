@@ -54,4 +54,12 @@
     <string name="camera_ptz_uncertain">Команда не выполнена или ответ потерян. Повтора не будет.</string>
     <string name="camera_pip">Картинка в картинке</string>
     <string name="camera_pip_unavailable">Не удалось открыть PiP на этом ТВ.</string>
+    <string name="camera_dvrip">Диагностика подсветки iCSee (DVRIP)</string>
+    <string name="camera_dvrip_consent">Подтвердите, что %1$s — ваша камера iCSee/Xiongmai. Устаревший вход DVRIP-Web передаёт повторно используемое производное пароля по незашифрованному TCP 34567. Только доверенная изолированная сеть и отдельная учётная запись камеры. Настройки не изменяются. Реквизиты можно изменить только для этой проверки.</string>
+    <string name="camera_dvrip_read">Прочитать возможности подсветки</string>
+    <string name="camera_dvrip_loading">Чтение параметров подсветки…</string>
+    <string name="camera_dvrip_failed">Диагностика DVRIP недоступна: ошибка входа, сети, протокола или проверки ответа. Повторных запросов входа и записи настроек не было.</string>
+    <string name="camera_dvrip_unknown">Не сообщается</string>
+    <string name="camera_dvrip_result">Заявленные параметры (не фактическое состояние LED):\nWhiteLight.WorkMode: %1$s\nDayNightSwitch.SwitchMode: %2$s\nDayNightColor: %3$s\nНастройки не изменены.</string>
+    <string name="camera_dvrip_partial">Одна или несколько секций недоступны либо многоканальны. Это не доказывает отсутствие функции.</string>
 </resources>

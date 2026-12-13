@@ -200,3 +200,6 @@ Read-only ONVIF Media1 capabilities, profiles and stream URI with explicit crede
 
 ## CAM-02a–c: PTZ and native PiP
 Encrypted ONVIF association with migration, revalidated PTZ options, finite relative steps and existing preset recall, explicit stop; camera-only PiP on compatible Android TV API34+ (smartHome). No background/nonvisible playback, no unbounded motion. Remaining: preset write/speed/zoom, vendor light/tracking, legacy in-app inset, phone controls, physical tests. No APK.
+
+## CAM-03a: DVRIP lighting diagnostic
+Explicit legacy login and read-only bounded camera lighting query; reported fields only, no configuration writes or automatic retries. Next: verify on owner camera before narrow write adapter; continue with single-decoder multi-camera view and in-app legacy inset. No APK.

@@ -15,6 +15,7 @@ public final class CameraSettingsActivity extends Activity {
     private OnvifDiscovery discovery;
     private AlertDialog searchDialog;
     private OnvifProfileDialog profileDialog;
+    private DvripLightingDialog lightingDialog;
     private TextView status;
     @Override protected void attachBaseContext(Context base){super.attachBaseContext(LauncherLocale.wrap(base));}
     @Override protected void onCreate(Bundle state){
@@ -33,7 +34,7 @@ public final class CameraSettingsActivity extends Activity {
         setContentView(scroll);render();add.requestFocus();
     }
     @Override protected void onStart(){super.onStart();active=true;}
-    @Override protected void onStop(){active=false;cancelDiscovery();if(profileDialog!=null){profileDialog.close();profileDialog=null;}super.onStop();}
+    @Override protected void onStop(){active=false;cancelDiscovery();if(profileDialog!=null){profileDialog.close();profileDialog=null;}if(lightingDialog!=null){lightingDialog.close();lightingDialog=null;}super.onStop();}
     private void cancelDiscovery(){
         if(discovery!=null){discovery.close();discovery=null;}
         if(searchDialog!=null){searchDialog.setOnDismissListener(null);searchDialog.dismiss();searchDialog=null;}
@@ -91,9 +92,12 @@ public final class CameraSettingsActivity extends Activity {
         CameraProfile p=vault.read(id);
         if(p==null){remove(id);return;}
         new AlertDialog.Builder(this).setTitle(p.name)
-            .setItems(new String[]{getString(R.string.camera_preview),getString(R.string.camera_edit),getString(R.string.camera_test),getString(R.string.camera_remove)},(d,w)->{
+            .setItems(new String[]{getString(R.string.camera_preview),getString(R.string.camera_edit),getString(R.string.camera_test),getString(R.string.camera_dvrip),getString(R.string.camera_remove)},(d,w)->{
                 if(w==0)startActivity(new android.content.Intent(this,CameraPreviewActivity.class).putExtra(CameraPreviewActivity.EXTRA_ID,id));
-                else if(w==1)edit(p);else if(w==2)test(p);else remove(id);
+                else if(w==1)edit(p);else if(w==2)test(p);else if(w==3){
+                    if(!active)return;if(lightingDialog!=null)lightingDialog.close();
+                    lightingDialog=new DvripLightingDialog(this,p);lightingDialog.show();
+                }else remove(id);
             }).setNegativeButton(android.R.string.cancel,null).show();
     }
     private void remove(String id){

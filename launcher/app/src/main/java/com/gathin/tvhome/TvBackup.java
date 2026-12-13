@@ -32,6 +32,7 @@ final class TvBackup {
                 if (current.containsKey(key)) data.put(key, current.get(key));
             }
         }
+        AmbientBackup.encode(data,current);
         try (OutputStream output = context.getContentResolver().openOutputStream(document, "wt")) {
             if (output == null) throw new IOException("Unable to open backup");
             output.write(data.toString(2).getBytes(StandardCharsets.UTF_8));
@@ -52,6 +53,12 @@ final class TvBackup {
             data = new JSONObject(new String(output.toByteArray(), StandardCharsets.UTF_8));
         }
         if (data.optInt("format") != 1) throw new IOException("Unknown backup format");
+        Map<String,Object> ambient=AmbientBackup.decode(data);
+        // Validate merged schedule too, since an older/partial backup may omit one endpoint.
+        int day=ambient.containsKey(ScenePlayback.DAY_START)?(Integer)ambient.get(ScenePlayback.DAY_START):preferences.getInt(ScenePlayback.DAY_START,ScenePlayback.DEFAULT_DAY);
+        int night=ambient.containsKey(ScenePlayback.NIGHT_START)?(Integer)ambient.get(ScenePlayback.NIGHT_START):preferences.getInt(ScenePlayback.NIGHT_START,ScenePlayback.DEFAULT_NIGHT);
+        if((ambient.containsKey(ScenePlayback.DAY_START)||ambient.containsKey(ScenePlayback.NIGHT_START))&&day==night)
+            throw new IOException("Invalid ambient schedule");
         SharedPreferences.Editor change = preferences.edit();
         for (int i = 0; i < NUMBERS.length; i++) {
             if (!data.has(NUMBERS[i])) continue;
@@ -73,6 +80,17 @@ final class TvBackup {
             if (HomeDesign.KEY.equals(key) && !HomeDesign.valid(value))
                 throw new IOException("Unsupported home design");
             change.putString(key, value);
+        }
+        for(Map.Entry<String,Object> entry:ambient.entrySet()){
+            Object value=entry.getValue();String key=entry.getKey();
+            if(value instanceof Boolean)change.putBoolean(key,(Boolean)value);
+            else if(value instanceof Integer)change.putInt(key,(Integer)value);
+            else if(value instanceof String)change.putString(key,(String)value);
+            else if(value instanceof java.util.Set){
+                java.util.Set<String> ids=new java.util.HashSet<>();
+                for(Object id:(java.util.Set<?>)value)ids.add((String)id);
+                change.putStringSet(key,ids);
+            }
         }
         if (!change.commit()) throw new IOException("Unable to save settings");
     }

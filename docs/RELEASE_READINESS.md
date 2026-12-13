@@ -1,0 +1,29 @@
+# My TV — release readiness audit
+
+Scope: branch design/pure-ambient at e713bbf, source/tree and selected implementation review, not a complete security audit or hardware certification.
+
+## Inventory
+- TV module: Java 17, AGP/SDK configuration, min 26 / compile-target 34, applicationId io.github.avers2604.mytv by default, version 4.4/code 25. Preserve signing identity.
+- TV direct dependencies: ZXing Core 3.5.4, RecyclerView 1.3.2, DynamicAnimation 1.0.0, Media3 common/exoplayer/RTSP 1.4.1 (camera only). Tests: JUnit 4.13.2, org.json 20240303.
+- Connect phone: protobuf plugin 0.9.5, protoc and javalite 4.34.1, ZXing Core 3.5.4 and embedded 4.3.0. Separate app, no external server.
+- 180 TV Java source files; 124 Java test source files across tree (before this change; not test-case count). MainActivity ~240 KB, Config ~64 KB: prioritize small controller extractions only with regression tests.
+- Versions are pinned in build files; transitive lockfiles/verification metadata not found in reviewed tree. No assertion that these are latest or vulnerability-free. Resolve graphs, verify advisories/license metadata and SDK compatibility before dependency upgrades.
+- CI tests/lint affected modules; manual all-module validation needed before release. Manual validation APK opt-in now defaults false; signed release workflow untouched.
+
+## Release gate / backlog
+| Priority | Area | Status / next action |
+|---|---|---|
+| P0 | Build validation | Full TV/Connect/Winter unit + lint; latest successful SHA required, no APK by default |
+| P0 | Compatibility | Physical iFFALCON/TCL tests, including HDMI/CEC/ARC, power, Home selection, Google TV OEM restrictions |
+| P0 | Update | Verify same package, signing certificate and monotonic versionCode against installed version before publishing; do not merge/tag or bump without release decision |
+| P1 | Ambient | Nine procedural scenes and diagnostics implemented; actual rendering, memory, frame timing, power and AGSL remain untested; local photo collection/system Dream integration still open |
+| P1 | Portable preferences | Add validated optional Ambient fields to existing backup format; no device-specific GPU/performance/HDMI/remote/credentials |
+| P1 | Remote | Gesture/profile implementation; actual firmware key delivery, CEC and contextual routing tests |
+| P1 | Connect | Phone/TV peer path; physical pairing, certificate, revoke/reconnect, Google TV protocol and lifecycle tests |
+| P1 | VPN | Verify real client integration/state transitions, no claim of kill switch |
+| P1 | Audio/Vision | Verify vendor panels and ARC; no unsupported global DSP |
+| P2 | Architecture | Measure startup and focus latency before extracting controllers; no wholesale Compose rewrite |
+| Deferred | Cameras | Keep existing implementation; new camera features stay in separate workstream |
+
+## Before any release
+Run existing CI on all three modules without build_apk, complete hardware acceptance, inspect actual resolved dependency graph and advisories, review manifest exported components and permission gates, verify backup restore and installed-version upgrade, then explicitly decide release version/signing/build. All unresolved hardware checks remain NOT RUN. No merge, APK, publishing or version bump in this audit.

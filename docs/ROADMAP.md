@@ -164,3 +164,6 @@ Native IME text insertion with Cyrillic, observed field counters, revision check
 
 ## Scope decision: defer voice control
 Owner explicitly asked to skip voice control. Do not implement native voice streaming, app-owned speech recognition, microphone capture or microphone permission in the current scope. Keep existing text keyboard and upstream protocol schemas unchanged. Next: Bluetooth HID feasibility and fallback, then smartphone widgets, quick settings tile, modern remote UI and My TV-specific integrations. No APK requested.
+
+## CON-02k: Bluetooth fallback (experimental)
+Independent public Android HID API implementation, paired-device selection, keyboard/consumer reports, foreground lifecycle, runtime Bluetooth connection permission. Android 9+ for HID only, no Wi-Fi or TV companion required. New-device discoverability/bonding flow and physical phone/TV compatibility pending; voice excluded. Next: widgets and quick settings tile. No APK requested.

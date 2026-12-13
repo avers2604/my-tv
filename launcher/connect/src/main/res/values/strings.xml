@@ -148,4 +148,16 @@
     <string name="native_keyboard_invalid">Enter 1–512 UTF-16 characters without line breaks or control characters.</string>
     <string name="native_keyboard_changed">The TV input field changed. Open the keyboard again; text was not sent.</string>
     <string name="native_keyboard_sent">Text sent. Insertion on TV is not confirmed.</string>
+    <string name="hid_title">Bluetooth remote (experimental)</string>
+    <string name="hid_choose">Choose a previously paired TV</string>
+    <string name="hid_enable">Enable Bluetooth in phone settings first.</string>
+    <string name="hid_pair_first">Pair your television and phone in their system Bluetooth settings first. This mode does not scan or make the phone discoverable.</string>
+    <string name="hid_unknown">Unnamed paired device</string>
+    <string name="hid_connecting">Connecting as a Bluetooth input device…</string>
+    <string name="hid_ready">Bluetooth remote ready. Key behavior depends on the TV.</string>
+    <string name="hid_sent">Key press and release submitted. TV response is not confirmed.</string>
+    <string name="hid_failed">Bluetooth HID unavailable or disconnected. Check the phone HID profile and TV pairing.</string>
+    <string name="hid_report_only">This host requested boot protocol; the current remote supports report mode only.</string>
+    <string name="hid_unsupported">Bluetooth HID remote requires Android 9 or later.</string>
+    <string name="hid_permission">Bluetooth connection permission is required only for this mode.</string>
 </resources>

@@ -32,6 +32,8 @@ public final class ConnectActivity extends Activity {
     private NativeRemoteDiscovery nativeDiscovery;
     private NativePairingDialog nativePairing;
     private NativeRemoteDialog nativeRemote;
+    private HidRemoteDialog hidRemote;
+    private static final int HID_PERMISSION=701;
     private NsdManager.DiscoveryListener discovery;
     private TextView status;
     private LinearLayout devices, savedDevices;
@@ -92,6 +94,8 @@ public final class ConnectActivity extends Activity {
             nativeRemote=NativeRemoteDialog.show(this);
         });
         layout.addView(nativeControl);
+        Button hid=new Button(this);hid.setText(R.string.hid_title);
+        hid.setOnClickListener(v->openHid());layout.addView(hid);
         Button probe=new Button(this);
         probe.setText(R.string.probe_title);
         probe.setOnClickListener(v->showProbe("", 0));
@@ -122,6 +126,30 @@ public final class ConnectActivity extends Activity {
         controls.setOrientation(LinearLayout.VERTICAL);
         layout.addView(controls);
         setContentView(scroll);
+    }
+
+    private void openHid(){
+        if(android.os.Build.VERSION.SDK_INT<28){status.setText(R.string.hid_unsupported);return;}
+        if(android.os.Build.VERSION.SDK_INT>=31&&checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT)
+            !=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_CONNECT},HID_PERMISSION);return;
+        }
+        if(!started)return;
+        cancelResolve();stopDiscovery(R.string.ready);disconnect();
+        if(nativeDiscovery!=null){nativeDiscovery.close();nativeDiscovery=null;}
+        if(nativePairing!=null){nativePairing.close();nativePairing=null;}
+        if(nativeRemote!=null){nativeRemote.close();nativeRemote=null;}
+        if(hidRemote!=null)hidRemote.close();
+        hidRemote=HidRemoteDialog.show(this);
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] results){
+        super.onRequestPermissionsResult(requestCode,permissions,results);
+        if(requestCode==HID_PERMISSION){
+            if(results.length>0&&results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED){
+                if(started)openHid();
+            }else status.setText(R.string.hid_permission);
+        }
     }
 
     private void nativeSelected(String address){
@@ -443,6 +471,7 @@ public final class ConnectActivity extends Activity {
     @Override protected void onStart() { super.onStart(); started = true; }
     @Override protected void onStop() {
         started = false;
+        if(hidRemote!=null){hidRemote.close();hidRemote=null;}
         if (nativeDiscovery != null) { nativeDiscovery.close(); nativeDiscovery = null; }
         if (nativePairing != null) { nativePairing.close(); nativePairing = null; }
         if (nativeRemote != null) { nativeRemote.close(); nativeRemote = null; }

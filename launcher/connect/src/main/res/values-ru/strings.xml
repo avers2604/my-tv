@@ -148,4 +148,16 @@
     <string name="native_keyboard_invalid">Введите от 1 до 512 единиц UTF-16 без переносов строк и управляющих символов.</string>
     <string name="native_keyboard_changed">Поле ввода ТВ изменилось. Откройте клавиатуру заново. Текст не отправлен.</string>
     <string name="native_keyboard_sent">Текст отправлен. Вставка на ТВ не подтверждена.</string>
+    <string name="hid_title">Bluetooth-пульт (экспериментальный)</string>
+    <string name="hid_choose">Выберите ранее сопряжённый телевизор</string>
+    <string name="hid_enable">Сначала включите Bluetooth в настройках смартфона.</string>
+    <string name="hid_pair_first">Сначала сопрягите телевизор и смартфон в системных настройках Bluetooth. Этот режим не выполняет поиск и не делает смартфон видимым.</string>
+    <string name="hid_unknown">Сопряжённое устройство без имени</string>
+    <string name="hid_connecting">Подключение в качестве Bluetooth-устройства ввода…</string>
+    <string name="hid_ready">Bluetooth-пульт готов. Работа кнопок зависит от телевизора.</string>
+    <string name="hid_sent">Нажатие и отпускание отправлены. Реакция ТВ не подтверждена.</string>
+    <string name="hid_failed">Bluetooth HID недоступен или отключён. Проверьте поддержку профиля на смартфоне и сопряжение ТВ.</string>
+    <string name="hid_report_only">Устройство запросило загрузочный протокол. Пока поддерживается только режим отчётов HID.</string>
+    <string name="hid_unsupported">Для Bluetooth-пульта необходим Android 9 или новее.</string>
+    <string name="hid_permission">Разрешение Bluetooth требуется только для этого режима.</string>
 </resources>

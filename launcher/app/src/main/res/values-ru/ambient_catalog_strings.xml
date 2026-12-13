@@ -8,4 +8,12 @@
     <string name="ambient_catalog_weather">Живая погода · анимированный пейзаж</string>
     <string name="ambient_home_wallpaper">Живые обои главного экрана</string>
     <string name="ambient_home_static">Прежние обои и тема</string>
+    <string name="ambient_scene_lake">Горное озеро</string>
+    <string name="ambient_scene_city">Петербург · силуэт города</string>
+    <string name="ambient_scene_coast">Побережье · маяк</string>
+    <string name="ambient_effects">Эффекты живых обоев</string>
+    <string name="ambient_effect_weather">Учитывать погоду (выкл.: ясная сцена)</string>
+    <string name="ambient_effect_daylight">Учитывать день и ночь</string>
+    <string name="ambient_effect_season">Учитывать сезон</string>
+    <string name="ambient_effect_wind">Учитывать ветер</string>
 </resources>

@@ -18,6 +18,9 @@ final class LiveWeatherView extends View {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final boolean weak;
     private final LandscapeLayers landscape;
+    private final ScenicBackdrops backdrops;
+    private LiveSceneOptions.Scene selectedScene=LiveSceneOptions.Scene.LAKE;
+    private LiveSceneOptions.Scene explicitScene;
     private LandscapeSeason season=LandscapeSeason.NEUTRAL;
     private float landscapePhase;
     private final float[] px,py,speed,rainX,rainY,snowX,snowY,cloudX,waterX,fogX;
@@ -43,6 +46,7 @@ final class LiveWeatherView extends View {
         if(manager!=null)manager.getMemoryInfo(info);
         weak=manager!=null&&PerformancePolicy.lite(PerformancePolicy.AUTO,manager.isLowRamDevice(),info.totalMem);
         landscape=new LandscapeLayers(weak);
+        backdrops=new ScenicBackdrops(weak);
         int n=LiveWeatherPolicy.particles(weak);
         px=new float[n];py=new float[n];speed=new float[n];
         Random rng=new Random(731);
@@ -51,6 +55,7 @@ final class LiveWeatherView extends View {
         cloudX=px.clone();waterX=px.clone();fogX=px.clone();
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);setFocusable(false);
     }
+    void setScene(String id){explicitScene=LiveSceneOptions.scene(id);sync();}
     void setMotionEnabled(boolean enabled){motionEnabled=enabled;sync();}
     void setHomeShade(int percent){homeShade=Math.max(0,Math.min(100,percent))*255/100;invalidate();}
     void setActive(boolean value){active=value;sync();}
@@ -69,6 +74,8 @@ final class LiveWeatherView extends View {
     @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);sync();}
     @Override protected void onVisibilityChanged(View changed,int visibility){super.onVisibilityChanged(changed,visibility);sync();}
     private void readWeather(){
+        android.content.SharedPreferences prefs=getContext().getSharedPreferences(Config.SETTINGS_NAME,Context.MODE_PRIVATE);
+        selectedScene=explicitScene!=null?explicitScene:LiveSceneOptions.scene(prefs.getString(LiveSceneOptions.SCENE,null));
         String city=HomeWeather.city(getContext());
         HomeWeather.Reading r=city.isEmpty()?null:HomeWeather.cached(getContext(),city);
         boolean fresh=r!=null&&city.equals(r.city)&&LiveWeatherPolicy.fresh(r.timestamp,System.currentTimeMillis());
@@ -76,9 +83,12 @@ final class LiveWeatherView extends View {
         // Latitude belongs to the selected city even when its weather data is stale.
         season=LandscapeSeason.at(r!=null&&city.equals(r.city)?r.latitude:Double.NaN,
             LandscapeSeason.month(Instant.now(),r==null?null:r.timezone,ZoneId.systemDefault()));
+        if(!prefs.getBoolean(LiveSceneOptions.SEASON,true))season=LandscapeSeason.NEUTRAL;
         target=WeatherMotion.target(fresh?r.weatherCode:-1,fresh?r.isDay:-1,
             fresh?r.cloudCover:Double.NaN,fresh?r.windSpeed:Double.NaN,fresh?r.windDirection:Double.NaN,
             fresh?r.rain:Double.NaN,fresh?r.snowfall:Double.NaN,fresh?r.showers:Double.NaN,hour<7||hour>=19);
+        target=LiveSceneOptions.effects(target,prefs.getBoolean(LiveSceneOptions.WEATHER,true),
+            prefs.getBoolean(LiveSceneOptions.DAYLIGHT,true),prefs.getBoolean(LiveSceneOptions.WIND,true));
         if(!initialized||!motionEnabled){
             cloud=target.cloud;rain=target.rain;snow=target.snow;fog=target.fog;night=target.night;wind=target.wind;
             initialized=true;
@@ -135,7 +145,11 @@ final class LiveWeatherView extends View {
             }
         }
         paint.setColor(mix(0xff42667a,0xff132839,night));canvas.drawRect(0,0.70f,1,1,paint);
-        landscape.draw(canvas,season,night,fog,wind,landscapePhase);
+        switch(selectedScene){
+            case CITY:backdrops.city(canvas,night,fog,season);break;
+            case COAST:backdrops.coast(canvas,night,fog,season);break;
+            default:landscape.draw(canvas,season,night,fog,wind,landscapePhase);
+        }
         paint.setColor(mix(0xff638e9c,0xff192f3d,night));
         for(int i=0;i<(weak?4:9);i++){
             float y=0.74f+i*0.025f,x=waterX[i];

@@ -8,4 +8,12 @@
     <string name="ambient_catalog_weather">Live weather · animated landscape</string>
     <string name="ambient_home_wallpaper">Home live wallpaper</string>
     <string name="ambient_home_static">Existing wallpaper and theme</string>
+    <string name="ambient_scene_lake">Mountain lake</string>
+    <string name="ambient_scene_city">St Petersburg · stylized skyline</string>
+    <string name="ambient_scene_coast">Coast · lighthouse</string>
+    <string name="ambient_effects">Live wallpaper effects</string>
+    <string name="ambient_effect_weather">Adapt to weather (off: clear scene)</string>
+    <string name="ambient_effect_daylight">Follow day and night</string>
+    <string name="ambient_effect_season">Follow the season</string>
+    <string name="ambient_effect_wind">Wind-driven motion</string>
 </resources>

@@ -31,11 +31,12 @@ public class ClockActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE);
         scene = new ClockScene(getWindow().getDecorView());
         String selected=getIntent().getStringExtra(AmbientCatalog.EXTRA_SCENE);
-        if(AmbientCatalog.Scene.LIVE_WEATHER.id.equals(selected)){
+        if(LiveSceneOptions.isScene(selected)){
             scene.useBlackBackground();
             View background=findViewById(R.id.dreamAmbient);
             android.widget.FrameLayout parent=(android.widget.FrameLayout)background.getParent();
             liveWeather=new LiveWeatherView(this);
+            liveWeather.setScene(selected);
             parent.addView(liveWeather,parent.indexOfChild(background)+1,
                 new android.widget.FrameLayout.LayoutParams(-1,-1));
         }else if(AmbientCatalog.blackClock(selected))scene.useBlackBackground();

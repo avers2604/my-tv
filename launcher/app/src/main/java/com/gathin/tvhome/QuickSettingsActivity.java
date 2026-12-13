@@ -109,6 +109,7 @@ public final class QuickSettingsActivity extends Activity {
         addRow(rows,R.drawable.ic_picture,R.string.ambient_home_wallpaper,
             getString(HomeLiveWallpaper.enabled(choices.getString(HomeLiveWallpaper.KEY,HomeLiveWallpaper.STATIC))
                 ?R.string.on:R.string.off),()->showHomeWallpaperChoice(choices));
+        addRow(rows,R.drawable.ic_settings,R.string.ambient_effects,null,()->showLiveEffects(choices));
         int sleepMinutes = SleepTimer.minutesLeft(this);
         TextView sleepStatus = addRow(rows, R.drawable.ic_settings, R.string.sleep_timer,
                 sleepMinutes > 0 ? getString(R.string.watch_remaining, sleepMinutes) : getString(R.string.off),
@@ -178,14 +179,42 @@ public final class QuickSettingsActivity extends Activity {
 
     private void showHomeWallpaperChoice(SharedPreferences choices){
         boolean enabled=HomeLiveWallpaper.enabled(choices.getString(HomeLiveWallpaper.KEY,HomeLiveWallpaper.STATIC));
-        CharSequence[] options={getString(R.string.ambient_home_static),getString(R.string.ambient_catalog_weather)};
+        LiveSceneOptions.Scene current=LiveSceneOptions.scene(choices.getString(LiveSceneOptions.SCENE,null));
+        LiveSceneOptions.Scene[] scenes=LiveSceneOptions.Scene.values();
+        CharSequence[] labels=new CharSequence[scenes.length+1];
+        labels[0]=getString(R.string.ambient_home_static);
+        for(int i=0;i<scenes.length;i++)labels[i+1]=getString(sceneLabel(scenes[i]));
         new AlertDialog.Builder(this).setTitle(R.string.ambient_home_wallpaper)
-            .setSingleChoiceItems(options,enabled?1:0,(dialog,index)->{
+            .setSingleChoiceItems(labels,enabled?current.ordinal()+1:0,(dialog,index)->{
                 dialog.dismiss();
-                if((index==1)!=enabled){
-                    choices.edit().putString(HomeLiveWallpaper.KEY,index==1?HomeLiveWallpaper.WEATHER:HomeLiveWallpaper.STATIC)
-                        .putLong(Config.SETTINGS_REVISION_KEY,choices.getLong(Config.SETTINGS_REVISION_KEY,0)+1).apply();
-                }
+                if(index<0||index>=labels.length)return;
+                SharedPreferences.Editor edit=choices.edit().putString(HomeLiveWallpaper.KEY,index==0?HomeLiveWallpaper.STATIC:HomeLiveWallpaper.WEATHER);
+                if(index>0)edit.putString(LiveSceneOptions.SCENE,scenes[index-1].id);
+                edit.putLong(Config.SETTINGS_REVISION_KEY,choices.getLong(Config.SETTINGS_REVISION_KEY,0)+1).apply();
+                finish();
+            }).setNegativeButton(android.R.string.cancel,null).show();
+    }
+
+    private static int sceneLabel(LiveSceneOptions.Scene scene){
+        switch(scene){
+            case CITY:return R.string.ambient_scene_city;
+            case COAST:return R.string.ambient_scene_coast;
+            default:return R.string.ambient_scene_lake;
+        }
+    }
+
+    private void showLiveEffects(SharedPreferences choices){
+        String[] keys={LiveSceneOptions.WEATHER,LiveSceneOptions.DAYLIGHT,LiveSceneOptions.SEASON,LiveSceneOptions.WIND};
+        CharSequence[] labels={getString(R.string.ambient_effect_weather),getString(R.string.ambient_effect_daylight),
+            getString(R.string.ambient_effect_season),getString(R.string.ambient_effect_wind)};
+        boolean[] selected=new boolean[keys.length];
+        for(int i=0;i<keys.length;i++)selected[i]=choices.getBoolean(keys[i],true);
+        new AlertDialog.Builder(this).setTitle(R.string.ambient_effects)
+            .setMultiChoiceItems(labels,selected,(dialog,index,checked)->selected[index]=checked)
+            .setPositiveButton(android.R.string.ok,(dialog,which)->{
+                SharedPreferences.Editor edit=choices.edit();
+                for(int i=0;i<keys.length;i++)edit.putBoolean(keys[i],selected[i]);
+                edit.putLong(Config.SETTINGS_REVISION_KEY,choices.getLong(Config.SETTINGS_REVISION_KEY,0)+1).apply();
                 finish();
             }).setNegativeButton(android.R.string.cancel,null).show();
     }
@@ -198,7 +227,9 @@ public final class QuickSettingsActivity extends Activity {
             switch(scenes[i]) {
                 case HOME_CLOCK: labels[i]=getString(R.string.ambient_catalog_clock);break;
                 case BLACK_CLOCK: labels[i]=getString(R.string.ambient_catalog_black);break;
-                case LIVE_WEATHER: labels[i]=getString(R.string.ambient_catalog_weather);break;
+                case LIVE_WEATHER: labels[i]=getString(R.string.ambient_scene_lake);break;
+                case LIVE_CITY: labels[i]=getString(R.string.ambient_scene_city);break;
+                case LIVE_COAST: labels[i]=getString(R.string.ambient_scene_coast);break;
                 case WINTER_CABIN: labels[i]=getString(R.string.ambient_catalog_cabin);break;
                 default: labels[i]=getString(R.string.ambient_catalog_system);
             }
@@ -208,7 +239,7 @@ public final class QuickSettingsActivity extends Activity {
                 if(isFinishing()||index<0||index>=scenes.length)return;
                 AmbientCatalog.Scene scene=scenes[index];
                 Intent target;
-                if(scene==AmbientCatalog.Scene.HOME_CLOCK||scene==AmbientCatalog.Scene.BLACK_CLOCK||scene==AmbientCatalog.Scene.LIVE_WEATHER){
+                if(scene==AmbientCatalog.Scene.HOME_CLOCK||scene==AmbientCatalog.Scene.BLACK_CLOCK||LiveSceneOptions.isScene(scene.id)){
                     target=new Intent(this,ClockActivity.class).putExtra(AmbientCatalog.EXTRA_SCENE,scene.id);
                 }else if(scene==AmbientCatalog.Scene.WINTER_CABIN){
                     target=OpenOnStart.intent(getPackageManager(),AmbientCatalog.CABIN_PACKAGE);

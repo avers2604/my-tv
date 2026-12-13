@@ -103,3 +103,6 @@ Temporary TV discovery advertisement, phone selection/resolution, manual out-of-
 
 ## CON-01e: QR identity provisioning
 Shared strict QR codec, TV QR image and phone in-app scanner with explicit confirmation; no session credential, no automatic remote actions. Manual entry remains; no camera permission on TV. See CONNECT.md for dependencies, license and testing gates. Still diagnostic, not full pairing.
+
+## CI policy (owner approved 13.12.2026)
+Ordinary pushes/PRs: testReleaseUnitTest and lintRelease only for affected Android modules, no assembleDebug or assembleRelease. TV and Connect tested independently; shared launcher code/build config checks both, Winter Cabin only its own changes. Documentation/wallpaper-only changes skip Android CI. Unknown shared changes and unavailable diff fall back to all modules. Gradle cache enabled. Manual Validate My TV workflow: select all or one module; optional debug APK build/artifact, default on. Build My TV release workflow is manual only (tag push no longer starts it); explicit dispatch on a version tag retains existing tagged publication logic, signing key and artifact. No new release or tag created. This is branch-local until merged. Selector unit tests cover module boundaries and fallback.

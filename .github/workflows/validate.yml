@@ -2,49 +2,139 @@ name: Validate My TV
 on:
   push:
     branches: ['**']
+    paths-ignore:
+      - 'docs/**'
+      - 'wallpapers/**'
+      - 'README.md'
+      - 'LICENSE'
+      - '.gitignore'
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'wallpapers/**'
+      - 'README.md'
+      - 'LICENSE'
+      - '.gitignore'
   workflow_dispatch:
+    inputs:
+      module:
+        description: Android module
+        type: choice
+        options: [all, tv, connect, winter]
+        default: all
+      build_apk:
+        description: Also build debug APK and upload it
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
-concurrency:
-  group: validate-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
+  select:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      modules: ${{ steps.changed.outputs.modules }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Test module selector
+        run: python3 -m unittest discover -s .github/ci -p 'test_*.py'
+      - name: Select affected modules
+        id: changed
+        env:
+          EVENT: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_HEAD: ${{ github.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          SELECTED: ${{ inputs.module }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          all='["tv","connect","winter"]'
+          if [[ "$EVENT" == workflow_dispatch ]]; then
+            case "$SELECTED" in
+              tv|connect|winter) modules="[\"$SELECTED\"]" ;;
+              *) modules="$all" ;;
+            esac
+          elif [[ "$EVENT" == pull_request ]]; then
+            if git diff --name-only -z --no-renames "$PR_BASE...$PR_HEAD" > "$RUNNER_TEMP/mytv-paths"; then
+              modules=$(python3 .github/ci/select_modules.py < "$RUNNER_TEMP/mytv-paths")
+            else
+              modules="$all"
+            fi
+          elif [[ "$PUSH_BEFORE" =~ ^0+$ ]] || [[ -z "$PUSH_BEFORE" ]]; then
+            modules="$all"
+          elif git diff --name-only -z --no-renames "$PUSH_BEFORE" "$PUSH_HEAD" > "$RUNNER_TEMP/mytv-paths"; then
+            modules=$(python3 .github/ci/select_modules.py < "$RUNNER_TEMP/mytv-paths")
+          else
+            modules="$all"
+          fi
+          echo "modules=$modules" >> "$GITHUB_OUTPUT"
+          echo "Selected modules: $modules"
+
   verify:
+    needs: select
+    if: needs.select.outputs.modules != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        project: [launcher, addons/winter-cabin]
-    defaults:
-      run:
-        working-directory: ${{ matrix.project }}
+        module: ${{ fromJSON(needs.select.outputs.modules) }}
+    concurrency:
+      group: validate-${{ github.ref }}-${{ matrix.module }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'auto' }}
+      cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: 'platforms;android-34 build-tools;34.0.0'
       - name: Unit tests and lint
-        run: bash ./gradlew --no-daemon testReleaseUnitTest lintRelease
-      - name: Compile debug APK
-        run: bash ./gradlew --no-daemon assembleDebug
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          case "$MODULE" in
+            tv) cd launcher; tasks=":app" ;;
+            connect) cd launcher; tasks=":connect" ;;
+            winter) cd addons/winter-cabin; tasks=":app" ;;
+            *) exit 1 ;;
+          esac
+          bash ./gradlew --no-daemon "${tasks}:testReleaseUnitTest" "${tasks}:lintRelease"
+      - name: Build debug APK (manual runs only)
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          case "$MODULE" in
+            tv) cd launcher; tasks=":app" ;;
+            connect) cd launcher; tasks=":connect" ;;
+            winter) cd addons/winter-cabin; tasks=":app" ;;
+            *) exit 1 ;;
+          esac
+          bash ./gradlew --no-daemon "${tasks}:assembleDebug"
+      - name: Upload debug APK
+        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-tv-${{ matrix.module }}-debug
+          path: ${{ matrix.module == 'winter' && 'addons/winter-cabin/app/build/outputs/apk/debug/*.apk' || matrix.module == 'connect' && 'launcher/connect/build/outputs/apk/debug/*.apk' || 'launcher/app/build/outputs/apk/debug/*.apk' }}
+          if-no-files-found: error
       - name: Upload test and lint reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: reports-${{ strategy.job-index }}
+          name: reports-${{ matrix.module }}
           path: |
-            ${{ matrix.project }}/app/build/reports/
-            ${{ matrix.project }}/app/build/test-results/
-            ${{ matrix.project }}/connect/build/reports/
-            ${{ matrix.project }}/connect/build/test-results/
+            ${{ matrix.module == 'winter' && 'addons/winter-cabin/app' || matrix.module == 'connect' && 'launcher/connect' || 'launcher/app' }}/build/reports/
+            ${{ matrix.module == 'winter' && 'addons/winter-cabin/app' || matrix.module == 'connect' && 'launcher/connect' || 'launcher/app' }}/build/test-results/
           if-no-files-found: warn

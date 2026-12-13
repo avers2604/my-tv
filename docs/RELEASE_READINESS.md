@@ -66,3 +66,5 @@ Winter Cabin excluded from My TV acceptance and regular CI matrix in design/pure
 SEC-05: #107 TV compilation/tests succeeded and patched Guava selected; evidence checker false rejection on identical repeated AARs fixed, validated locally against actual #107 artifact. Connect #107 passed. TV OSV rerun and new scoped CI still pending; no APK.
 
 SEC-06: activate strict Gradle release compile/runtime locks for TV and Connect from CI #107 artifacts, 66/3 coordinates; fresh graph comparison in CI. No active verification-metadata/checksum trust or full license approval; debug/test/build tooling outside lock scope. New validation pending. No APK.
+
+SEC-07: corrected tracing compile lock entry against #109 candidate; added observed hash baseline guard (TV 127/Connect 6 records), local four tests and artifact replay passed. Upstream license evidence recorded; full notice and independent publisher verification remain pending. New CI must confirm strict lock and baseline. Winter excluded, no APK.

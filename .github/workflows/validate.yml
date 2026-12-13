@@ -152,6 +152,9 @@ jobs:
           bash ./gradlew --no-daemon --console=plain -I "$GITHUB_WORKSPACE/.github/ci/dependency_evidence.gradle" "${tasks}:myTvDependencyEvidence"
           case "$MODULE" in tv|winter) dir=app ;; connect) dir=connect ;; esac
           python3 "$GITHUB_WORKSPACE/.github/ci/dependency_evidence_review.py" "$dir/build/reports/dependencies"
+          if [[ "$MODULE" == tv || "$MODULE" == connect ]]; then
+            python3 "$GITHUB_WORKSPACE/.github/ci/dependency_fingerprint.py" "$dir/build/reports/dependencies/artifact-evidence.json" --baseline "$GITHUB_WORKSPACE/.github/ci/artifact-baselines/$MODULE.json"
+          fi
       - name: Review merged release manifest
         env:
           MODULE: ${{ matrix.module }}

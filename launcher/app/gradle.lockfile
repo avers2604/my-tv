@@ -1,4 +1,4 @@
-# Initial release lock state from CI #107 report artifact 16697158141.
+# Release lock state reconciled with CI #109 report artifact 16697352939.
 # Scope: release compile/runtime only. Version lock is not artifact trust approval.
 androidx.activity:activity:1.8.1=releaseCompileClasspath,releaseRuntimeClasspath
 androidx.annotation:annotation-experimental:1.4.0=releaseCompileClasspath,releaseRuntimeClasspath
@@ -42,7 +42,7 @@ androidx.profileinstaller:profileinstaller:1.3.1=releaseRuntimeClasspath
 androidx.recyclerview:recyclerview:1.4.0=releaseCompileClasspath,releaseRuntimeClasspath
 androidx.savedstate:savedstate:1.2.1=releaseCompileClasspath,releaseRuntimeClasspath
 androidx.startup:startup-runtime:1.1.1=releaseRuntimeClasspath
-androidx.tracing:tracing:1.0.0=releaseRuntimeClasspath
+androidx.tracing:tracing:1.0.0=releaseCompileClasspath,releaseRuntimeClasspath
 androidx.vectordrawable:vectordrawable-animated:1.1.0=releaseCompileClasspath,releaseRuntimeClasspath
 androidx.vectordrawable:vectordrawable:1.1.0=releaseCompileClasspath,releaseRuntimeClasspath
 androidx.versionedparcelable:versionedparcelable:1.1.1=releaseCompileClasspath,releaseRuntimeClasspath

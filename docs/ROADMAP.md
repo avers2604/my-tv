@@ -401,6 +401,10 @@ Actual CI #107 artifact confirms Guava 33.7.2-android and four identical repeats
 ## SEC-06 — strict release dependency locking
 TV/Connect lock state from actual CI #107 candidates, 66/3 coordinates, Gradle strict mode scoped to release compile/runtime; CI exact selected coordinate comparison. No runtime version changes; independent artifact verification and licenses pending. New CI must validate lock semantics, no APK or device work. Winter excluded.
 
+
+## SEC-07 — lock correction and observed SHA-256 drift guard
+CI #110 exposed missing tracing compile scope; reconcile with #109 exact candidate, no version changes. Pin canonical observed artifact fingerprints (127 TV, 6 Connect), block drift; four host tests and replay of real artifacts passed. Source license evidence for five distinct missing direct declarations; full notices and independent publisher authentication remain pending. New CI pending, no APK or migration.
+
 ## FINAL-KOTLIN — заключительный этап (решение владельца 13.12.2026)
 Owner decision 2026-12-13: Kotlin migration is the final planned development phase, strictly AFTER actual physical-TV acceptance of the Java version and remediation of discovered issues. Until that gate, continue Java/XML, including library integration and optimization. No early application-code conversion.
 - Входной критерий: завершены предыдущие работы; зафиксированы проверенная Java-версия и фактические результаты на iFFALCON iFF65Q72, iFF50Q72, TCL 32S65A (при поддержке Android 11+) и TCL Smart TV Pro / BeyondTV4 / AR04; устранены блокирующие дефекты HDMI/CEC/ARC, пульта, приложений, запуска, сна, Ambient и Connect. Если устройство не соответствует minSdk 30, явно зафиксировать несовместимость и согласовать замену тестового устройства, не снижать minSdk автоматически. CI не заменяет проверку на ТВ. Отдельная ветка миграции и сохранённый проверенный Java APK с известной подписью/ревизией.

@@ -4,6 +4,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
@@ -61,6 +62,40 @@ final class SystemSettings {
         return null;
     }
 
+    /** Prefer the TCL handler for the requested action, retaining its action for vendor panels. */
+    private static Intent tclAvIntent(Context context, String action) {
+        Intent target = new Intent(action).setPackage("com.tcl.settings");
+        ResolveInfo result = context.getPackageManager().resolveActivity(target, PackageManager.MATCH_DEFAULT_ONLY);
+        if (result == null || !accessibleSystemActivity(context, result.activityInfo)) return null;
+        return target;
+    }
+
+    private static boolean accessibleSystemActivity(Context context, ActivityInfo info) {
+        return info != null && info.exported && info.enabled && info.applicationInfo.enabled
+                && (info.applicationInfo.flags & (ApplicationInfo.FLAG_SYSTEM
+                    | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
+                && (info.permission == null || context.checkSelfPermission(info.permission)
+                    == PackageManager.PERMISSION_GRANTED);
+    }
+
+    /** The existing allowlisted TCL native settings entry, not a factory/service menu. */
+    static Intent tclNativeAvIntent(Context context) {
+        for (String value : context.getResources().getStringArray(R.array.settings_fallback_components)) {
+            ComponentName component = ComponentName.unflattenFromString(value);
+            if (component == null || !"com.tcl.settings".equals(component.getPackageName())) continue;
+            try {
+                ActivityInfo info = context.getPackageManager().getActivityInfo(component, 0);
+                if (accessibleSystemActivity(context, info)) return new Intent().setComponent(component);
+            } catch (PackageManager.NameNotFoundException ignored) { }
+        }
+        return null;
+    }
+
+    static Intent soundIntent(Context context) {
+        Intent tcl = tclAvIntent(context, Settings.ACTION_SOUND_SETTINGS);
+        return tcl != null ? tcl : intent(context, Settings.ACTION_SOUND_SETTINGS);
+    }
+
     /** The TV's App info page for pkg, or null where the firmware has none (CVTE's settings app, #1202). */
     static Intent appInfo(Context context, String pkg) {
         Intent info = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg));
@@ -72,6 +107,8 @@ final class SystemSettings {
      * an empty stub in DroidTvSettings; prefer Xiaomi's own PictureActivity where installed.
      */
     static Intent displayIntent(Context context) {
+        Intent tcl = tclAvIntent(context, Settings.ACTION_DISPLAY_SETTINGS);
+        if (tcl != null) return tcl;
         ComponentName xiaomi = new ComponentName("com.android.tv.settings",
                 "com.xiaomi.mitv.settings.picture.PictureActivity");
         if (context.getPackageManager().resolveActivity(new Intent().setComponent(xiaomi), 0) != null) {

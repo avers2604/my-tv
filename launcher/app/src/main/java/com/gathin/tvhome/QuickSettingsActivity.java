@@ -88,8 +88,11 @@ public final class QuickSettingsActivity extends Activity {
         addRow(rows, R.drawable.ic_wifi, R.string.quick_network, 0, SystemSettings.intent(this, Settings.ACTION_WIFI_SETTINGS));
         addRow(rows, R.drawable.ic_settings, R.string.quick_bluetooth, 0,
                 SystemSettings.intent(this, Settings.ACTION_BLUETOOTH_SETTINGS));
-        addRow(rows, R.drawable.ic_settings, R.string.quick_sound, 0,
-                SystemSettings.intent(this, Settings.ACTION_SOUND_SETTINGS));
+        addRow(rows, R.drawable.ic_settings, R.string.quick_sound, 0, SystemSettings.soundIntent(this));
+        Intent nativeAv = SystemSettings.tclNativeAvIntent(this);
+        if (nativeAv != null) {
+            addRow(rows, R.drawable.ic_picture, R.string.av_native_settings, 0, nativeAv);
+        }
         addRow(rows, R.drawable.ic_picture, R.string.quick_saver, 0, screensaverIntent());
         int sleepMinutes = SleepTimer.minutesLeft(this);
         TextView sleepStatus = addRow(rows, R.drawable.ic_settings, R.string.sleep_timer,

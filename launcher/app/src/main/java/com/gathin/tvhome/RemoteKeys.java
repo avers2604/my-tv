@@ -6,7 +6,6 @@ import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.media.AudioManager;
 import android.media.tv.TvContract;
 import android.os.Build;
 import android.provider.Settings;
@@ -356,6 +355,8 @@ final class RemoteKeys {
      * "ignore" does nothing on purpose: the button is swallowed, for a remote shortcut that is pressed by accident.
      */
     static boolean isAction(String target) {
+        if (target == null) return false;
+        if (TvAction.reserved(target)) return true;
         switch (target) {
             case "back": case "home": case "recents": case "mute": case "sleep":
             case "screensaver": case "settings": case "wifi": case "library": case "ignore":
@@ -369,6 +370,11 @@ final class RemoteKeys {
     /** Runs an action word; false for an app or an input. Needs no permission the launcher does not already have. */
     private static boolean runAction(Context ctx, String target) {
         if (!isAction(target)) return false;
+        if (TvAction.reserved(target)) {
+            TvAction action = TvAction.parse(target);
+            TvActionDispatcher.feedback(ctx, TvActionDispatcher.execute(ctx, action), false);
+            return true;
+        }
         int global = globalAction(target, Build.VERSION.SDK_INT);
         if (global != 0) {
             // Home's own fallback path (vendor keys only the focused window gets) has no global actions: a bound helper
@@ -381,9 +387,7 @@ final class RemoteKeys {
         switch (target) {
             case "mute":
                 // The media stream a TV plays everything on, with its own volume bar, as a remote's mute button would.
-                AudioManager audio = ctx.getSystemService(AudioManager.class);
-                if (audio != null) audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,
-                        AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI);
+                TvActionDispatcher.feedback(ctx, TvActionDispatcher.execute(ctx, TvAction.MUTE), false);
                 break;
             case "screensaver":
                 // The screensaver chosen in the TV's settings, through the system's "start now" shortcut; the

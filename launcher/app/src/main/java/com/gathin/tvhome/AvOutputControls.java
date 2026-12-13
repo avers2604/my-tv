@@ -2,8 +2,6 @@ package com.gathin.tvhome;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.ActivityNotFoundException;
-import android.content.Intent;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.widget.Toast;
@@ -45,25 +43,16 @@ final class AvOutputControls {
                     Toast.makeText(activity, R.string.av_output_fixed, Toast.LENGTH_LONG).show();
                     return;
                 }
-                int direction = position == 0 ? AudioManager.ADJUST_LOWER
-                        : position == 1 ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_TOGGLE_MUTE;
-                try {
-                    audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI);
-                    Toast.makeText(activity, R.string.av_output_sent, Toast.LENGTH_SHORT).show();
-                } catch (RuntimeException e) {
-                    Toast.makeText(activity, R.string.not_available, Toast.LENGTH_SHORT).show();
-                }
+                TvAction action = position == 0 ? TvAction.VOLUME_DOWN
+                        : position == 1 ? TvAction.VOLUME_UP : TvAction.MUTE;
+                TvActionDispatcher.feedback(activity, TvActionDispatcher.execute(activity, action), true);
             } else if (position == 3) {
                 dialog.dismiss();
                 report(activity, audio);
             } else {
                 dialog.dismiss();
-                try {
-                    activity.startActivity(SystemSettings.soundIntent(activity)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                } catch (ActivityNotFoundException | SecurityException e) {
-                    Toast.makeText(activity, R.string.not_available, Toast.LENGTH_SHORT).show();
-                }
+                TvActionDispatcher.feedback(activity,
+                        TvActionDispatcher.execute(activity, TvAction.SOUND), false);
             }
         });
     }

@@ -61,7 +61,8 @@ public final class QuickSettingsActivity extends Activity {
         if (!portId.isEmpty()) {
             addRow(rows, R.drawable.ic_input, R.string.tricolor,
                     port == null ? getString(R.string.not_available) : TricolorInput.label(this, port), () -> {
-                        if (new InputPlayback(this, config).openTricolor(portId, cecMode)) finish();
+                        if (TvActionDispatcher.execute(this, TvAction.TRICOLOR)
+                                == TvActionDispatcher.Result.SENT) finish();
                         else Toast.makeText(this, R.string.tricolor_input_missing, Toast.LENGTH_SHORT).show();
                     });
         }
@@ -84,11 +85,13 @@ public final class QuickSettingsActivity extends Activity {
         addRow(rows, R.drawable.ic_input, R.string.quick_diagnostics, null,
                 () -> showDiagnostics(choices, port, cecMode));
         addRow(rows, R.drawable.ic_settings, R.string.tv_settings, 0, SystemSettings.intent(this, Settings.ACTION_SETTINGS));
-        addRow(rows, R.drawable.ic_picture, R.string.quick_picture, 0, SystemSettings.displayIntent(this));
+        addRow(rows, R.drawable.ic_picture, R.string.quick_picture, null,
+                () -> openAction(TvAction.PICTURE));
         addRow(rows, R.drawable.ic_wifi, R.string.quick_network, 0, SystemSettings.intent(this, Settings.ACTION_WIFI_SETTINGS));
         addRow(rows, R.drawable.ic_settings, R.string.quick_bluetooth, 0,
                 SystemSettings.intent(this, Settings.ACTION_BLUETOOTH_SETTINGS));
-        addRow(rows, R.drawable.ic_settings, R.string.quick_sound, 0, SystemSettings.soundIntent(this));
+        addRow(rows, R.drawable.ic_settings, R.string.quick_sound, null,
+                () -> openAction(TvAction.SOUND));
         addRow(rows, R.drawable.ic_settings, R.string.av_output_controls, null,
                 () -> AvOutputControls.show(this));
         addRow(rows, R.drawable.ic_picture, R.string.av_calibration, 0,
@@ -196,6 +199,12 @@ public final class QuickSettingsActivity extends Activity {
                     ((TextView) findViewById(R.id.quickSleepStatus)).setText(
                             minutes == 0 ? getString(R.string.off) : getString(R.string.watch_remaining, minutes));
                 }).show();
+    }
+
+    private void openAction(TvAction action) {
+        TvActionDispatcher.Result result = TvActionDispatcher.execute(this, action);
+        TvActionDispatcher.feedback(this, result, false);
+        if (result == TvActionDispatcher.Result.SENT) finish();
     }
 
     private void openSystem(String action) {

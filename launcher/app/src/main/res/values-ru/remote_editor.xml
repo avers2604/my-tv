@@ -29,4 +29,9 @@
     <string name="remote_visual_multiple_help">Откройте список назначений для выбора точного кода кнопки.</string>
     <string name="remote_visual_learn_help">Нажмите OK, затем нажмите эту физическую кнопку для определения её кода.</string>
     <string name="remote_visual_help">Стрелки выбирают фирменную кнопку, OK открывает редактор. Остальные кнопки на схеме защищены. В списке также доступны цветные кнопки и F1–F12.</string>
+    <string name="remote_context_home">На главном экране My TV</string>
+    <string name="remote_context_inherit">Общее назначение</string>
+    <string name="remote_context_explanation">Как работают контексты</string>
+    <string name="remote_context_help">Отдельное действие выполняется, если окно главного экрана My TV имеет фокус в момент выполнения команды. В остальных окнах используется общее назначение. HDMI и сторонние приложения пока нельзя надёжно различить на всех ТВ. Для двойного или долгого нажатия сначала задайте общее действие.</string>
+    <string name="remote_context_enable_base">Сначала назначьте общее действие для этого типа нажатия.</string>
 </resources>

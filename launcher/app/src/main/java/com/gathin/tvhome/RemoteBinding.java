@@ -5,7 +5,7 @@ import android.view.KeyEvent;
 /** Device-local explicit spare-key binding, with only typed or predefined targets. */
 final class RemoteBinding {
     final int key, scan;
-    final String tap, hold, physical, twice;
+    final String tap, hold, physical, twice, homeTap, homeHold, homeTwice;
     RemoteBinding(int key, int scan, String tap, String hold) {
         this(key, scan, tap, hold, "");
     }
@@ -15,8 +15,15 @@ final class RemoteBinding {
     }
 
     RemoteBinding(int key, int scan, String tap, String hold, String physical, String twice) {
+        this(key, scan, tap, hold, physical, twice, null, null, null);
+    }
+
+    RemoteBinding(int key, int scan, String tap, String hold, String physical, String twice,
+                  String homeTap, String homeHold, String homeTwice) {
         this.key = key; this.scan = scan; this.tap = tap; this.hold = hold; this.physical = physical;
-        this.twice = twice;
+        this.twice = twice; this.homeTap = homeTap;
+        this.homeHold = hold == null ? null : homeHold;
+        this.homeTwice = twice == null ? null : homeTwice;
     }
 
     static boolean eligible(int key) {
@@ -54,22 +61,30 @@ final class RemoteBinding {
 
     String encode() {
         return key + "|" + scan + "|" + tap + "|" + (hold == null ? "" : hold) + "|" + physical
-                + "|" + (twice == null ? "" : twice);
+                + "|" + empty(twice) + "|" + empty(homeTap) + "|" + empty(homeHold) + "|" + empty(homeTwice);
+    }
+
+    private static String empty(String value) { return value == null ? "" : value; }
+
+    private static String optional(String[] parts, int index) {
+        return index < parts.length && !parts[index].isEmpty() ? parts[index] : null;
     }
 
     static RemoteBinding decode(String raw) {
-        if (raw == null || raw.length() > 1024) return null;
+        if (raw == null || raw.length() > 2048) return null;
         String[] parts = raw.split("\\|", -1);
-        if (parts.length < 4 || parts.length > 6) return null;
+        if (parts.length < 4 || (parts.length > 6 && parts.length != 9)) return null;
         String physical = parts.length >= 5 ? parts[4] : "";
-        String twice = parts.length == 6 && !parts[5].isEmpty() ? parts[5] : null;
-        if (twice != null && !allowed(twice)) return null;
+        String twice = optional(parts, 5), homeTap = optional(parts, 6);
+        String homeHold = optional(parts, 7), homeTwice = optional(parts, 8);
+        for (String action : new String[]{twice, homeTap, homeHold, homeTwice})
+            if (action != null && !allowed(action)) return null;
         if (!physical.isEmpty() && !named(physical)) return null;
         try {
             int key = Integer.parseInt(parts[0]), scan = Integer.parseInt(parts[1]);
             if (!eligible(key, scan, physical) || scan < 0 || !allowed(parts[2])
                     || (!parts[3].isEmpty() && !allowed(parts[3]))) return null;
-            return new RemoteBinding(key, scan, parts[2], parts[3].isEmpty() ? null : parts[3], physical, twice);
+            return new RemoteBinding(key, scan, parts[2], optional(parts, 3), physical, twice, homeTap, homeHold, homeTwice);
         } catch (NumberFormatException e) { return null; }
     }
 }

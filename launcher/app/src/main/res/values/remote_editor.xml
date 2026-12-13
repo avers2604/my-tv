@@ -29,4 +29,9 @@
     <string name="remote_visual_multiple_help">Open all assignments to choose the exact key code.</string>
     <string name="remote_visual_learn_help">Press OK, then press this physical button to learn its actual code.</string>
     <string name="remote_visual_help">Use arrows to select a branded button and OK to edit. Other buttons in the drawing are protected. The list also includes color and function keys.</string>
+    <string name="remote_context_home">On My TV Home</string>
+    <string name="remote_context_inherit">Use general assignment</string>
+    <string name="remote_context_explanation">How contexts work</string>
+    <string name="remote_context_help">Home override applies only when My TV Home has window focus at action execution. Other windows use the general assignment. HDMI and other apps cannot be reliably distinguished on every TV yet. Enable a general double or long action first to preserve gesture timing.</string>
+    <string name="remote_context_enable_base">Set the general action for this gesture first.</string>
 </resources>

@@ -73,7 +73,9 @@ final class RemoteEditor {
         if (!RemoteBinding.candidate(key) || TclRemote.isDiagnosing()
                 || TclRemote.target(key, scan) != null || reserved(c, key, scan)) return false;
         for (RemoteBinding b : bindings(c)) {
-            if (b.matches(key, scan)) return RemoteKeys.handle(c, event, b.tap, b.hold, b.twice);
+            if (b.matches(key, scan)) return RemoteKeys.handle(c, event,
+                    RemoteContextTarget.wrap(b.tap, b.homeTap), RemoteContextTarget.wrap(b.hold, b.homeHold),
+                    RemoteContextTarget.wrap(b.twice, b.homeTwice));
         }
         return false;
     }
@@ -84,7 +86,11 @@ final class RemoteEditor {
         RemoteVisualEditor.show(a, current,
                 b -> a.getString(R.string.remote_edit_tap, label(a, b.tap)) + "\n"
                         + a.getString(R.string.remote_edit_double, label(a, b.twice)) + "\n"
-                        + a.getString(R.string.remote_edit_hold, label(a, b.hold)),
+                        + a.getString(R.string.remote_edit_hold, label(a, b.hold))
+                        + "\n\n" + a.getString(R.string.remote_context_home)
+                        + "\n" + a.getString(R.string.remote_edit_tap, contextLabel(a, b.homeTap))
+                        + "\n" + a.getString(R.string.remote_edit_double, contextLabel(a, b.homeTwice))
+                        + "\n" + a.getString(R.string.remote_edit_hold, contextLabel(a, b.homeHold)),
                 physical -> {
                     int count = RemoteLayout.count(current, physical);
                     RemoteBinding b = RemoteLayout.unique(current, physical);
@@ -123,6 +129,9 @@ final class RemoteEditor {
         if (RemoteAppTarget.reserved(target)) return RemoteApps.label(a, target);
         for (int i = 0; i < TARGETS.length; i++) if (TARGETS[i].equals(target)) return a.getString(LABELS[i]);
         return a.getString(R.string.remote_edit_none);
+    }
+    private static String contextLabel(Activity a, String target) {
+        return target == null ? a.getString(R.string.remote_context_inherit) : label(a, target);
     }
     private static String bindingLabel(RemoteBinding b) {
         return b.physical.isEmpty() ? keyLabel(b.key, b.scan)
@@ -163,10 +172,12 @@ final class RemoteEditor {
         String[] items = {a.getString(R.string.remote_edit_tap, label(a, b.tap)),
                 a.getString(R.string.remote_edit_double, label(a, b.twice)),
                 a.getString(R.string.remote_edit_hold, label(a, b.hold)),
+                a.getString(R.string.remote_context_home),
                 a.getString(R.string.remote_edit_save), a.getString(R.string.remote_edit_remove)};
         new AlertDialog.Builder(a).setTitle(bindingLabel(b)).setItems(items, (d, which) -> {
             if (which < 3) choose(a, changed, b, which);
-            else if (which == 3) {
+            else if (which == 3) contextMenu(a, changed, b);
+            else if (which == 4) {
                 if (conflict(a, b.key, b.scan)) {
                     Toast.makeText(a, R.string.remote_edit_conflict, Toast.LENGTH_LONG).show();
                     return;
@@ -182,27 +193,54 @@ final class RemoteEditor {
         }).setNegativeButton(android.R.string.cancel, null).show();
     }
 
+    private static void contextMenu(Activity a, Runnable changed, RemoteBinding b) {
+        String[] rows = {
+                a.getString(R.string.remote_edit_tap, contextLabel(a, b.homeTap)),
+                a.getString(R.string.remote_edit_double, contextLabel(a, b.homeTwice)),
+                a.getString(R.string.remote_edit_hold, contextLabel(a, b.homeHold)),
+                a.getString(R.string.remote_context_explanation)
+        };
+        new AlertDialog.Builder(a).setTitle(R.string.remote_context_home).setItems(rows, (d, which) -> {
+            if (which == 3) {
+                new AlertDialog.Builder(a).setMessage(R.string.remote_context_help)
+                        .setPositiveButton(android.R.string.ok, (x, y) -> contextMenu(a, changed, b)).show();
+            } else if ((which == 1 && b.twice == null) || (which == 2 && b.hold == null)) {
+                Toast.makeText(a, R.string.remote_context_enable_base, Toast.LENGTH_LONG).show();
+                edit(a, changed, b);
+            } else choose(a, changed, b, which + 3);
+        }).setNegativeButton(android.R.string.cancel, (d, w) -> edit(a, changed, b)).show();
+    }
+
+    private static void returnToEditor(Activity a, Runnable changed, RemoteBinding b, int gesture) {
+        if (gesture >= 3) contextMenu(a, changed, b);
+        else edit(a, changed, b);
+    }
+
     private static void choose(Activity a, Runnable changed, RemoteBinding b, int gesture) {
         String[] names = new String[TARGETS.length + 1 + (gesture != 0 ? 1 : 0)];
         for (int i = 0; i < TARGETS.length; i++) names[i] = a.getString(LABELS[i]);
         names[TARGETS.length] = a.getString(R.string.remote_edit_apps);
-        if (gesture != 0) names[TARGETS.length + 1] = a.getString(R.string.remote_edit_none);
-        new AlertDialog.Builder(a).setTitle(gesture == 0 ? R.string.remote_edit_tap_title
-                : gesture == 1 ? R.string.remote_edit_double_title : R.string.remote_edit_hold_title)
+        if (gesture != 0) names[TARGETS.length + 1] = a.getString(gesture >= 3
+                ? R.string.remote_context_inherit : R.string.remote_edit_none);
+        int kind = gesture % 3;
+        new AlertDialog.Builder(a).setTitle(kind == 0 ? R.string.remote_edit_tap_title
+                : kind == 1 ? R.string.remote_edit_double_title : R.string.remote_edit_hold_title)
                 .setItems(names, (d, which) -> {
                     if (which == TARGETS.length) {
-                        RemoteApps.pick(a, target -> edit(a, changed, assign(b, gesture, target)),
+                        RemoteApps.pick(a, target -> returnToEditor(a, changed, assign(b, gesture, target), gesture),
                                 () -> choose(a, changed, b, gesture));
                     } else {
                         String target = which > TARGETS.length ? null : TARGETS[which];
-                        edit(a, changed, assign(b, gesture, target));
+                        returnToEditor(a, changed, assign(b, gesture, target), gesture);
                     }
-                }).setNegativeButton(android.R.string.cancel, (d, w) -> edit(a, changed, b)).show();
+                }).setNegativeButton(android.R.string.cancel, (d, w) -> returnToEditor(a, changed, b, gesture)).show();
     }
 
     private static RemoteBinding assign(RemoteBinding b, int gesture, String target) {
         return new RemoteBinding(b.key, b.scan, gesture == 0 ? target : b.tap,
-                gesture == 2 ? target : b.hold, b.physical, gesture == 1 ? target : b.twice);
+                gesture == 2 ? target : b.hold, b.physical, gesture == 1 ? target : b.twice,
+                gesture == 3 ? target : b.homeTap, gesture == 5 ? target : b.homeHold,
+                gesture == 4 ? target : b.homeTwice);
     }
 
     private static void save(Context c, RemoteBinding binding, boolean remove) {

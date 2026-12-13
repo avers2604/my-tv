@@ -60,6 +60,20 @@ public class RemoteBindingTest {
         assertEquals("com.example.video", RemoteAppTarget.packageName("app:com.example.video"));
         assertNull(RemoteAppTarget.packageName(null));
     }
+    @Test public void homeOverridesAreOptionalAndRoundTrip() {
+        RemoteBinding b = new RemoteBinding(183, 398, TvAction.PICTURE.id, TvAction.MUTE.id, "",
+                TvAction.SOUND.id, "app:com.example.video", TvAction.SOUND.id, TvAction.PICTURE.id);
+        RemoteBinding restored = RemoteBinding.decode(b.encode());
+        assertNotNull(restored);
+        assertEquals("app:com.example.video", restored.homeTap);
+        assertEquals(TvAction.SOUND.id, restored.homeHold);
+        assertEquals(TvAction.PICTURE.id, restored.homeTwice);
+        assertNull(RemoteBinding.decode("183|0|mytv:picture_settings||||action:evil||"));
+        assertNull(RemoteBinding.decode("183|0|mytv:picture_settings||||||").homeTap);
+        RemoteBinding noGestures = new RemoteBinding(183, 398, TvAction.PICTURE.id, null, "",
+                null, null, TvAction.SOUND.id, TvAction.SOUND.id);
+        assertNull(noGestures.homeHold); assertNull(noGestures.homeTwice);
+    }
     @Test public void rejectsUnknownTargetsAndProtectedKeys() {
         assertNull(RemoteBinding.decode("3|0|mytv:volume_up|"));
         assertNull(RemoteBinding.decode("183|0|action:android.settings.SETTINGS|"));

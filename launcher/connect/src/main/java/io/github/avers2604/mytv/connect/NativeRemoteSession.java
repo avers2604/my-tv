@@ -58,7 +58,8 @@ final class NativeRemoteSession implements AutoCloseable {
                     RemoteMessage incoming=RemoteMessage.parseFrom(coded);
                     RemoteMessage response=protocol.handle(incoming);
                     if(response!=null)write(response);
-                    if(incoming.hasRemoteStart()||incoming.hasRemoteConfigure()){
+                    if(incoming.hasRemoteStart()||incoming.hasRemoteConfigure()||
+                        incoming.hasRemoteImeKeyInject()||incoming.hasRemoteImeShowRequest()||incoming.hasRemoteImeBatchEdit()){
                         boolean ready=protocol.ready();
                         main.post(()->{if(!closed)listener.state(ready);});
                     }
@@ -74,6 +75,14 @@ final class NativeRemoteSession implements AutoCloseable {
     }
     boolean supportsHold(RemoteKeyCode key){return !closed&&protocol.supportsHold(key);}
     boolean supportsApps(){return !closed&&protocol.supportsApps();}
+    boolean supportsIme(){return !closed&&protocol.supportsIme();}
+    long imeSnapshot(){return closed?-1:protocol.imeSnapshot();}
+    boolean sendText(long ticket,String text)throws IOException{
+        synchronized(protocol){
+            if(closed||ticket<0||ticket!=protocol.imeSnapshot())return false;
+            write(protocol.text(ticket,text));return true;
+        }
+    }
     void launch(String pkg)throws IOException{write(protocol.app(pkg));}
     void hold(RemoteKeyCode key)throws IOException{
         // Fixed pulse, not an unbounded repeating job; attempt release even on interruption.

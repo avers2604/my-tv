@@ -140,4 +140,12 @@
     <string name="unified_failed">Привязанная служба недоступна. Проверьте службу ТВ, сеть и сохранённый доступ. Команды не повторялись.</string>
     <string name="unified_catalog_for">Установленные приложения · %1$s</string>
     <string name="unified_opening">Отправка запроса запуска приложения…</string>
+    <string name="native_keyboard">Клавиатура смартфона</string>
+    <string name="native_keyboard_focus">Сначала выберите текстовое поле на ТВ. Телевизор должен сообщить состояние поля ввода.</string>
+    <string name="native_keyboard_hint">Текст для отправки</string>
+    <string name="native_keyboard_help">Текст передаётся только после нажатия «Отправить». Проверьте выбранное поле ТВ. Не вводите здесь пароли и платёжные данные.</string>
+    <string name="native_keyboard_send">Отправить</string>
+    <string name="native_keyboard_invalid">Введите от 1 до 512 единиц UTF-16 без переносов строк и управляющих символов.</string>
+    <string name="native_keyboard_changed">Поле ввода ТВ изменилось. Откройте клавиатуру заново. Текст не отправлен.</string>
+    <string name="native_keyboard_sent">Текст отправлен. Вставка на ТВ не подтверждена.</string>
 </resources>

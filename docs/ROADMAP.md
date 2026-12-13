@@ -158,3 +158,6 @@ Optional explicit service-start consent, bounded authenticated catalog, connecti
 
 ## CON-02i: unified native/custom catalog
 Native remote includes linked My TV app catalog via explicit two-certificate association, fresh local discovery and pinned grant resume. No implicit routing by IP or resend. Ordinary buttons stay native, app catalog uses custom channel. Remaining unified shortcuts and IME next. No APK requested.
+
+## CON-02j: phone keyboard
+Native IME text insertion with Cyrillic, observed field counters, revision checks, explicit send and no stored drafts. No automatic clipboard reads or password handling. Actual TV fields and Unicode offsets require device tests. Next: voice feasibility and Bluetooth HID, then UI polish. No APK requested.

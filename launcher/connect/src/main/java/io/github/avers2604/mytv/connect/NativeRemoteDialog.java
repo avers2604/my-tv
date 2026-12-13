@@ -17,7 +17,9 @@ final class NativeRemoteDialog implements AutoCloseable {
     private NativeTouchpad touchpad;
     private NativeAppFavorites favorites;
     private UnifiedCatalogDialog unifiedCatalog;
-    private Button unifiedButton;
+    private Button unifiedButton,keyboardButton;
+    private AlertDialog keyboardDialog;
+    private EditText keyboardInput;
     private String nativePin;
     private LinearLayout appRows;
     private final List<Button> appButtons=new ArrayList<>();
@@ -70,6 +72,9 @@ final class NativeRemoteDialog implements AutoCloseable {
             unifiedCatalog=UnifiedCatalogDialog.show(activity,nativePin);
         });
         layout.addView(unifiedButton);
+        keyboardButton=new Button(activity);keyboardButton.setText(R.string.native_keyboard);
+        keyboardButton.setEnabled(false);keyboardButton.setOnClickListener(v->keyboard());
+        layout.addView(keyboardButton);
         appRows=new LinearLayout(activity);appRows.setOrientation(LinearLayout.VERTICAL);appRows.setVisibility(View.GONE);
         layout.addView(appRows);renderApps();
         apps.setOnClickListener(v->appRows.setVisibility(appRows.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE));
@@ -192,12 +197,64 @@ final class NativeRemoteDialog implements AutoCloseable {
             });
         },"MyTV-native-app").start();
     }
+    private void keyboard(){
+        if(closed||busy||session==null||!session.supportsIme())return;
+        long ticket=session.imeSnapshot();
+        if(ticket<0){
+            status.setText(R.string.native_keyboard_focus);return;
+        }
+        EditText input=new EditText(activity);
+        input.setSingleLine(true);input.setSaveEnabled(false);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING|
+            android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(NativeImeState.LIMIT)});
+        input.setHint(R.string.native_keyboard_hint);
+        keyboardInput=input;
+        AlertDialog editor=new AlertDialog.Builder(activity).setTitle(R.string.native_keyboard)
+            .setMessage(R.string.native_keyboard_help).setView(input)
+            .setPositiveButton(R.string.native_keyboard_send,null).setNegativeButton(android.R.string.cancel,null).create();
+        keyboardDialog=editor;
+        editor.setOnDismissListener(d->{input.setText("");if(keyboardDialog==editor){keyboardDialog=null;keyboardInput=null;}});
+        editor.show();
+        if(editor.getWindow()!=null)editor.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        editor.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            if(closed||busy||session==null){editor.dismiss();return;}
+            String text=input.getText().toString();
+            if(!NativeImeState.valid(text)){input.setError(activity.getString(R.string.native_keyboard_invalid));return;}
+            if(session.imeSnapshot()!=ticket){editor.dismiss();status.setText(R.string.native_keyboard_changed);return;}
+            editor.dismiss();sendText(ticket,text);
+        });
+    }
+    private void closeKeyboard(){
+        if(keyboardInput!=null)keyboardInput.setText("");
+        if(keyboardDialog!=null)keyboardDialog.dismiss();
+        keyboardDialog=null;keyboardInput=null;
+    }
+    private void sendText(long ticket,String text){
+        if(closed||busy||session==null)return;
+        NativeRemoteSession current=session;busy=true;update();
+        Runnable deadline=current::close;main.postDelayed(deadline,5000);
+        new Thread(()->{
+            int outcome=0;
+            try{outcome=current.sendText(ticket,text)?1:2;}catch(Exception ignored){}
+            final int result=outcome;
+            main.post(()->{
+                main.removeCallbacks(deadline);
+                if(closed||session!=current)return;
+                busy=false;
+                if(result==0)fail(R.string.native_control_uncertain);
+                else{status.setText(result==1?R.string.native_keyboard_sent:R.string.native_keyboard_changed);update();}
+            });
+        },"MyTV-native-ime").start();
+    }
     private void update(){
         for(Map.Entry<Button,RemoteKeyCode> entry:keys.entrySet())
             entry.getKey().setEnabled(ready&&!busy&&session!=null&&session.supports(entry.getValue()));
         if(touchpad!=null)touchpad.setEnabled(ready&&!busy&&session!=null&&session.supports(RemoteKeyCode.KEYCODE_DPAD_CENTER));
         for(Button app:appButtons)app.setEnabled(ready&&!busy&&session!=null&&session.supportsApps());
         if(unifiedButton!=null)unifiedButton.setEnabled(ready&&!busy&&session!=null);
+        if(keyboardButton!=null)keyboardButton.setEnabled(ready&&!busy&&session!=null&&session.supportsIme());
     }
     private void send(RemoteKeyCode key){send(key,false);}
     private void send(RemoteKeyCode key,boolean hold){
@@ -219,7 +276,7 @@ final class NativeRemoteDialog implements AutoCloseable {
         },"MyTV-native-key").start();
     }
     private void fail(int message){
-        main.removeCallbacks(connectDeadline);ready=false;busy=false;
+        main.removeCallbacks(connectDeadline);ready=false;busy=false;closeKeyboard();
         if(unifiedCatalog!=null){unifiedCatalog.close();unifiedCatalog=null;}
         if(session!=null){session.close();session=null;}
         if(status!=null){status.setText(message);update();}
@@ -227,7 +284,7 @@ final class NativeRemoteDialog implements AutoCloseable {
             .setMessage(message).setPositiveButton(android.R.string.ok,null).create());
     }
     @Override public void close(){
-        if(closed)return;closed=true;main.removeCallbacks(connectDeadline);
+        if(closed)return;closed=true;main.removeCallbacks(connectDeadline);closeKeyboard();
         if(unifiedCatalog!=null){unifiedCatalog.close();unifiedCatalog=null;}
         if(session!=null){session.close();session=null;}
         if(dialog!=null&&dialog.isShowing()){dialog.setOnDismissListener(null);dialog.dismiss();}

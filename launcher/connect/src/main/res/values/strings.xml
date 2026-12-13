@@ -140,4 +140,12 @@
     <string name="unified_failed">Linked service unavailable. Check TV service, network and saved access. No command was replayed.</string>
     <string name="unified_catalog_for">Installed apps · %1$s</string>
     <string name="unified_opening">Sending the selected app request…</string>
+    <string name="native_keyboard">Phone keyboard</string>
+    <string name="native_keyboard_focus">First focus a text field on the TV. The TV must report its input field.</string>
+    <string name="native_keyboard_hint">Text to send</string>
+    <string name="native_keyboard_help">Text is sent only when you press Send. Check the focused TV field. Do not enter passwords or payment details here.</string>
+    <string name="native_keyboard_send">Send</string>
+    <string name="native_keyboard_invalid">Enter 1–512 UTF-16 characters without line breaks or control characters.</string>
+    <string name="native_keyboard_changed">The TV input field changed. Open the keyboard again; text was not sent.</string>
+    <string name="native_keyboard_sent">Text sent. Insertion on TV is not confirmed.</string>
 </resources>

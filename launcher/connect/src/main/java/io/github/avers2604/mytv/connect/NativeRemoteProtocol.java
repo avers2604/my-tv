@@ -5,8 +5,9 @@ import remote.Remotemessage.*;
 
 /** Minimal native Remote v2 negotiation, only keys and supported power/volume features. */
 final class NativeRemoteProtocol {
-    static final int PING=1, KEY=2, POWER=32, VOLUME=64, APP_LINK=512;
-    static final int OFFERED=PING|KEY|POWER|VOLUME|APP_LINK;
+    static final int PING=1, KEY=2, IME=4, POWER=32, VOLUME=64, APP_LINK=512;
+    static final int OFFERED=PING|KEY|IME|POWER|VOLUME|APP_LINK;
+    private final NativeImeState ime=new NativeImeState();
     private int features;
     private boolean configured, ready;
 
@@ -15,7 +16,7 @@ final class NativeRemoteProtocol {
         if(incoming.hasRemoteConfigure()){
             features=incoming.getRemoteConfigure().getCode1()&OFFERED;
             if((features&KEY)==0)throw new IOException("TV key feature unavailable");
-            configured=true;ready=false;
+            configured=true;ready=false;ime.reset();
             return RemoteMessage.newBuilder().setRemoteConfigure(RemoteConfigure.newBuilder()
                 .setCode1(features).setDeviceInfo(RemoteDeviceInfo.newBuilder()
                     .setUnknown1(1).setUnknown2("1").setPackageName("atvremote").setAppVersion("1.0.0"))).build();
@@ -31,14 +32,23 @@ final class NativeRemoteProtocol {
         if(incoming.hasRemoteStart()){
             if(!configured)throw new IOException("Configure first");
             ready=true;
+            if(!incoming.getRemoteStart().getStarted())ime.reset();
         }
+        if((features&IME)!=0&&configured)ime.receive(incoming);
         return null;
     }
     synchronized boolean ready(){return ready;}
+    synchronized boolean supportsIme(){return ready&&(features&IME)!=0;}
+    synchronized long imeSnapshot(){return supportsIme()?ime.snapshot():-1;}
+    synchronized RemoteMessage text(long ticket,String text)throws IOException{
+        if(!supportsIme())throw new IOException("IME unsupported");
+        return ime.insert(ticket,text);
+    }
     synchronized boolean supportsApps(){return ready&&(features&APP_LINK)!=0;}
     synchronized RemoteMessage app(String pkg)throws IOException{
         String link=NativeAppShortcut.link(pkg);
         if(!supportsApps()||link==null)throw new IOException("App launch unavailable");
+        ime.reset();
         return RemoteMessage.newBuilder().setRemoteAppLinkLaunchRequest(
             RemoteAppLinkLaunchRequest.newBuilder().setAppLink(link)).build();
     }
@@ -76,6 +86,8 @@ final class NativeRemoteProtocol {
         if(!supports(key)||direction==null||(direction!=RemoteDirection.SHORT&&
             (!(direction==RemoteDirection.START_LONG||direction==RemoteDirection.END_LONG)||!supportsHold(key))))
             throw new IOException("Unsupported key or direction");
+        // A local navigation or other key may change focus. Require a fresh field observation.
+        if(key!=RemoteKeyCode.KEYCODE_VOLUME_UP&&key!=RemoteKeyCode.KEYCODE_VOLUME_DOWN&&key!=RemoteKeyCode.KEYCODE_VOLUME_MUTE)ime.reset();
         return RemoteMessage.newBuilder().setRemoteKeyInject(RemoteKeyInject.newBuilder()
                 .setKeyCode(key).setDirection(direction)).build();
     }

@@ -26,6 +26,10 @@ on:
         description: Also build debug APK and upload it
         type: boolean
         default: false
+      audit_osv:
+        description: Query public OSV advisories for selected runtime dependencies
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -125,6 +129,19 @@ jobs:
           for cfg in releaseRuntimeClasspath releaseCompileClasspath; do
             bash ./gradlew --no-daemon --console=plain "${tasks}:dependencies" --configuration "$cfg" > "$dir/build/reports/dependencies/$cfg.txt"
           done
+          python3 "$GITHUB_WORKSPACE/.github/ci/dependency_sbom.py" "$dir/build/reports/dependencies/releaseRuntimeClasspath.json" --module "$MODULE" --revision "$GITHUB_SHA"
+      - name: Review known OSV advisories (manual opt-in)
+        if: github.event_name == 'workflow_dispatch' && inputs.audit_osv
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          case "$MODULE" in
+            tv) dir=launcher/app ;;
+            connect) dir=launcher/connect ;;
+            winter) dir=addons/winter-cabin/app ;;
+            *) exit 1 ;;
+          esac
+          python3 .github/ci/dependency_osv.py "$dir/build/reports/dependencies/cyclonedx.json"
       - name: Build debug APK (manual runs only)
         if: github.event_name == 'workflow_dispatch' && inputs.build_apk
         env:

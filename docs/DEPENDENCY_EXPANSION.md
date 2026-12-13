@@ -227,3 +227,6 @@ JankStats 1.0.0 runtime with manual bounded Home session; LeakCanary 2.14 option
 
 ## LIB-13d / LIB-14a
 Opt-in Java :benchmark with Macrobenchmark 1.3.4, UI Automator 2.3.0 and isolated target ProfileInstaller 1.4.1. No generated profiles yet; actual compilation/device run pending. Added build-only Gradle JSON dependency inventory and release runtime guard for test/diagnostic libraries, in routine CI. Inventory not SBOM/security audit; license/vulnerability/checksum work remains.
+
+## LIB-14b–d — scoped SBOM and advisory tooling
+Actual resolved runtime CycloneDX 1.5 graph, pending license queue, manual OSV advisory scan, checksum review procedure. No new runtime dependency. CI #96 TV/Connect passed; Winter HTTP429. New CI pending. No verified checksum metadata, no vulnerability-free assertion.

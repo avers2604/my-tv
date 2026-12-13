@@ -41,3 +41,5 @@ LIB-08a toolchain migration: catalog now centralizes declared versions, AGP 8.7.
 2026-12-13 additional physical test target: TCL Smart TV Pro / BeyondTV4 / AR04, Android 11 observed, other capabilities unverified. Device record docs/devices/tcl-beyondtv4-ar04.md. Add to acceptance before FINAL-KOTLIN; no claim of actual app compatibility yet.
 
 LIB-14a: CI machine-readable selected dependency inventory (release runtime and compile), unresolved dependency fail, release runtime guard excludes obvious debug/test libraries. Component metadata only, not verified hashes, licenses or vulnerability scan. Isolated benchmark module remains opt-in, not in normal CI; no profile generation or APK here. Actual reports and review pending.
+
+LIB-14b–d: scoped runtime CycloneDX BOM/license queue and manual OSV check, tests of graph and paginated responses. Review license evidence, run actual OSV scan and approve independently verified checksums before release. See docs/DEPENDENCY_SECURITY.md. CI #96 TV/Connect passed, Winter HTTP429. No APK.

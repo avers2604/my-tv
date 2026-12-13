@@ -234,6 +234,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean refreshWeatherPending;
     private android.app.AlertDialog weatherDialog;
     private final Runnable weatherRefresh = this::refreshWeather;
+    private final Runnable updateCheck = () -> TvUpdates.checkAutomatically(this);
     private final Runnable vpnTimeout = () -> {
         vpnRequested = null;
         updateWifiLabel();
@@ -1236,6 +1237,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (openHdmiAfterWake()) return;
         watchingStrip.refresh();
         refreshWeather();
+        handler.postDelayed(updateCheck, 2000);
         updateGreeting();
         updatePanel();
         // Back from an app opened from its tile, focus is still on that tile, so the cinematic "Last opened" line kept
@@ -1424,6 +1426,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         super.onPause();
         resumed = false;
         handler.removeCallbacks(weatherRefresh);
+        handler.removeCallbacks(updateCheck);
         inFront = false;
         watchingStrip.pause();
         // No UP reaches a paused Home, so a vendor-key hold it saw go down would still open its app later.

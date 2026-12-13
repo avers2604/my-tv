@@ -179,12 +179,12 @@
     <string name="backup_done">Settings saved</string>
     <string name="backup_failed">Could not read or write settings.</string>
     <string name="check_updates">Check for updates</string>
-    <string name="checking_updates">Checking GitHub Releases…</string>
+    <string name="checking_updates">Checking Yandex Disk…</string>
     <string name="update_latest">The installed version is up to date.</string>
     <string name="update_available">Update available</string>
     <string name="update_install">Download and install</string>
     <string name="downloading_update">Downloading the update…</string>
-    <string name="update_error">No update is available for download. Check GitHub Releases and the connection.</string>
+    <string name="update_error">Could not check the update. Check the public folder link and connection.</string>
     <string name="quick_bluetooth">Bluetooth and accessories</string>
     <string name="quick_sound">Sound</string>
     <string name="quick_saver">Screensaver</string>
@@ -201,4 +201,13 @@
     <string name="weather_change_city">Change city</string>
     <string name="weather_refresh">Refresh</string>
     <string name="weather_last_update">Updated %1$s</string>
+    <string name="update_source">Yandex Disk folder</string>
+    <string name="update_source_configured">Yandex Disk folder · connected</string>
+    <string name="update_source_help">Paste the public folder link. Put versioned APKs, for example my-tv-4.3.apk, at the top level of the folder.</string>
+    <string name="update_source_invalid">Use a public Yandex Disk folder link.</string>
+    <string name="update_source_required">Set the Yandex Disk folder in Launcher settings.</string>
+    <string name="update_no_files">The folder has no versioned My TV APKs.</string>
+    <string name="update_auto_notice">My TV %1$s is available. Open Launcher settings to install.</string>
+    <string name="update_wrong_apk">The update APK has the wrong version, package, or signing certificate.</string>
+    <string name="update_download_error">Could not download or open the update. Check that the APK is available on Yandex Disk.</string>
 </resources>

@@ -189,7 +189,11 @@ public final class LauncherSettingsActivity extends Activity {
         });
         findViewById(R.id.tvProfileChoice).setOnClickListener(v -> showTvProfiles());
         findViewById(R.id.backupChoice).setOnClickListener(v -> showBackupOptions());
-        findViewById(R.id.updateChoice).setOnClickListener(v -> TvUpdates.check(this));
+        findViewById(R.id.updateSourceChoice).setOnClickListener(v -> TvUpdates.editFolder(this, this::refresh));
+        findViewById(R.id.updateChoice).setOnClickListener(v -> {
+            if (TvUpdates.configured(this)) TvUpdates.check(this);
+            else TvUpdates.editFolder(this, this::refresh);
+        });
         findViewById(R.id.defaultHomeChoice).setOnClickListener(v ->
                 open(new Intent(this, HomeSettingsActivity.class)));
         findViewById(R.id.tvSettingsChoice).setOnClickListener(v ->
@@ -469,6 +473,8 @@ public final class LauncherSettingsActivity extends Activity {
     }
 
     private void refresh() {
+        ((TextView) findViewById(R.id.updateSourceChoice)).setText(getString(
+                TvUpdates.configured(this) ? R.string.update_source_configured : R.string.update_source));
         for (int i = 0; i < columnChoices.length; i++) {
             columnChoices[i].setSelected(columns == i + 4);
         }

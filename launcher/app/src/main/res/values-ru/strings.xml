@@ -176,12 +176,12 @@
     <string name="backup_done">Настройки сохранены</string>
     <string name="backup_failed">Не удалось прочитать или записать настройки.</string>
     <string name="check_updates">Проверить обновления</string>
-    <string name="checking_updates">Проверяем выпуски на GitHub…</string>
+    <string name="checking_updates">Проверяем Яндекс Диск…</string>
     <string name="update_latest">Установлена актуальная версия.</string>
     <string name="update_available">Доступно обновление</string>
     <string name="update_install">Скачать и установить</string>
     <string name="downloading_update">Загружаем обновление…</string>
-    <string name="update_error">Не удалось получить обновление. Проверь выпуски на GitHub и подключение.</string>
+    <string name="update_error">Не удалось проверить обновление. Проверь публичную ссылку на папку и подключение.</string>
     <string name="quick_bluetooth">Bluetooth и аксессуары</string>
     <string name="quick_sound">Звук</string>
     <string name="quick_saver">Заставка</string>
@@ -198,4 +198,13 @@
     <string name="weather_change_city">Изменить город</string>
     <string name="weather_refresh">Обновить</string>
     <string name="weather_last_update">Обновлено %1$s</string>
+    <string name="update_source">Папка на Яндекс Диске</string>
+    <string name="update_source_configured">Папка на Яндекс Диске · настроена</string>
+    <string name="update_source_help">Вставь публичную ссылку на папку. APK с номером версии, например my-tv-4.3.apk, должен лежать прямо в этой папке.</string>
+    <string name="update_source_invalid">Введи публичную ссылку на папку Яндекс Диска.</string>
+    <string name="update_source_required">Задай папку Яндекс Диска в настройках главного экрана.</string>
+    <string name="update_no_files">В папке нет файлов My TV с номером версии.</string>
+    <string name="update_auto_notice">Доступен My TV %1$s. Открой настройки главного экрана, чтобы обновиться.</string>
+    <string name="update_wrong_apk">У APK не совпадает версия, имя пакета или подпись.</string>
+    <string name="update_download_error">Не удалось скачать или открыть обновление. Проверь доступ к APK на Яндекс Диске.</string>
 </resources>

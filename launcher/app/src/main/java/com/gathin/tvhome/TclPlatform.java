@@ -10,8 +10,12 @@ enum TclPlatform {
     private static final Pattern R51 = Pattern.compile("(?<![A-Z0-9])R51MT05(?![A-Z0-9])");
     private static final Pattern T221 = Pattern.compile("(?<![A-Z0-9])T221T01(?![A-Z0-9])");
 
+    private static boolean isFamilyBrand(String value) {
+        return "TCL".equalsIgnoreCase(value) || "iFFALCON".equalsIgnoreCase(value);
+    }
+
     static TclPlatform detect(String manufacturer, String brand, String... publicBuildFields) {
-        if (!"TCL".equalsIgnoreCase(manufacturer) && !"TCL".equalsIgnoreCase(brand)) return UNKNOWN;
+        if (!isFamilyBrand(manufacturer) && !isFamilyBrand(brand)) return UNKNOWN;
         boolean r51 = false, t221 = false;
         if (publicBuildFields != null) for (String value : publicBuildFields) {
             if (value == null) continue;

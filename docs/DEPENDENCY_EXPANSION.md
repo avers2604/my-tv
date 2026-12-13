@@ -203,3 +203,6 @@ DocumentFile 1.0.1, ExifInterface 1.3.7, Palette 1.0.0 added with real manual Am
 
 ## LIB-10a — use existing renderer for tiny hero backdrops
 Async preparation and latest-only queue implemented, byte-bound cache and Trace span. Glide deferred to local file/URI loader comparison: existing drawable snapshot remains on UI thread, but blur processing now moves to worker. No extra dependency for a 48x27 generated backdrop. Measure before claiming improvement.
+
+## LIB-10b — Glide activated for normal local theme wallpapers
+Pinned 4.16.0, runtime and annotation compiler, internal 32 MiB transformed cache, small bounded pools, no global resource memory cache. Existing decoder retained for Lite and fallback. Initial Home picture async, latest generation checks. No network, private SAF photos not cached. Check new resolved graph and actual CI; no security or performance clearance yet.

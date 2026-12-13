@@ -65,6 +65,8 @@ dependencies {
     implementation libs.androidx.documentfile
     implementation libs.androidx.exifinterface
     implementation libs.androidx.palette
+    implementation libs.glide.runtime
+    annotationProcessor libs.glide.compiler
     // Camera-only RTSP preview; keep existing versions during build migration.
     implementation libs.bundles.camera.rtsp
     // Test only (never in the APK): plain JVM tests for the module card validators, src/test.

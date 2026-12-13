@@ -5,6 +5,9 @@ import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Trace;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.util.Log;
@@ -32,6 +35,10 @@ import java.util.concurrent.Executors;
 /** Displays and rotates a theme's local wallpaper images while Home is visible. */
 final class WallpaperPlayer {
     private final FrameLayout root;
+    private final Context appContext;
+    private final Handler main=new Handler(Looper.getMainLooper());
+    private final ArtworkRequestGate requests=new ArtworkRequestGate();
+    private final boolean enabled,lite;
     private final ImageView image;
     private final int backgroundColor;
     private final List<File> files;
@@ -66,6 +73,9 @@ final class WallpaperPlayer {
 
     WallpaperPlayer(Context context, FrameLayout root, Config config) {
         this.root = root;
+        appContext=context.getApplicationContext();
+        enabled=config.wallpaperEnabled&&!config.wallpapers.isEmpty();
+        lite=PerformanceMode.isLite(context);
         backgroundColor = config.backgroundColor;
         files = new ArrayList<>(config.wallpapers);
         interval = config.wallpaperRotationMinutes * 60_000L;
@@ -86,7 +96,7 @@ final class WallpaperPlayer {
         }
         DisplayMetrics metrics = context.getResources().getDisplayMetrics();
         int[] target = PerformancePolicy.wallpaperTarget(metrics.widthPixels, metrics.heightPixels,
-                PerformanceMode.isLite(context));
+                lite);
         width = target[0];
         height = target[1];
         image = new ImageView(context);
@@ -98,51 +108,24 @@ final class WallpaperPlayer {
         if (config.wallpaperEnabled && !files.isEmpty()) {
             root.addView(image, 0, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            showFirst();
-        }
-    }
-
-    /**
-     * The picture Home opens with is decoded right here, on the main thread, as the single wallpaper always was:
-     * Home's first frame already has it instead of drawing the plain colour and the picture popping in later.
-     * Only the later changes of a rotation decode in the background.
-     */
-    private void showFirst() {
-        String previous = preferences.getString("image", "");
-        List<File> playable = playable();
-        File first = WallpaperRotation.find(playable, previous);
-        if (first == null) first = WallpaperRotation.pick(playable, previous, order, random);
-        while (first != null) {
-            Bitmap bitmap = decode(first);
-            if (bitmap != null) {
-                show(bitmap);
-                // The picture covers the whole screen: the root's plain colour under it is overdraw.
-                root.setBackground(null);
-                displayed = first.getName();
-                showCaption(false);
-                if (!displayed.equals(previous)) {
-                    preferences.edit().putString("image", displayed)
-                            .putLong("changed", System.currentTimeMillis()).apply();
-                }
-                return;
-            }
-            files.remove(first);   // unreadable or over 4K: try another, or keep the plain colour
-            playable = playable();
-            first = WallpaperRotation.pick(playable, previous, order, random);
+            // Keep the theme's plain background until start() schedules the first decode.
         }
     }
 
     void start() {
+        if(closed||!enabled)return;
         active = true;
         update();
     }
 
     void stop() {
         active = false;
+        requests.invalidate();
     }
 
     /** Drops the wallpaper texture when Home is hidden and Android asks the process to free memory. */
     void releaseForMemoryPressure() {
+        requests.invalidate();
         if (current == null) return;
         image.setImageDrawable(null);
         // The renderer may still have a queued frame that references this hardware bitmap. Drop our references and
@@ -150,6 +133,7 @@ final class WallpaperPlayer {
         current = null;
         displayed = "";
         root.setBackgroundColor(backgroundColor);
+        showCaption(false);
     }
 
     /** The pictures the rotation picks from now: wallpaper_moods' group for the time of day, or the whole collection. */
@@ -166,39 +150,50 @@ final class WallpaperPlayer {
     void close() {
         active = false;
         closed = true;
-        decoder.shutdownNow();
+        requests.invalidate();
+        // Allow one in-flight private result to return and be discarded; no queued rotation work.
+        decoder.shutdown();
+        image.setImageDrawable(null);
+        current=null;
     }
 
     void update() {
-        if (!active || closed || loading || files.isEmpty()) return;
+        if (!enabled || !active || closed || loading || files.isEmpty()) return;
         String previous = preferences.getString("image", "");
         // A picture outside the time of day's group (the group changed) is replaced at once, not after the interval.
         List<File> playable = playable();
         File selected = WallpaperRotation.find(playable, previous);
         long changed = preferences.getLong("changed", 0);
-        if (selected == null || WallpaperRotation.due(changed, System.currentTimeMillis(), interval)) {
+        if (!WallpaperLoadPolicy.keepPrevious(!displayed.isEmpty(),selected!=null,
+                WallpaperRotation.due(changed,System.currentTimeMillis(),interval))) {
             selected = WallpaperRotation.pick(playable, previous, order, random);
         }
         if (selected == null || selected.getName().equals(displayed)) return;
         File next = selected;
         loading = true;
+        final long ticket=requests.request(next.getPath());
         decoder.execute(() -> {
-            Bitmap bitmap = decode(next);
-            root.post(() -> {
+            Trace.beginSection("MyTV.wallpaper.decode");
+            Bitmap bitmap;
+            try{bitmap=decode(next);}finally{Trace.endSection();}
+            final Bitmap result=bitmap;
+            main.post(() -> {
                 loading = false;
-                if (closed || !active) {
-                    if (bitmap != null) bitmap.recycle();
+                if (closed || !active || !requests.current(ticket)) {
+                    if (result != null) result.recycle();
+                    if(active&&!closed)update();
                     return;
                 }
-                if (bitmap == null) {
+                if (result == null) {
                     files.remove(next);
                     Log.w("TvHome.Wallpaper", "Skipping unreadable image: " + next.getName());
                     update();
                     return;
                 }
-                show(bitmap);
+                boolean hadPicture=current!=null;
+                show(result);
                 displayed = next.getName();
-                showCaption(true);
+                showCaption(hadPicture);
                 if (!displayed.equals(previous) || changed == 0) {
                     preferences.edit().putString("image", displayed)
                             .putLong("changed", System.currentTimeMillis()).apply();
@@ -285,14 +280,11 @@ final class WallpaperPlayer {
         return key.toString();
     }
 
-    /** Puts a picture on screen and releases the previous one after a frame has drawn the new one. */
+    /** Drop old displayed references; a queued render may still own their native buffers. */
     private void show(Bitmap bitmap) {
-        Bitmap old = current;
         current = bitmap;
-        // The wallpaper covers the whole root; avoid drawing the fallback colour under it.
         root.setBackground(null);
         image.setImageBitmap(bitmap);
-        if (old != null && old != bitmap) image.postDelayed(old::recycle, 500);
     }
 
     private Bitmap decode(File file) {
@@ -318,15 +310,23 @@ final class WallpaperPlayer {
             // Android 10) against 0% for the same picture without the profile.
             options.inPreferredColorSpace = android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB);
             options.inMutable = dimColor != 0;
-            Bitmap decoded = BitmapFactory.decodeFile(file.getPath(), options);
-            if (decoded == null) return null;
-            if (dimColor != 0) new Canvas(decoded).drawColor(dimColor);
-            // One copy in GPU memory instead of a software bitmap plus its texture; the decode stays off the UI
-            // thread for rotations, and Home's return no longer uploads 4-8 MB to the GPU.
-            Bitmap gpu = decoded.copy(Bitmap.Config.HARDWARE, false);
-            if (gpu == null) return decoded;
-            decoded.recycle();
-            return gpu;
+            Bitmap decoded=null;
+            // Keep native decoding on weak TVs, unusual aspect ratios/large sources and small originals.
+            if(WallpaperLoadPolicy.glide(lite,options.outMimeType,file.length(),width,height,this.width,this.height)){
+                decoded=LocalWallpaperGlide.load(appContext,file,this.width,this.height,bitmapConfig,dimColor!=0);
+            }
+            if(decoded==null&&!Thread.currentThread().isInterrupted())decoded=BitmapFactory.decodeFile(file.getPath(),options);
+            if(decoded==null)return null;
+            try{
+                if(dimColor!=0)new Canvas(decoded).drawColor(dimColor);
+                // No extra native hardware copy on Lite, preserve the low-memory software config.
+                if(lite)return decoded;
+                Bitmap gpu=decoded.copy(Bitmap.Config.HARDWARE,false);
+                if(gpu==null)return decoded;
+                decoded.recycle();return gpu;
+            }catch(RuntimeException|OutOfMemoryError failure){
+                decoded.recycle();return null;
+            }
         } catch (Exception | OutOfMemoryError failure) {
             return null;
         }

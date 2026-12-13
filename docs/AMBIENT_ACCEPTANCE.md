@@ -34,3 +34,6 @@ Open Quick Settings Photos, pick local USB/internal folder on each TV, cancel pi
 
 ## Hero artwork (LIB-10a) — NOT RUN on TV
 Rapid D-pad A/B/A focus, long held direction, top dock to lower rows/settings, app launch/return, package update/reorder/trim/recreation; only current dock art visible, no stale swap, proper fallback/alpha, no wrong app art. Repeat with animations on/off and weak/full profiles. Perfetto MyTV.heroArt.soften plus UI frame timing and memory; compare baseline and no regression in initial focus.
+
+## Static theme wallpaper / Glide (LIB-10b) — NOT RUN on TV
+Cold/warm Home start, first-focus usable before picture, fallback color and caption, correct JPEG/PNG/WebP orientation/center crop/sRGB/dim/true-color, small/extreme/oversize/unreadable file fallback, normal vs Lite, repeated file revision updates, mood/rotation intervals, stop/resume/HDMI/trim and recreate during decode; no stale picture, memory growth or queued background rotations. Compare cache cold/warm, disk usage and MyTV.wallpaper.decode Trace, check no new network requests. Physical TV acceptance required, including first-frame visual tradeoff.

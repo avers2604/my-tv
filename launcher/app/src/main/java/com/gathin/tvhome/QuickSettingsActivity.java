@@ -106,6 +106,10 @@ public final class QuickSettingsActivity extends Activity {
             addRow(rows, R.drawable.ic_picture, R.string.av_native_settings, 0, nativeAv);
         }
         addRow(rows, R.drawable.ic_picture, R.string.ambient_catalog_title, null, this::showAmbientCatalog);
+        addRow(rows,R.drawable.ic_picture,R.string.ambient_photos,null,()->{
+            try{startActivity(new Intent(this,PhotoAmbientActivity.class));finish();}
+            catch(ActivityNotFoundException|SecurityException e){Toast.makeText(this,R.string.not_available,Toast.LENGTH_SHORT).show();}
+        });
         addRow(rows,R.drawable.ic_picture,R.string.ambient_home_wallpaper,
             getString(HomeLiveWallpaper.enabled(choices.getString(HomeLiveWallpaper.KEY,HomeLiveWallpaper.STATIC))
                 ?R.string.on:R.string.off),()->showHomeWallpaperChoice(choices));

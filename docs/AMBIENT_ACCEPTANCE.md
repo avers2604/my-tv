@@ -28,3 +28,6 @@ Record firmware, Android API, scene, AGSL toggle and backend. View dimensions ar
 - Actual energy consumption requires external measurement; callback suppression alone does not establish watt savings.
 
 All device rows remain NOT RUN until actual testing.
+
+## Photo collection (LIB-09a) — physical checks NOT RUN
+Open Quick Settings Photos, pick local USB/internal folder on each TV, cancel picker, absent picker, permission revocation, empty folder, 64+ photos, malformed/oversize/unsupported files, rotated/mirrored JPEG orientations 1–8, mixed portrait/landscape, 30s rotation and 10 key/HDMI/sleep/return cycles; verify no hidden rotation or stale result, Lite black bars and downsample, normal muted palette, no broad storage grant. Check provider interruption and memory with 4K photos. Session-only, no saved folder or Home/Dream integration yet.

@@ -197,3 +197,6 @@ See docs/RUST_PLAN.md for module map, candidate crates (not resolved dependencie
 
 ## LIB-08a — implementation started
 Shared catalog at gradle/libs.versions.toml. AGP 8.7.3 / compileSdk 35, Gradle 8.9, JDK 17; min 30/target 34 retained. Previous SDK 34 constraints in research sections are historical. Candidate dependencies not activated yet. CI release AAR metadata + unit/lint + resolved dependency reports; actual verification pending. Next graph review, compatible first library integration, local photo feature.
+
+## LIB-09a — first activated feature dependencies
+DocumentFile 1.0.1, ExifInterface 1.3.7, Palette 1.0.0 added with real manual Ambient slideshow uses. Kept previously planned conservative pins, not claimed latest. SDK 35 toolchain CI #86 succeeded across all modules; new dependency CI pending. No APK. Remaining Glide, focus, profiles, noise work still planned.

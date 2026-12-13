@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ambient_photos">Фотографии Ambient</string>
+    <string name="ambient_photos_unavailable">Нет доступных фотографий поддерживаемого формата или выбор папки недоступен.</string>
+</resources>

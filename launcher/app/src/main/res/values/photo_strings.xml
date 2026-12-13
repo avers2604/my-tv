@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ambient_photos">Ambient photos</string>
+    <string name="ambient_photos_unavailable">No readable supported photos, or the folder picker is unavailable.</string>
+</resources>

@@ -41,3 +41,5 @@ Android UI / Java (позже Kotlin) -> Java-compatible NativeCompute facade ->
 5. FINAL-KOTLIN остаётся последним этапом после фактического тестирования Java-версии; меняется Android-обвязка, JNI контракт и Rust сохраняются, повторить аппаратную приёмку.
 
 Статус: запланировано, Rust исходники и Gradle зависимости не добавлены, аппаратные показатели не измерены. Точный выбор crate, версия NDK, фактическое наличие ускорения и поддерживаемые ABI остаются предметом отдельного исследования/испытаний.
+## Additional physical target
+TCL Smart TV Pro / BeyondTV4 / rtd288o / AR04 (Android 11 confirmed by owner screenshot). See docs/devices/tcl-beyondtv4-ar04.md. Actual supported ABIs, RAM and GLES driver must be measured, no assumption of 64-bit native support. Include in Java/Rust A/B and final Kotlin regression matrix.

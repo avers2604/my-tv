@@ -206,3 +206,6 @@ Async preparation and latest-only queue implemented, byte-bound cache and Trace 
 
 ## LIB-10b — Glide activated for normal local theme wallpapers
 Pinned 4.16.0, runtime and annotation compiler, internal 32 MiB transformed cache, small bounded pools, no global resource memory cache. Existing decoder retained for Lite and fallback. Initial Home picture async, latest generation checks. No network, private SAF photos not cached. Check new resolved graph and actual CI; no security or performance clearance yet.
+
+## LIB-11a — RecyclerView upgrade
+Catalog 1.3.2 -> 1.4.0 with compileSdk 35 already configured; no DpadRecyclerView dependency or focus behavior rewrite yet. Verify CI, transitive graph and real D-pad navigation on all four eligible TV targets; isolate DpadRecyclerView proof of concept after baseline. Previous Glide CI in progress when committed. No APK.

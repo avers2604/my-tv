@@ -5,7 +5,8 @@ Status: NOT RUN on physical TVs. CI tests cover pure logic, not driver, HDMI, re
 ## Devices
 - iFFALCON iFF65Q72 (4K): verify actual API, RAM and view dimensions; ARC soundbar remains untouched.
 - iFFALCON iFF50Q72 (4K): same checks; do not assume identical firmware.
-- TCL 32S65A (HD): verify low-RAM flag/RAM; Lite only if detection qualifies.
+- TCL 32S65A (HD): verify low-RAM flag/RAM and Android 11+; Lite only if detection qualifies.
+- TCL Smart TV Pro / BeyondTV4 / rtd288o / AR04 (fourth target): owner screenshot confirms Android 11; retail model, RAM, GPU, ABI, physical display mode and Home/HDMI behavior unverified. See docs/devices/tcl-beyondtv4-ar04.md. All physical acceptance NOT RUN.
 
 Record firmware, Android API, scene, AGSL toggle and backend. View dimensions are not necessarily panel resolution.
 

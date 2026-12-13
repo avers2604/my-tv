@@ -456,6 +456,15 @@ final class Config {
         return primary.isDirectory() ? primary : fallback.get();
     }
 
+    /** Locale is needed before the Activity exists. Read the overlay without loading app and wallpaper settings. */
+    static String languageTag(Context context) {
+        String fallback = context.getString(R.string.locale).trim();
+        boolean mounted = Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState());
+        File directory = mounted ? dir(context) : context.getFilesDir();
+        JSONObject overlay = read(directory == null ? null : new File(directory, FILE_NAME));
+        return overlay == null ? fallback : string(overlay, "locale", fallback).trim();
+    }
+
     static Config load(Context ctx) {
         Resources res = ctx.getResources();
         List<String> dock = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.dock_apps)));

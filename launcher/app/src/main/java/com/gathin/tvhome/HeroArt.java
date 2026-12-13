@@ -41,9 +41,10 @@ final class HeroArt {
         small.getPixels(px, 0, W, 0, 0, W, H);
         saturate(px);
         // Three box passes approximate a gaussian, so the stretched image shows no seams between pixels.
+        int[] scratch = new int[px.length];
         for (int pass = 0; pass < 3; pass++) {
-            px = boxBlur(px, W, H, 2, true);
-            px = boxBlur(px, W, H, 2, false);
+            boxBlur(px, scratch, W, H, true);
+            boxBlur(scratch, px, W, H, false);
         }
         Bitmap out = small.isMutable() ? small : small.copy(Bitmap.Config.ARGB_8888, true);
         if (out != small) small.recycle();
@@ -65,23 +66,27 @@ final class HeroArt {
         return v < 0 ? 0 : v > 255 ? 255 : Math.round(v);
     }
 
-    /** One box blur pass along rows (horizontal) or columns, edges clamped. */
-    private static int[] boxBlur(int[] src, int w, int h, int radius, boolean horizontal) {
-        int[] dst = new int[src.length];
-        int lines = horizontal ? h : w, length = horizontal ? w : h, span = 2 * radius + 1;
+    /** A five-pixel box blur, with the edge pixel repeated outside the image. */
+    static void boxBlur(int[] input, int[] output, int width, int height, boolean horizontal) {
+        int lines = horizontal ? height : width;
+        int length = horizontal ? width : height;
+        int stride = horizontal ? 1 : width;
         for (int line = 0; line < lines; line++) {
+            int start = horizontal ? line * width : line;
+            int first = input[start];
+            int second = input[start + Math.min(1, length - 1) * stride];
+            int third = input[start + Math.min(2, length - 1) * stride];
+            int red = 3 * ((first >> 16) & 255) + ((second >> 16) & 255) + ((third >> 16) & 255);
+            int green = 3 * ((first >> 8) & 255) + ((second >> 8) & 255) + ((third >> 8) & 255);
+            int blue = 3 * (first & 255) + (second & 255) + (third & 255);
             for (int i = 0; i < length; i++) {
-                int r = 0, g = 0, b = 0;
-                for (int k = -radius; k <= radius; k++) {
-                    int j = Math.max(0, Math.min(length - 1, i + k));
-                    int p = horizontal ? src[line * w + j] : src[j * w + line];
-                    r += Color.red(p);
-                    g += Color.green(p);
-                    b += Color.blue(p);
-                }
-                dst[horizontal ? line * w + i : i * w + line] = Color.rgb(r / span, g / span, b / span);
+                output[start + i * stride] = 0xFF000000 | (red / 5 << 16) | (green / 5 << 8) | blue / 5;
+                int outgoing = input[start + Math.max(0, i - 2) * stride];
+                int incoming = input[start + Math.min(length - 1, i + 3) * stride];
+                red += ((incoming >> 16) & 255) - ((outgoing >> 16) & 255);
+                green += ((incoming >> 8) & 255) - ((outgoing >> 8) & 255);
+                blue += (incoming & 255) - (outgoing & 255);
             }
         }
-        return dst;
     }
 }

@@ -2,12 +2,16 @@ package com.gathin.tvhome;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.database.ContentObserver;
+import android.graphics.Bitmap;
 import android.media.tv.TvContract.PreviewPrograms;
 import android.media.tv.TvContract.WatchNextPrograms;
+import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.LruCache;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.ImageView;
@@ -16,6 +20,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -27,7 +32,11 @@ import java.util.function.Consumer;
 /** Displays the focused app's published preview alongside the user's Watch Next entry. */
 final class WatchingStrip {
     private static final int MAX_HOME_CARDS = 4;
+    private static final long FOCUS_SETTLE_MS = 160;
+    private static final List<Watching> NO_PREVIEWS = Collections.emptyList();
+
     private final Activity home;
+    private final Context app;
     private final LinearLayout row;
     private final View featured;
     private final TextView heading;
@@ -36,25 +45,41 @@ final class WatchingStrip {
     private final Runnable focusDown;
     private final Consumer<Boolean> previewVisibility;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final LruCache<String, List<Watching>> previewCache = new LruCache<>(12);
+    private final ArrayList<View> cards = new ArrayList<>(MAX_HOME_CARDS);
+    private final WatchingArtwork artwork;
     private final Runnable providerRefresh = this::load;
-    private final ContentObserver observer = new ContentObserver(handler) {
+    private final ContentObserver sharedObserver = new ContentObserver(handler) {
         @Override public void onChange(boolean selfChange) {
-            if (!observing) return;
-            handler.removeCallbacks(providerRefresh);
-            handler.postDelayed(providerRefresh, 350);
+            if (!active || !sharedEnabled) return;
+            sharedDirty = true;
+            reschedule(350);
         }
     };
-    private boolean observing;
+    private final ContentObserver previewObserver = new ContentObserver(handler) {
+        @Override public void onChange(boolean selfChange) {
+            if (!active || !previewsEnabled) return;
+            previewCache.evictAll();
+            reschedule(350);
+        }
+    };
+    private boolean observingShared;
+    private boolean observingPreviews;
     private boolean active;
-    private boolean previewVisible;
+    private boolean sharedEnabled;
+    private boolean previewsEnabled;
+    private boolean sharedDirty;
     private String focusedPackage;
-    private List<Watching> watching = Collections.emptyList();
+    private Watching watching;
+    private Watching shownWatching;
+    private List<Watching> shownPreviews;
     private ExecutorService worker;
     private Future<?> pending;
-    private int generation;
+    private CancellationSignal query;
 
     WatchingStrip(Activity home, Runnable focusUp, Runnable focusDown, Consumer<Boolean> previewVisibility) {
         this.home = home;
+        app = home.getApplicationContext();
         this.focusUp = focusUp;
         this.focusDown = focusDown;
         this.previewVisibility = previewVisibility;
@@ -62,127 +87,193 @@ final class WatchingStrip {
         featured = home.findViewById(R.id.watchingFeatured);
         heading = home.findViewById(R.id.watchingHeading);
         backdrop = home.findViewById(R.id.featuredBackdrop);
+        artwork = new WatchingArtwork(app, handler);
+        featured.setOnClickListener(v -> open((Watching) v.getTag()));
+        featured.setOnKeyListener((v, keyCode, event) -> {
+            if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                focusUp.run();
+                return true;
+            }
+            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                if (!focusPreview()) focusDown.run();
+                return true;
+            }
+            return false;
+        });
     }
 
     void refresh() {
         active = true;
+        sharedEnabled = Watching.sharedEnabled(home);
+        previewsEnabled = Watching.enabled(home, Watching.SHOW_PREVIEWS);
+        sharedDirty = sharedEnabled;
+        if (!sharedEnabled) watching = null;
+        // The provider may have changed while Home was in the background.
+        previewCache.evictAll();
+        observe();
+        if (!previewsEnabled) bind(NO_PREVIEWS);
         load();
     }
 
     void focusApp(String packageName) {
         if (Objects.equals(packageName, focusedPackage)) return;
         focusedPackage = packageName;
-        if (!active || !Watching.enabled(home, Watching.SHOW_PREVIEWS)) return;
+        if (!active || !previewsEnabled) return;
+        List<Watching> cached = packageName == null ? NO_PREVIEWS : previewCache.get(packageName);
+        bind(cached != null ? cached : NO_PREVIEWS);
+        reschedule(cached == null ? FOCUS_SETTLE_MS : 0);
+    }
+
+    private void reschedule(long delay) {
         cancelLoad();
-        if (previewVisible) bind(Collections.emptyList());
         handler.removeCallbacks(providerRefresh);
-        handler.postDelayed(providerRefresh, 200);
+        handler.postDelayed(providerRefresh, delay);
     }
 
     private void load() {
         if (!active) return;
         cancelLoad();
-        boolean shared = Watching.sharedEnabled(home);
-        boolean previews = Watching.enabled(home, Watching.SHOW_PREVIEWS);
-        observe(shared, previews);
-        if (!shared && !previews) {
-            watching = Collections.emptyList();
-            bind(Collections.emptyList());
+        String selection = previewsEnabled ? focusedPackage : null;
+        List<Watching> cached = selection == null ? NO_PREVIEWS : previewCache.get(selection);
+        boolean loadShared = sharedDirty;
+        if (!loadShared && cached != null) {
+            bind(cached);
             return;
         }
         if (worker == null) worker = Executors.newSingleThreadExecutor();
-        int request = generation;
-        String selection = focusedPackage;
+        CancellationSignal request = new CancellationSignal();
+        query = request;
         pending = worker.submit(() -> {
-            List<Watching> items = shared ? Watching.load(home.getApplicationContext()) : Collections.emptyList();
-            List<Watching> preview = previews ? Watching.loadPreviews(home.getApplicationContext(), selection)
-                    : Collections.emptyList();
-            home.runOnUiThread(() -> {
-                if (request != generation || home.isDestroyed()) return;
-                watching = items;
-                bind(preview);
+            Watching resume = loadShared ? Watching.loadShared(app, request) : null;
+            if (request.isCanceled()) return;
+            List<Watching> previews = cached != null ? cached : Watching.loadPreviews(app, selection, request);
+            if (request.isCanceled()) return;
+            handler.post(() -> {
+                if (query != request || !active) return;
+                pending = null;
+                query = null;
+                if (loadShared) {
+                    watching = resume;
+                    sharedDirty = false;
+                }
+                if (cached == null) previewCache.put(selection, previews);
+                bind(previews);
             });
         });
     }
 
+    private boolean focusPreview() {
+        return row.getVisibility() == View.VISIBLE && !cards.isEmpty() && cards.get(0).requestFocus();
+    }
+
     boolean focusFirst() {
-        if (row.getChildCount() != 0) return row.getChildAt(0).requestFocus();
+        if (focusPreview()) return true;
         return featured.getVisibility() == View.VISIBLE && featured.requestFocus();
     }
 
     void pause() {
         active = false;
-        observe(false, false);
+        observe();
         handler.removeCallbacks(providerRefresh);
         cancelLoad();
+        artwork.cancel();
+    }
+
+    void trimMemory() {
+        artwork.clear();
+        previewCache.evictAll();
+        watching = null;
+        bind(NO_PREVIEWS);
     }
 
     private void cancelLoad() {
-        generation++;
+        if (query != null) query.cancel();
         if (pending != null) pending.cancel(true);
+        query = null;
         pending = null;
     }
 
-    private void observe(boolean shared, boolean previews) {
-        boolean target = shared || previews;
-        if (target == observing) return;
-        if (target) {
-            try {
-                if (shared) home.getContentResolver().registerContentObserver(WatchNextPrograms.CONTENT_URI, true, observer);
-                if (previews) home.getContentResolver().registerContentObserver(PreviewPrograms.CONTENT_URI, true, observer);
-                observing = true;
-            } catch (RuntimeException ignored) {
-                home.getContentResolver().unregisterContentObserver(observer);
-                // Refresh on return to Home if the TV provider doesn't support observers.
-            }
-        } else {
-            observing = false;
+    private void observe() {
+        observingShared = observe(active && sharedEnabled, observingShared, WatchNextPrograms.CONTENT_URI, sharedObserver);
+        observingPreviews = observe(active && previewsEnabled, observingPreviews, PreviewPrograms.CONTENT_URI, previewObserver);
+    }
+
+    private boolean observe(boolean wanted, boolean registered, android.net.Uri uri, ContentObserver observer) {
+        if (wanted == registered) return registered;
+        if (!wanted) {
             home.getContentResolver().unregisterContentObserver(observer);
+            return false;
+        }
+        try {
+            home.getContentResolver().registerContentObserver(uri, true, observer);
+            return true;
+        } catch (RuntimeException ignored) {
+            return false; // Some TV providers only support explicit reads on resume.
         }
     }
 
     void close() {
         pause();
+        artwork.close();
         if (worker != null) worker.shutdownNow();
     }
 
     private void bind(List<Watching> previews) {
-        Intent focused = featured.hasFocus() ? (Intent) featured.getTag() : null;
-        for (int i = 0; i < row.getChildCount(); i++) {
-            View card = row.getChildAt(i);
-            if (card.hasFocus()) focused = (Intent) card.getTag();
-        }
-        Watching resume = watching.isEmpty() ? null : watching.get(0);
-        Watching highlight = resume != null ? resume : previews.isEmpty() ? null : previews.get(0);
-        previewVisible = !previews.isEmpty();
-        bindFeatured(highlight, resume != null);
+        if (watching == shownWatching && previews == shownPreviews) return;
+        shownWatching = watching;
+        shownPreviews = previews;
+        artwork.cancel();
+        Intent focused = targetOf(home.getCurrentFocus());
+        Watching highlight = watching != null ? watching : previews.isEmpty() ? null : previews.get(0);
+        bindFeatured(highlight);
         previewVisibility.accept(highlight != null);
-        row.removeAllViews();
         View focusTarget = highlight != null && highlight.target.filterEquals(focused) ? featured : null;
-        int cards = 0;
+        int count = 0;
         for (Watching item : previews) {
             if (highlight != null && highlight.target.filterEquals(item.target)) continue;
-            if (cards++ == MAX_HOME_CARDS) break;
-            View card = add(item);
+            if (count == MAX_HOME_CARDS) break;
+            View card = bindCard(count++, item);
             if (item.target.filterEquals(focused)) focusTarget = card;
         }
-        row.setVisibility(row.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+        for (int i = count; i < cards.size(); i++) {
+            View card = cards.get(i);
+            card.setTag(null);
+            card.<ImageView>findViewById(R.id.watchingArt).setImageDrawable(null);
+            card.setVisibility(View.GONE);
+        }
+        row.setVisibility(count == 0 ? View.GONE : View.VISIBLE);
         heading.setVisibility(row.getVisibility());
-        if (!previews.isEmpty()) heading.setText(home.getString(R.string.preview_heading, previews.get(0).source));
+        if (count != 0) heading.setText(home.getString(R.string.preview_heading, previews.get(0).source));
         if (focusTarget != null) focusTarget.requestFocus();
         else if (focused != null && !focusFirst()) focusDown.run();
     }
 
-    private void bindFeatured(Watching item, boolean resume) {
+    private static Intent targetOf(View view) {
+        if (view == null || !(view.getTag() instanceof Watching)) return null;
+        return ((Watching) view.getTag()).target;
+    }
+
+    private void bindFeatured(Watching item) {
+        boolean sameItem = featured.getTag() == item;
         featured.setVisibility(item == null ? View.GONE : View.VISIBLE);
-        featured.setTag(item == null ? null : item.target);
+        featured.setTag(item);
         if (backdrop != null) {
-            backdrop.setImageDrawable(item == null ? null : item.cover);
-            backdrop.setVisibility(item == null || item.cover == null ? View.GONE : View.VISIBLE);
+            if (!sameItem) {
+                backdrop.setImageDrawable(null);
+                backdrop.setVisibility(View.GONE);
+            }
+            if (item != null && backdrop.getVisibility() != View.VISIBLE) {
+                artwork.display(item, WatchingArtwork.BACKDROP_SIZE, image -> {
+                    backdrop.setImageBitmap(image);
+                    backdrop.setVisibility(View.VISIBLE);
+                });
+            }
         }
-        if (item == null) return;
-        TextView kicker = featured.findViewById(R.id.watchingKicker);
-        kicker.setText(home.getString(resume ? R.string.watch_source : R.string.preview_source, item.source));
+        if (item == null || sameItem) return;
+        boolean resume = item == watching;
+        ((TextView) featured.findViewById(R.id.watchingKicker))
+                .setText(home.getString(resume ? R.string.watch_source : R.string.preview_source, item.source));
         ((TextView) featured.findViewById(R.id.watchingHeadline)).setText(item.title);
         View timeline = featured.findViewById(R.id.watchingTimeline);
         timeline.setVisibility(resume && item.duration > 0 ? View.VISIBLE : View.GONE);
@@ -193,34 +284,32 @@ final class WatchingStrip {
             ((TextView) timeline.findViewById(R.id.watchingRemaining))
                     .setText(home.getString(R.string.watch_remaining, minutes));
         }
-        featured.setOnClickListener(v -> open(item));
-        featured.setOnKeyListener((v, keyCode, event) -> {
-            if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
-            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
-                focusUp.run();
-                return true;
-            }
-            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                if (row.getChildCount() == 0 || !row.getChildAt(0).requestFocus()) focusDown.run();
-                return true;
-            }
-            return false;
-        });
     }
 
-    private View add(Watching item) {
-        View card = home.getLayoutInflater().inflate(R.layout.watching_card, row, false);
-        card.setTag(item.target);
+    private View bindCard(int index, Watching item) {
+        View card = index < cards.size() ? cards.get(index) : addCard();
+        card.setTag(item);
+        card.setVisibility(View.VISIBLE);
         ((TextView) card.findViewById(R.id.watchingTitle)).setText(item.title);
         ImageView art = card.findViewById(R.id.watchingArt);
-        art.setImageDrawable(item.art);
-        if (item.cover == null) {
-            art.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            int pad = Math.round(14 * home.getResources().getDisplayMetrics().density);
-            art.setPadding(pad, pad, pad, pad);
-        }
+        int pad = Math.round(14 * home.getResources().getDisplayMetrics().density);
+        art.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        art.setPadding(pad, pad, pad, pad);
+        art.setImageDrawable(item.icon == null ? null : item.icon.newDrawable(home.getResources()));
+        artwork.display(item, WatchingArtwork.CARD_SIZE, image -> showCover(art, image));
         card.setContentDescription(home.getString(R.string.preview_accessible, item.title, item.source));
-        card.setOnClickListener(v -> open(item));
+        return card;
+    }
+
+    private static void showCover(ImageView image, Bitmap bitmap) {
+        image.setPadding(0, 0, 0, 0);
+        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        image.setImageBitmap(bitmap);
+    }
+
+    private View addCard() {
+        View card = home.getLayoutInflater().inflate(R.layout.watching_card, row, false);
+        card.setOnClickListener(v -> open((Watching) v.getTag()));
         card.setOnKeyListener((v, keyCode, event) -> {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
@@ -234,10 +323,12 @@ final class WatchingStrip {
             return false;
         });
         row.addView(card);
+        cards.add(card);
         return card;
     }
 
     private void open(Watching item) {
+        if (item == null) return;
         try {
             home.startActivity(item.target);
         } catch (ActivityNotFoundException | SecurityException e) {

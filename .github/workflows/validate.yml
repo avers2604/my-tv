@@ -45,4 +45,6 @@ jobs:
           path: |
             ${{ matrix.project }}/app/build/reports/
             ${{ matrix.project }}/app/build/test-results/
+            ${{ matrix.project }}/connect/build/reports/
+            ${{ matrix.project }}/connect/build/test-results/
           if-no-files-found: warn

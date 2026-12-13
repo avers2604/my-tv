@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">My TV Connect</string>
+    <string name="intro">Direct local TV connection. Discovery only in this development build; remote control is not connected yet.</string>
+    <string name="scan">Find TVs</string>
+    <string name="stop_scan">Stop search</string>
+    <string name="ready">Ready to search the local network</string>
+    <string name="scanning">Searching for My TV…</string>
+    <string name="scan_finished">Search finished. Found names are not verified.</string>
+    <string name="scan_error">Local discovery unavailable. Check network and Android permissions.</string>
+    <string name="unverified_device">%1$s · Unverified</string>
+</resources>

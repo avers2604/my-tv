@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">My TV Connect</string>
+    <string name="intro">Прямое локальное подключение к ТВ. В этой версии доступен только поиск устройств; управление ещё не подключено.</string>
+    <string name="scan">Найти телевизоры</string>
+    <string name="stop_scan">Остановить поиск</string>
+    <string name="ready">Готово к поиску в локальной сети</string>
+    <string name="scanning">Поиск My TV…</string>
+    <string name="scan_finished">Поиск завершён. Найденные имена не подтверждены.</string>
+    <string name="scan_error">Локальный поиск недоступен. Проверьте сеть и разрешения Android.</string>
+    <string name="unverified_device">%1$s · Не проверено</string>
+</resources>

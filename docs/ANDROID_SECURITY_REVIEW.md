@@ -18,3 +18,5 @@ CI #97 all modules passed including SBOM; new CI pending. Actual OSV and checksu
 LIB-15d: CI now requests AGP processReleaseManifest and inspects its merged output. Unexpected high-impact permissions and unreviewed unprotected exports block validation; other additions require review, including protected library exports. Report not proof of final packaged manifest security, no actual first report yet.
 
 CI #99 merged-manifest report: Connect and Winter policy-passed; TV review-required, no blocking errors. Added permission io.github.avers2604.mytv.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION and exported androidx.profileinstaller.ProfileInstallReceiver reported. Review declaration/protection and resolved origin before approval; not a new manually enabled benchmark profile or a clean security verdict.
+
+LIB-15e: conditional reviewed status for the two AndroidX additions, requiring exact app-local signature permission and DUMP-protected ProfileInstallReceiver in actual merged manifest. Other additions remain under review, and weakening blocks. CI #103 passed previous revision; new policy verification pending. See docs/DEPENDENCY_SECURITY.md for upstream references.

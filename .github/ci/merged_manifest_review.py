@@ -44,7 +44,20 @@ def inspect(root, module):
     added = perms-expected_permissions
     for permission in sorted(added & HIGH_RISK):
         errors.append("Unexpected high-impact permission: "+permission)
+    reviewed_permissions = set()
+    dynamic_suffix = ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+    for permission in sorted(added):
+        if not permission.endswith(dynamic_suffix):
+            continue
+        declarations = [node for node in root.findall("permission") if node.get(A+"name")==permission]
+        package = root.get("package")
+        if (not package or permission!=package+dynamic_suffix or len(declarations)!=1
+                or declarations[0].get(A+"protectionLevel")!="signature"):
+            errors.append("Invalid AndroidX receiver protection: "+permission)
+        else:
+            reviewed_permissions.add(permission)
     actual = {}
+    reviewed_exports = set()
     components = []
     for element in app:
         if element.tag not in KINDS:
@@ -66,6 +79,11 @@ def inspect(root, module):
             errors.append("Implicit export with intent filter: "+name)
         if exported=="true":
             actual[name]=permission
+            if name=="androidx.profileinstaller.ProfileInstallReceiver":
+                if element.tag!="receiver" or permission!="android.permission.DUMP":
+                    errors.append("ProfileInstallReceiver protection changed")
+                else:
+                    reviewed_exports.add(name)
             if name not in expected_exports and permission not in PROTECTED:
                 errors.append("Unreviewed exported component: "+name)
             if element.tag=="provider" and element.get(A+"grantUriPermissions")=="true":
@@ -83,7 +101,10 @@ def inspect(root, module):
             "missingSourcePermissions":sorted(expected_permissions-perms),
             "addedExportedComponents":sorted(set(actual)-set(expected_exports)),
             "components":sorted(components,key=lambda x:x["name"]),
-            "errors":errors,"status":"blocked" if errors else "review-required" if added or set(actual)-set(expected_exports) else "policy-passed"}
+            "reviewedPermissions":sorted(reviewed_permissions),
+            "reviewedExportedComponents":sorted(reviewed_exports),
+            "errors":errors,"status":"blocked" if errors else "review-required" if
+            (added-reviewed_permissions or set(actual)-set(expected_exports)-reviewed_exports) else "policy-passed"}
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -94,7 +115,7 @@ def main():
     report=inspect(ET.parse(args.manifest).getroot(),args.module)
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_text(json.dumps(report,indent=2)+"\n")
-    print(json.dumps({key:report[key] for key in ("module","status","addedPermissions","addedExportedComponents","errors")}))
+    print(json.dumps({key:report[key] for key in ("module","status","addedPermissions","addedExportedComponents","reviewedPermissions","reviewedExportedComponents","errors")}))
     if report["errors"]:
         raise SystemExit("Merged manifest security policy failed")
 if __name__=="__main__":

@@ -144,8 +144,8 @@ jobs:
           manifest="$dir/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml"
           test -f "$manifest"
           python3 "$GITHUB_WORKSPACE/.github/ci/merged_manifest_review.py" --module "$MODULE" --manifest "$manifest" --output "$dir/build/reports/security/merged-manifest.json"
-      - name: Review known OSV advisories (manual opt-in)
-        if: github.event_name == 'workflow_dispatch' && inputs.audit_osv
+      - name: Review known OSV advisories (development acceptance branch or manual opt-in)
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/design/pure-ambient') || (github.event_name == 'workflow_dispatch' && inputs.audit_osv)
         env:
           MODULE: ${{ matrix.module }}
         run: |

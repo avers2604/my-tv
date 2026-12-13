@@ -37,3 +37,13 @@ class DependencySecurityTest(unittest.TestCase):
     def test_no_matches(self):
         bom,_=build(inventory(),"winter","abc")
         self.assertEqual("no-known-matches",scan(bom,lambda _:{"results":[{},{}]})["status"])
+
+    def test_malformed_osv_not_clean(self):
+        bom,_=build(inventory(),"connect","abc")
+        for bad in ({"error":"unavailable"},{"vulns":None},{"vulns":[{"id":""}]},
+                    {"vulns":[{"id":5}]},{"next_page_token":123}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                scan(bom,lambda _ : {"results":[bad,{}]})
+    def test_empty_inventory_not_clean(self):
+        with self.assertRaises(ValueError):
+            scan({"bomFormat":"CycloneDX","components":[]},lambda _: {})

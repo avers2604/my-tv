@@ -21,6 +21,8 @@ def queries(bom):
         else:
             raise ValueError("Unsupported component: " + c["purl"])
         result.append((c["purl"],query))
+    if not result or len({ref for ref,_ in result})!=len(result):
+        raise ValueError("Empty or duplicate advisory inventory")
     return result
 
 def post(payload):
@@ -47,11 +49,18 @@ def scan(bom, send=post):
                 raise ValueError("Incomplete OSV batch response")
             following=[]
             for (ref,q),result in zip(pending,results):
-                if not isinstance(result,dict):
+                if not isinstance(result,dict) or set(result)-{"vulns","next_page_token"}:
                     raise ValueError("Invalid OSV result")
-                for v in result.get("vulns",[]):
+                vulns=result.get("vulns",[])
+                if not isinstance(vulns,list):
+                    raise ValueError("Invalid OSV advisory list")
+                for v in vulns:
+                    if not isinstance(v,dict) or not isinstance(v.get("id"),str) or not v["id"].strip():
+                        raise ValueError("Invalid OSV advisory identifier")
                     seen[(ref,v["id"])]=v.get("modified")
                 token=result.get("next_page_token")
+                if token is not None and not isinstance(token,str):
+                    raise ValueError("Invalid OSV page token")
                 if token:
                     if token==q.get("page_token"):
                         raise ValueError("Repeated OSV page")

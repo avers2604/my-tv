@@ -35,7 +35,7 @@ public final class ConnectActivity extends Activity {
     private HidRemoteDialog hidRemote;
     private static final int HID_PERMISSION=701;
     private NsdManager.DiscoveryListener discovery;
-    private TextView status;
+    private TextView status, savedTitle;
     private LinearLayout devices, savedDevices;
     private SavedTv reconnectTarget, connectedTv;
     private boolean recovering;
@@ -50,23 +50,46 @@ public final class ConnectActivity extends Activity {
         super.onCreate(state);
         nsd = (NsdManager) getSystemService(Context.NSD_SERVICE);
         ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+        scroll.setBackground(ConnectUi.page(this));
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(dp(24), dp(28), dp(24), dp(24));
-        layout.setBackgroundColor(0xff111720);
-        scroll.addView(layout);
-        TextView title = label(30, 0xfff0f3f8);
+        layout.setPadding(dp(24), dp(24), dp(24), dp(24));
+        scroll.addView(layout,new ScrollView.LayoutParams(-1,-2));
+        int columns=ConnectLayoutPolicy.columns(getResources().getConfiguration().screenWidthDp,
+                getResources().getConfiguration().fontScale);
+        LinearLayout header=new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.ImageView logo=new android.widget.ImageView(this);
+        logo.setImageResource(R.drawable.connect_ic_tv);
+        logo.setColorFilter(0xffb9e5ff);
+        logo.setPadding(dp(12),dp(12),dp(12),dp(12));
+        logo.setBackground(ConnectUi.panel(this));
+        logo.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        header.addView(logo,new LinearLayout.LayoutParams(dp(54),dp(54)));
+        LinearLayout heading=new LinearLayout(this);
+        heading.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams headingLp=new LinearLayout.LayoutParams(0,-2,1);
+        headingLp.setMarginStart(dp(14));
+        header.addView(heading,headingLp);
+        TextView title=label(30,0xfff4f8ff);
+        title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
         title.setText(R.string.app_name);
-        layout.addView(title);
-        TextView hint = label(16, 0xffb5c3d4);
-        hint.setText(R.string.intro);
-        layout.addView(hint);
+        title.setPadding(0,0,0,0);
+        heading.addView(title);
+        TextView hint=label(15,0xffb9cde0);
+        hint.setPadding(0,dp(3),0,0);
+        hint.setText(R.string.connect_subtitle);
+        heading.addView(hint);
+        ConnectUi.full(layout,header);
         scan = new Button(this);
         scan.setText(R.string.scan);
         scan.setOnClickListener(v -> {
             if (discovery == null) startDiscovery(); else stopDiscovery(R.string.scan_finished);
         });
-        layout.addView(scan);
+
         Button nativeScan = new Button(this);
         nativeScan.setText(R.string.native_title);
         nativeScan.setOnClickListener(v -> {
@@ -74,7 +97,7 @@ public final class ConnectActivity extends Activity {
             if (nativeDiscovery != null) nativeDiscovery.close();
             nativeDiscovery = NativeRemoteDiscovery.show(this, this::nativeSelected);
         });
-        layout.addView(nativeScan);
+
         Button nativePair=new Button(this);
         nativePair.setText(R.string.native_pair_title);
         nativePair.setOnClickListener(v->{
@@ -83,7 +106,7 @@ public final class ConnectActivity extends Activity {
             if(nativePairing!=null)nativePairing.close();
             nativePairing=NativePairingDialog.show(this, "", this::openNativeRemote);
         });
-        layout.addView(nativePair);
+
         Button nativeControl=new Button(this);
         nativeControl.setText(R.string.native_control_title);
         nativeControl.setOnClickListener(v->{
@@ -93,43 +116,74 @@ public final class ConnectActivity extends Activity {
             if(nativeRemote!=null)nativeRemote.close();
             nativeRemote=NativeRemoteDialog.show(this);
         });
-        layout.addView(nativeControl);
+
         Button tileConfig=new Button(this);tileConfig.setText(R.string.tile_settings);
         tileConfig.setOnClickListener(v->startActivity(new Intent(this,RemoteTileActivity.class)
             .putExtra(RemoteTileActivity.CONFIGURE,true)));
-        layout.addView(tileConfig);
+
         Button hid=new Button(this);hid.setText(R.string.hid_title);
-        hid.setOnClickListener(v->openHid());layout.addView(hid);
+        hid.setOnClickListener(v->openHid());
         Button probe=new Button(this);
         probe.setText(R.string.probe_title);
         probe.setOnClickListener(v->showProbe("", 0));
-        layout.addView(probe);
+
         Button qr = new Button(this);
         qr.setText(R.string.qr_scan);
         qr.setOnClickListener(v -> scanQr());
-        layout.addView(qr);
+
         Button networkHelp = new Button(this);
         networkHelp.setText(R.string.network_help_title);
         networkHelp.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
                 .setTitle(R.string.network_help_title).setMessage(R.string.network_help_text)
                 .setPositiveButton(android.R.string.ok,null).show());
-        layout.addView(networkHelp);
-        status = label(16, 0xffcbd9e8);
+
+
+        ConnectUi.card(scan,R.drawable.connect_ic_tv,true);
+        ConnectUi.text(scan,R.string.scan,R.string.connect_scan_description);
+        ConnectUi.full(layout,scan);
+        status=label(15,0xffd0e4f4);
         status.setText(R.string.ready);
-        layout.addView(status);
-        TextView savedTitle = label(18, Color.WHITE);
-        savedTitle.setText(R.string.saved_title); layout.addView(savedTitle);
-        savedDevices = new LinearLayout(this);
-        savedDevices.setOrientation(LinearLayout.VERTICAL);
+        status.setPadding(dp(14),dp(12),dp(14),dp(12));
+        status.setBackground(ConnectUi.panel(this));
+        status.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        ConnectUi.full(layout,status);
+        // Keep discovered devices and active controls next to the search action, not below all tools.
+        savedTitle=label(18,0xffedf5ff);
+        savedTitle.setText(R.string.saved_title);
+        layout.addView(savedTitle);
+        savedDevices=new LinearLayout(this);savedDevices.setOrientation(LinearLayout.VERTICAL);
         layout.addView(savedDevices);
-        renderSaved();
-        devices = new LinearLayout(this);
-        devices.setOrientation(LinearLayout.VERTICAL);
+        devices=new LinearLayout(this);devices.setOrientation(LinearLayout.VERTICAL);
         layout.addView(devices);
-        controls = new LinearLayout(this);
-        controls.setOrientation(LinearLayout.VERTICAL);
+        controls=new LinearLayout(this);controls.setOrientation(LinearLayout.VERTICAL);
         layout.addView(controls);
+        renderSaved();
+
+        addSection(layout,R.string.connect_section_devices);
+        styleAction(nativeScan,R.drawable.connect_ic_search,R.string.native_title,R.string.connect_native_description);
+        styleAction(nativePair,R.drawable.connect_ic_link,R.string.native_pair_title,R.string.connect_pair_description);
+        styleAction(nativeControl,R.drawable.connect_ic_remote,R.string.native_control_title,R.string.connect_remote_description);
+        styleAction(qr,R.drawable.connect_ic_qr,R.string.qr_scan,R.string.connect_qr_description);
+        ConnectUi.grid(layout,columns,nativeScan,nativePair,nativeControl,qr);
+        addSection(layout,R.string.connect_section_tools);
+        styleAction(tileConfig,R.drawable.connect_ic_tiles,R.string.tile_settings,R.string.connect_tile_description);
+        styleAction(hid,R.drawable.connect_ic_bluetooth,R.string.hid_title,R.string.connect_hid_description);
+        styleAction(probe,R.drawable.connect_ic_check,R.string.probe_title,R.string.connect_probe_description);
+        styleAction(networkHelp,R.drawable.connect_ic_network,R.string.network_help_title,R.string.connect_network_description);
+        ConnectUi.grid(layout,columns,tileConfig,hid,probe,networkHelp);
         setContentView(scroll);
+    }
+
+    private void addSection(LinearLayout parent,int title) {
+        TextView text=label(18,0xffdfecf8);
+        text.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
+        text.setText(title);
+        parent.addView(text);
+    }
+
+    private void styleAction(Button button,int icon,int title,int description) {
+        ConnectUi.card(button,icon,false);
+        ConnectUi.text(button,title,description);
     }
 
     private void openHid(){
@@ -223,11 +277,13 @@ public final class ConnectActivity extends Activity {
 
     private void renderSaved() {
         savedDevices.removeAllViews();
-        for (SavedTv tv : saved()) {
+        java.util.List<SavedTv> entries=saved();
+        savedTitle.setVisibility(entries.isEmpty()?android.view.View.GONE:android.view.View.VISIBLE);
+        for (SavedTv tv : entries) {
             Button button = new Button(this);
-            button.setAllCaps(false); button.setText(tv.name);
+            ConnectUi.card(button,R.drawable.connect_ic_tv,false); button.setText(tv.name);
             button.setOnClickListener(v -> savedMenu(tv));
-            savedDevices.addView(button);
+            ConnectUi.full(savedDevices,button);
         }
     }
 
@@ -374,15 +430,15 @@ public final class ConnectActivity extends Activity {
         String[] ids={"mytv:volume_down","mytv:mute","mytv:volume_up"};
         int[] labels={R.string.pair_volume_down,R.string.pair_mute,R.string.pair_volume_up};
         for(int i=0;i<ids.length;i++){
-            String action=ids[i];Button b=new Button(this);b.setText(labels[i]);
-            b.setOnClickListener(v->send(probe,action));controls.addView(b);
+            String action=ids[i];Button b=new Button(this);ConnectUi.card(b,0,false);b.setText(labels[i]);
+            b.setOnClickListener(v->send(probe,action));ConnectUi.full(controls,b);
         }
         if(connectedTv!=null){
-            Button catalog=new Button(this);catalog.setText(R.string.tv_catalog_title);
-            catalog.setOnClickListener(v->loadCatalog(probe));controls.addView(catalog);
+            Button catalog=new Button(this);ConnectUi.card(catalog,R.drawable.connect_ic_tiles,false);catalog.setText(R.string.tv_catalog_title);
+            catalog.setOnClickListener(v->loadCatalog(probe));ConnectUi.full(controls,catalog);
         }
-        Button end=new Button(this);end.setText(R.string.pair_disconnect);
-        end.setOnClickListener(v->{disconnect();status.setText(R.string.ready);});controls.addView(end);
+        Button end=new Button(this);ConnectUi.card(end,0,false);end.setText(R.string.pair_disconnect);
+        end.setOnClickListener(v->{disconnect();status.setText(R.string.ready);});ConnectUi.full(controls,end);
     }
 
     private void loadCatalog(ConnectProbe probe){
@@ -522,7 +578,7 @@ public final class ConnectActivity extends Activity {
             }
         };
         discovery = listener;
-        status.setText(R.string.scanning); scan.setText(R.string.stop_scan);
+        status.setText(R.string.scanning); ConnectUi.text(scan,R.string.stop_scan,R.string.connect_scan_running);
         try {
             nsd.discoverServices(TYPE, NsdManager.PROTOCOL_DNS_SD, listener);
             main.postDelayed(timeout, 15_000);
@@ -531,7 +587,7 @@ public final class ConnectActivity extends Activity {
 
     private void finishDiscovery(int message) {
         discovery = null; main.removeCallbacks(timeout);
-        status.setText(message); scan.setText(R.string.scan);
+        status.setText(message); ConnectUi.text(scan,R.string.scan,R.string.connect_scan_description);
     }
     private void stopDiscovery(int message) {
         if (recovering && message == R.string.scan_finished) message = R.string.recovery_failed;
@@ -550,10 +606,10 @@ public final class ConnectActivity extends Activity {
             String safe = entry.getKey().replaceAll("[\\p{C}\\p{Zl}\\p{Zp}]", " ");
             NsdServiceInfo candidate = entry.getValue();
             Button row = new Button(this);
-            row.setAllCaps(false);
+            ConnectUi.card(row,R.drawable.connect_ic_tv,false);
             row.setText(getString(R.string.unverified_device, safe));
             row.setOnClickListener(v -> resolve(candidate));
-            devices.addView(row);
+            ConnectUi.full(devices,row);
         }
     }
 

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connect_subtitle">Local connection and TV remote control</string>
+    <string name="connect_scan_description">Find My TV devices on your local network</string>
+    <string name="connect_scan_running">Search in progress — press to stop</string>
+    <string name="connect_section_devices">Connect and control</string>
+    <string name="connect_section_tools">More tools</string>
+    <string name="connect_native_description">Find compatible devices on the network</string>
+    <string name="connect_pair_description">Set up a trusted connection</string>
+    <string name="connect_remote_description">Open the remote control</string>
+    <string name="connect_qr_description">Review a connection from a QR code</string>
+    <string name="connect_tile_description">Quick access on your phone</string>
+    <string name="connect_hid_description">Alternative control for bonded devices</string>
+    <string name="connect_probe_description">Check address and certificate</string>
+    <string name="connect_network_description">Connection and network help</string>
+</resources>

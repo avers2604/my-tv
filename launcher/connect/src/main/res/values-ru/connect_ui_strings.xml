@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connect_subtitle">Локальное подключение и управление телевизором</string>
+    <string name="connect_scan_description">Поиск устройств My TV в локальной сети</string>
+    <string name="connect_scan_running">Идёт поиск — нажмите для остановки</string>
+    <string name="connect_section_devices">Подключение и управление</string>
+    <string name="connect_section_tools">Дополнительные инструменты</string>
+    <string name="connect_native_description">Поиск совместимых устройств в сети</string>
+    <string name="connect_pair_description">Настройка доверенного соединения</string>
+    <string name="connect_remote_description">Открыть пульт управления</string>
+    <string name="connect_qr_description">Проверить подключение по QR-коду</string>
+    <string name="connect_tile_description">Быстрый доступ на смартфоне</string>
+    <string name="connect_hid_description">Управление сопряжёнными устройствами</string>
+    <string name="connect_probe_description">Проверить адрес и сертификат</string>
+    <string name="connect_network_description">Помощь с подключением и сетью</string>
+</resources>

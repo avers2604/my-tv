@@ -43,4 +43,13 @@ public class DiskUpdatesTest {
         assertNull(DiskUpdates.Release.from("file", "my-tv-4.3.apk", 50_000_000, ""));
         assertNull(DiskUpdates.Release.from("file", "my-tv-4.3.apk", 700_000, "invalid"));
     }
+
+    @Test
+    public void listsStandaloneApksWithoutTheLauncherVersionAndSizeRestrictions() {
+        assertNotNull(DiskUpdates.ApkFile.from("file", "Приложение для ТВ.APK", 50_000_000, ""));
+        assertNull(DiskUpdates.ApkFile.from("dir", "folder.apk", 700_000, ""));
+        assertNull(DiskUpdates.ApkFile.from("file", "../app.apk", 700_000, ""));
+        assertNull(DiskUpdates.ApkFile.from("file", "app.apks", 700_000, ""));
+        assertNull(DiskUpdates.ApkFile.from("file", "app.apk", 0, ""));
+    }
 }

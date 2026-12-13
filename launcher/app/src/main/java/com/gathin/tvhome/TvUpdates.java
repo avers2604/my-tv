@@ -3,21 +3,16 @@ package com.gathin.tvhome;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
-import android.net.Uri;
 import android.os.Build;
-import android.provider.Settings;
 import android.text.InputType;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.Toast;
-
-import androidx.core.content.FileProvider;
 
 import java.io.File;
 import java.io.IOException;
@@ -27,6 +22,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 final class TvUpdates {
     static final int INSTALL_ACCESS = 43;
+    private static final String DEFAULT_FOLDER = "https://disk.yandex.ru/d/SEbm_iB6ylTkXQ";
     private static final String SOURCE = "update_disk_folder";
     private static final String LAST_CHECK = "update_disk_last_check";
     private static final long DAILY_MS = 24 * 60 * 60_000L;
@@ -47,7 +43,7 @@ final class TvUpdates {
     }
 
     private static String folder(Context context) {
-        return settings(context).getString(SOURCE, "");
+        return settings(context).getString(SOURCE, DEFAULT_FOLDER);
     }
 
     static void editFolder(Activity activity, Runnable onChanged) {
@@ -55,7 +51,8 @@ final class TvUpdates {
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         input.setHint("https://disk.yandex.ru/d/…");
-        input.setText(folder(activity));
+        String currentFolder = folder(activity);
+        input.setText(currentFolder.isEmpty() ? DEFAULT_FOLDER : currentFolder);
         FrameLayout holder = new FrameLayout(activity);
         int inset = Math.round(24 * activity.getResources().getDisplayMetrics().density);
         holder.setPadding(inset, 0, inset, 0);
@@ -67,7 +64,7 @@ final class TvUpdates {
                 .setView(holder)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNeutralButton(R.string.off, (view, which) -> {
-                    settings(activity).edit().remove(SOURCE).remove(LAST_CHECK).apply();
+                    settings(activity).edit().putString(SOURCE, "").remove(LAST_CHECK).apply();
                     onChanged.run();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
@@ -152,8 +149,7 @@ final class TvUpdates {
         if (!link.equals(folder(activity))) return;
         if (!activity.getPackageManager().canRequestPackageInstalls()) {
             try {
-                activity.startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:" + activity.getPackageName())), INSTALL_ACCESS);
+                ApkInstaller.requestAccess(activity, INSTALL_ACCESS);
             } catch (RuntimeException e) {
                 toast(activity, R.string.not_available);
             }
@@ -218,9 +214,7 @@ final class TvUpdates {
     private static void install(Activity activity, String link, File apk) {
         if (!usable(activity) || !link.equals(folder(activity))) return;
         try {
-            Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".updates", apk);
-            activity.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(uri,
-                    "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+            ApkInstaller.open(activity, apk);
         } catch (RuntimeException e) {
             toast(activity, R.string.update_download_error);
         }

@@ -13,11 +13,13 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Reads a public Yandex Disk folder and chooses its latest versioned My TV APK. */
+/** Lists and downloads APKs from a public Yandex Disk folder. */
 final class DiskUpdates {
     private static final String API = "https://cloud-api.yandex.net/v1/disk/public/resources";
     private static final int PAGE_SIZE = 100;
@@ -45,8 +47,18 @@ final class DiskUpdates {
     }
 
     static Release latest(String folder) throws Exception {
-        String query = "?public_key=" + encode(folder);
         Release latest = null;
+        for (ApkFile apk : listApks(folder)) {
+            Release candidate = Release.from("file", apk.file, apk.size, apk.sha256);
+            if (candidate == null) continue;
+            if (latest == null || compareVersions(candidate.version, latest.version) > 0) latest = candidate;
+        }
+        return latest;
+    }
+
+    static List<ApkFile> listApks(String folder) throws Exception {
+        String query = "?public_key=" + encode(folder);
+        List<ApkFile> apks = new ArrayList<>();
         int offset = 0;
         while (offset < MAX_FILES) {
             JSONObject response = HomeWeather.json(API + query + "&limit=" + PAGE_SIZE + "&offset=" + offset
@@ -57,13 +69,12 @@ final class DiskUpdates {
             JSONArray files = listing.getJSONArray("items");
             for (int i = 0; i < files.length(); i++) {
                 JSONObject item = files.getJSONObject(i);
-                Release candidate = Release.from(item.optString("type"), item.optString("name"),
+                ApkFile apk = ApkFile.from(item.optString("type"), item.optString("name"),
                         item.optLong("size", -1), item.optString("sha256"));
-                if (candidate == null) continue;
-                if (latest == null || compareVersions(candidate.version, latest.version) > 0) latest = candidate;
+                if (apk != null) apks.add(apk);
             }
             offset += files.length();
-            if (files.length() == 0 || offset >= listing.getLong("total")) return latest;
+            if (files.length() == 0 || offset >= listing.getLong("total")) return apks;
         }
         throw new IOException("Too many files in the update folder");
     }
@@ -81,9 +92,9 @@ final class DiskUpdates {
         return 0;
     }
 
-    static void fetch(String folder, Release release, File destination) throws Exception {
+    static void fetch(String folder, ApkFile apk, File destination) throws Exception {
         JSONObject link = HomeWeather.json(API + "/download?public_key=" + encode(folder)
-                + "&path=" + encode("/" + release.file));
+                + "&path=" + encode("/" + apk.file));
         URL address = new URL(link.getString("href"));
         for (int hop = 0; hop <= 3; hop++) {
             if (!downloadAddress(address.toURI())) throw new IOException("Unexpected Yandex Disk download host");
@@ -100,7 +111,7 @@ final class DiskUpdates {
                     continue;
                 }
                 if (status != 200) throw new IOException("Yandex Disk download failed");
-                writeVerified(connection, release, destination);
+                writeVerified(connection, apk, destination);
                 return;
             } finally {
                 connection.disconnect();
@@ -109,27 +120,28 @@ final class DiskUpdates {
         throw new IOException("Too many download redirects");
     }
 
-    private static void writeVerified(HttpURLConnection connection, Release release, File destination) throws Exception {
+    private static void writeVerified(HttpURLConnection connection, ApkFile apk, File destination) throws Exception {
         MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
         long total = 0;
         try (InputStream input = connection.getInputStream(); FileOutputStream output = new FileOutputStream(destination)) {
             byte[] buffer = new byte[8192];
             int count;
             while ((count = input.read(buffer)) != -1) {
+                if (Thread.currentThread().isInterrupted()) throw new IOException("Download cancelled");
                 total += count;
-                if (total > release.size) throw new IOException("Unexpected APK size");
+                if (total > apk.size) throw new IOException("Unexpected APK size");
                 sha256.update(buffer, 0, count);
                 output.write(buffer, 0, count);
             }
         }
-        if (total != release.size) throw new IOException("Incomplete APK");
-        if (!release.sha256.isEmpty()) {
+        if (total != apk.size) throw new IOException("Incomplete APK");
+        if (!apk.sha256.isEmpty()) {
             StringBuilder digest = new StringBuilder(64);
             for (byte value : sha256.digest()) {
                 digest.append(Character.forDigit((value & 255) >>> 4, 16))
                         .append(Character.forDigit(value & 15, 16));
             }
-            if (!release.sha256.equalsIgnoreCase(digest.toString())) throw new IOException("APK checksum mismatch");
+            if (!apk.sha256.equalsIgnoreCase(digest.toString())) throw new IOException("APK checksum mismatch");
         }
     }
 
@@ -153,17 +165,31 @@ final class DiskUpdates {
         return URLEncoder.encode(value, "UTF-8");
     }
 
-    static final class Release {
-        final String version;
+    static class ApkFile {
         final String file;
         final long size;
         final String sha256;
 
-        private Release(String version, String file, long size, String sha256) {
-            this.version = version;
+        private ApkFile(String file, long size, String sha256) {
             this.file = file;
             this.size = size;
             this.sha256 = sha256;
+        }
+
+        static ApkFile from(String type, String file, long size, String sha256) {
+            if (!"file".equals(type) || !file.toLowerCase(Locale.ROOT).endsWith(".apk") || file.length() <= 4
+                    || file.indexOf('/') >= 0 || file.indexOf('\0') >= 0 || size <= 0
+                    || (!sha256.isEmpty() && !sha256.matches("[0-9a-fA-F]{64}"))) return null;
+            return new ApkFile(file, size, sha256);
+        }
+    }
+
+    static final class Release extends ApkFile {
+        final String version;
+
+        private Release(String version, String file, long size, String sha256) {
+            super(file, size, sha256);
+            this.version = version;
         }
 
         static Release from(String type, String file, long size, String sha256) {

@@ -284,7 +284,7 @@ final class LiveWeatherView extends View {
         if(cloud>0){
             for(int i=0;i<(weak?3:7);i++){
                 float x=cloudX[i]*1.5f-.25f,y=.1f+py[i]*.38f;
-                atmosphere.cloud(canvas,x,y,cloud,night);
+                atmosphere.cloud(canvas,x,y,cloud,night,landscapePhase,i);
             }
         }
         atmosphere.waterBase(canvas,night);
@@ -300,11 +300,11 @@ final class LiveWeatherView extends View {
         }
         atmosphere.waterSurface(canvas,landscapePhase,night,fog,cloud,wind,rain);
         drawLandscape(canvas);
-        atmosphere.fog(canvas,fog,night);
+        atmosphere.fog(canvas,fog,night,landscapePhase);
         if(fog>0){
             paint.setColor(0xff9aafbb);paint.setAlpha(Math.round(51*fog));
             for(int i=0;i<(weak?3:6);i++){
-                float x=fogX[i]*1.6f-0.3f,y=0.33f+i*0.10f;
+                float x=fogX[i]*1.6f-0.3f+atmosphere.fogOffset(landscapePhase,i),y=0.33f+i*0.10f;
                 canvas.drawOval(x-0.52f,y,x+0.52f,y+0.17f,paint);
             }
         }

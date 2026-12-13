@@ -218,3 +218,6 @@ Vendored pinned MIT Java source (not a Gradle download), 128-sample loop, normal
 
 ## LIB-12b — platform GLES proof of concept
 No additional runtime dependency; nonexported fullscreen abstract scene, GLSurfaceView/GLES20, driver string and surface dimensions, on-demand requests and bounded surface, direct Canvas fallback. Not integrated into Home. Weak profile bypasses GLES experiment. Catchable shader errors fall back, fatal EGL/driver errors cannot be guaranteed recoverable. CI #92 succeeded prior code; new CI pending.
+
+## LIB-12c — shared periodic noise
+FastNoiseLite-backed PeriodicNoise reused by flame, normal cloud/fog/water and aquarium lighting. Fixed 128-sample tables, existing draw counts, no extra dependency, Lite unchanged. CI #93 passed prior GLES lab; new CI pending.

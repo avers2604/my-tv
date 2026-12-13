@@ -15,6 +15,7 @@ final class AquariumScene {
     private final Matrix matrix=new Matrix();
     private final Path body=new Path(),tail=new Path(),fin=new Path(),leaf=new Path(),ripple=new Path();
     private final boolean weak;
+    private final PeriodicNoise noise;
     private final float[] xs,ys,sizes;
     private final Shader water=new LinearGradient(0,0,0,1,
         new int[]{0xff27677b,0xff0c4055,0xff041f2d},null,Shader.TileMode.CLAMP);
@@ -27,6 +28,7 @@ final class AquariumScene {
         new LinearGradient(0,-.55f,0,.55f,new int[]{0xff427e78,0xffa4cbb0,0xffd6e5cb},null,Shader.TileMode.CLAMP)};
     AquariumScene(boolean weak){
         this.weak=weak;
+        noise=weak?null:new PeriodicNoise(7319);
         int n=Math.max(AquariumMotion.caustics(weak),IndoorScenePolicy.drops(weak));
         xs=new float[n];ys=new float[n];sizes=new float[n];
         Random rng=new Random(7319);
@@ -38,9 +40,14 @@ final class AquariumScene {
     private void light(Canvas c,float phase){
         for(int i=0;i<(weak?2:4);i++){
             float x=.12f+i*.25f+.04f*AtmospherePolicy.wave(phase,4,i);
-            matrix.reset();matrix.setScale(.22f,.62f);matrix.postTranslate(x,.18f);
-            light.setLocalMatrix(matrix);p.setShader(light);p.setAlpha(155);
-            c.drawRect(x-.22f,0,x+.22f,.8f,p);p.setShader(null);
+            float width=.22f;int alpha=155;
+            if(noise!=null){
+                float drift=noise.sample(phase,4,i*.23);
+                x+=.026f*drift;width*=1f+.12f*drift;alpha=155+Math.round(20*drift);
+            }
+            matrix.reset();matrix.setScale(width,.62f);matrix.postTranslate(x,.18f);
+            light.setLocalMatrix(matrix);p.setShader(light);p.setAlpha(alpha);
+            c.drawRect(x-width,0,x+width,.8f,p);p.setShader(null);
         }
     }
     private void floor(Canvas c,float phase){
@@ -48,8 +55,15 @@ final class AquariumScene {
         for(int i=0;i<AquariumMotion.caustics(weak);i++){
             float x=xs[i]+.025f*AtmospherePolicy.wave(phase,8+i%4,ys[i]*7);
             float y=.825f+ys[i]*.17f,w=.025f+ys[i]*.06f;
-            ripple.rewind();ripple.moveTo(x-w,y);ripple.quadTo(x,y-.009f,x+w,y);
-            p.setColor(0xffb7e5cd);p.setAlpha(24+Math.round(20*(1+AtmospherePolicy.wave(phase,15, xs[i]*8))));
+            float arch=.009f;
+            int alpha=24+Math.round(20*(1+AtmospherePolicy.wave(phase,15,xs[i]*8)));
+            if(noise!=null){
+                float bend=noise.sample(phase,11+i%5,xs[i]+ys[i]*.53);
+                w*=1f+.16f*bend;arch*=1f+.30f*bend;
+                alpha=Math.max(16,Math.min(72,alpha+Math.round(8*bend)));
+            }
+            ripple.rewind();ripple.moveTo(x-w,y);ripple.quadTo(x,y-arch,x+w,y);
+            p.setColor(0xffb7e5cd);p.setAlpha(alpha);
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.0015f);c.drawPath(ripple,p);p.setStyle(Paint.Style.FILL);
         }
         for(int i=0;i<(weak?5:12);i++){

@@ -14,6 +14,7 @@ final class WaterAtmosphere {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Matrix matrix=new Matrix();
     private final boolean weak;
+    private final PeriodicNoise noise;
     private final Shader light=new RadialGradient(0,0,1,
         new int[]{0xbfffe5ab,0x55ffd9a1,0x00ffd9a1},new float[]{0,.35f,1},Shader.TileMode.CLAMP);
     private final Shader whiteCloud=new RadialGradient(0,0,1,
@@ -27,6 +28,7 @@ final class WaterAtmosphere {
     private final float[] xs,ys,sizes;
     WaterAtmosphere(boolean weak){
         this.weak=weak;
+        noise=weak?null:new PeriodicNoise(928);
         int n=AtmospherePolicy.ripples(weak);
         xs=new float[n];ys=new float[n];sizes=new float[n];
         Random rng=new Random(928);
@@ -46,13 +48,20 @@ final class WaterAtmosphere {
         p.setColor(0xffffe8be);p.setAlpha(Math.round(230*strength));
         c.drawOval(.739f,.20f-.021f*aspect,.781f,.20f+.021f*aspect,p);
     }
-    void cloud(Canvas c,float x,float y,float cloud,float night){
+    void cloud(Canvas c,float x,float y,float cloud,float night,float phase,int index){
         int count=AtmospherePolicy.cloudPuffs(weak);
         for(int i=0;i<count;i++){
             float xx=x+(i-1)*.075f,yy=y+(i%2)*.025f;
-            float radius=i==1?.17f:.12f;
-            radial(c,whiteCloud,xx,yy,radius,.085f,Math.round(180*cloud*(1-night)));
-            radial(c,darkCloud,xx,yy,radius,.085f,Math.round(175*cloud*night));
+            float radius=i==1?.17f:.12f,vertical=.085f,density=1f;
+            if(noise!=null){
+                float drift=noise.sample(phase,2+index%3,index*.17+i*.21);
+                float shape=noise.sample(phase,3,index*.31+i*.13);
+                xx+=.024f*drift;yy+=.012f*shape;
+                radius*=1f+.12f*shape;vertical*=1f+.14f*drift;
+                density=.92f+.08f*shape;
+            }
+            radial(c,whiteCloud,xx,yy,radius,vertical,Math.round(180*cloud*(1-night)*density));
+            radial(c,darkCloud,xx,yy,radius,vertical,Math.round(175*cloud*night*density));
         }
     }
     void waterBase(Canvas c,float night){
@@ -73,6 +82,12 @@ final class WaterAtmosphere {
             float length=(.018f+depth*.12f)*sizes[i];
             float height=.0007f+depth*.002f+rough*.0014f;
             float gleam=.5f+.5f*AtmospherePolicy.wave(phase,13+i%5,ys[i]*12);
+            if(noise!=null){
+                float gust=noise.sample(phase,9+i%7,xs[i]+ys[i]*.37);
+                x+=.018f*rough*gust;
+                length*=1f+.18f*gust;
+                gleam=AtmospherePolicy.unit(gleam*.78f+.22f*(.5f+.5f*gust));
+            }
             float sunlight=sun*Math.max(0,1-Math.abs(x-.76f)/(.09f+depth*.20f));
             p.setColor(LandscapeLayers.mix(0xffc1d9e2,0xff536c83,night));
             p.setAlpha(Math.round((25+45*gleam+60*sunlight)*(1-fog*.55f)));
@@ -85,9 +100,13 @@ final class WaterAtmosphere {
             }
         }
     }
-    void fog(Canvas c,float fog,float night){
+    float fogOffset(float phase,int index){
+        return noise==null?0f:.035f*noise.sample(phase,2+index%3,index*.19);
+    }
+    void fog(Canvas c,float fog,float night,float phase){
         if(fog<=0)return;
-        p.setShader(haze);p.setAlpha(Math.round(190*fog*(1-night*.4f)));
+        float density=noise==null?1f:.94f+.06f*noise.sample(phase,2,.61);
+        p.setShader(haze);p.setAlpha(Math.round(190*fog*(1-night*.4f)*density));
         c.drawRect(0,.35f,1,.8f,p);p.setShader(null);
     }
 }

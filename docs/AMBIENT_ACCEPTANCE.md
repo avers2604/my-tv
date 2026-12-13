@@ -47,3 +47,6 @@ Compare normal fireplace motion with previous commit, validate smooth phase wrap
 
 ## GLES lab (LIB-12b) — NOT RUN on TV
 Quick Settings → OpenGL test: on eligible iFFALCON and TCL BeyondTV4/API30, record advertised version, GL_RENDERER/GL_VERSION and surface size, check abstract motion and OK toggle to Canvas/back, 10 pause/sleep/HDMI/focus transitions, Back and reopen. Check weak TV bypass, disabled motion, GL context recreation and errors, no ongoing requests while hidden, no crash/ANR or memory growth. Surface <=1920x1080 in lab only; check device compositor and GL driver behavior. Compare separately with existing Canvas/AGSL, not equivalent scenes or measured FPS. No automatic use on Home.
+
+## Natural motion LIB-12c — NOT RUN on TV
+Compare normal cloud/twilight/fog/rain/water and aquarium across fixed weather, cached weather updates, 600s phase wrap, reduced motion and sleep/HDMI transitions. Check no alpha flash or clipping, previous counts and weak appearance preserved, frame recording and memory on same firmware; no physically accurate optical claim. Existing GLES lab remains separate.

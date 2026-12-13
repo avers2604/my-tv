@@ -187,4 +187,12 @@
     <string name="remote_hide_touchpad">Скрыть тачпад</string>
     <string name="remote_collapsed">Свёрнуто</string>
     <string name="remote_expanded">Развёрнуто</string>
+    <string name="unified_tricolor">Триколор</string>
+    <string name="unified_tricolor_pair">Сопрягите и запомните My TV, затем включите его службу с разрешением на Триколор.</string>
+    <string name="unified_tricolor_sending">Запрос настроенного входа Триколора…</string>
+    <string name="unified_tricolor_sent">Запрос входа Триколора передан. Изображение HDMI и реакция приставки не подтверждены.</string>
+    <string name="unified_tricolor_home">Сначала откройте главный экран My TV на телевизоре, затем выберите Триколор снова.</string>
+    <string name="unified_tricolor_unavailable">Доступ к Триколору отключён или настроенный вход HDMI недоступен.</string>
+    <string name="unified_tricolor_uncertain">Связь прервана. Запрос мог не дойти до ТВ; повторной отправки не будет.</string>
+    <string name="profile_tricolor_show">Показывать кнопку Триколора</string>
 </resources>

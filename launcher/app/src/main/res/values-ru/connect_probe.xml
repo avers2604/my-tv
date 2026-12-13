@@ -29,4 +29,7 @@
     <string name="connect_service_confirm">Разрешить доверенным смартфонам управлять громкостью при просмотре HDMI и других приложений? Сервис остановится при изменении сети или по вашей команде. Новое сопряжение в этом режиме запрещено.</string>
     <string name="connect_service_allow_apps">Разрешить всем доверенным смартфонам видеть приложения ТВ и открывать их только с главного экрана My TV.</string>
     <string name="connect_service_apps_notice">Доверенные смартфоны · громкость и каталог приложений</string>
+    <string name="connect_service_allow_tricolor">Разрешить всем доверенным смартфонам открывать настроенный вход Триколора с главного экрана My TV.</string>
+    <string name="connect_service_tricolor_notice">Доверенные смартфоны · громкость и Триколор</string>
+    <string name="connect_service_apps_tricolor_notice">Доверенные смартфоны · громкость, приложения и Триколор</string>
 </resources>

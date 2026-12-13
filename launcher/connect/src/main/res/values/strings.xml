@@ -187,4 +187,12 @@
     <string name="remote_hide_touchpad">Hide touchpad</string>
     <string name="remote_collapsed">Collapsed</string>
     <string name="remote_expanded">Expanded</string>
+    <string name="unified_tricolor">Tricolor</string>
+    <string name="unified_tricolor_pair">Pair and remember My TV, then start its service with Tricolor access enabled.</string>
+    <string name="unified_tricolor_sending">Requesting configured Tricolor input…</string>
+    <string name="unified_tricolor_sent">Tricolor input request submitted. HDMI picture and receiver response are not confirmed.</string>
+    <string name="unified_tricolor_home">Open My TV Home on the television first, then select Tricolor again.</string>
+    <string name="unified_tricolor_unavailable">Tricolor access is disabled or the configured HDMI input is unavailable.</string>
+    <string name="unified_tricolor_uncertain">Connection failed. The input request may not have arrived; it will not be repeated.</string>
+    <string name="profile_tricolor_show">Show Tricolor shortcut</string>
 </resources>

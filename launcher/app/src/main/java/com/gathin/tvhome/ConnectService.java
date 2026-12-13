@@ -22,6 +22,8 @@ public final class ConnectService extends Service {
     private static final String CHANNEL = "mytv_connect_active";
     static final String EXTRA_APPS = "connect_allow_apps";
     private boolean allowApps;
+    static final String EXTRA_TRICOLOR="connect_allow_tricolor";
+    private boolean allowTricolor;
     private static final String STOP = "com.gathin.tvhome.CONNECT_STOP";
     private static final int NOTIFICATION = 4601;
     private static ConnectService instance;
@@ -62,6 +64,7 @@ public final class ConnectService extends Service {
         if (worker != null) return START_NOT_STICKY;
         instance = this;
         allowApps=intent!=null&&intent.getBooleanExtra(EXTRA_APPS,false);
+        allowTricolor=intent!=null&&intent.getBooleanExtra(EXTRA_TRICOLOR,false);
         try {
             NotificationManager nm = getSystemService(NotificationManager.class);
             nm.createNotificationChannel(new NotificationChannel(CHANNEL,getString(R.string.connect_service_title),NotificationManager.IMPORTANCE_LOW));
@@ -72,7 +75,8 @@ public final class ConnectService extends Service {
             Notification notification = new Notification.Builder(this,CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_menu_share)
                 .setContentTitle(getString(R.string.connect_service_title))
-                .setContentText(getString(allowApps?R.string.connect_service_apps_notice:R.string.connect_service_notice))
+                .setContentText(getString(allowApps&&allowTricolor?R.string.connect_service_apps_tricolor_notice:
+                    allowTricolor?R.string.connect_service_tricolor_notice:allowApps?R.string.connect_service_apps_notice:R.string.connect_service_notice))
                 .setContentIntent(settings).setOngoing(true)
                 .addAction(new Notification.Action.Builder(null,getString(R.string.connect_service_stop),end).build()).build();
             if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION,notification,ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
@@ -192,6 +196,24 @@ public final class ConnectService extends Service {
                             ConnectWire.write(socket.getOutputStream(),result);
                             if("DENIED".equals(result))return;
                         }
+                        continue;
+                    }
+                    ConnectWire.Command tricolor=ConnectWire.tricolorCommand(raw);
+                    if(tricolor!=null){
+                        FutureTask<String> switchInput=new FutureTask<>(()->{
+                            if(closed||socket.isClosed()||!validNetwork()||!trusted.allows(secret))return "DENIED";
+                            TvAction action=sessions.authorize(peer,tricolor.token,tricolor.sequence,tricolor.action);
+                            if(action!=TvAction.TRICOLOR)return "DENIED";
+                            if(!allowTricolor)return "UNAVAILABLE";
+                            if(!MainActivity.remoteHomeFocused)return "HOME_REQUIRED";
+                            return TvActionDispatcher.execute(this,action).name();
+                        });
+                        main.post(switchInput);
+                        String result;
+                        try{result=switchInput.get(2,TimeUnit.SECONDS);}
+                        catch(Exception expired){switchInput.cancel(false);return;}
+                        ConnectWire.write(socket.getOutputStream(),result);
+                        if("DENIED".equals(result))return;
                         continue;
                     }
                     ConnectWire.Command command=ConnectWire.command(raw);

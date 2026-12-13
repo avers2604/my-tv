@@ -182,3 +182,6 @@ Primary assumed use case: camera preview while watching TV/HDMI or using other a
 
 ## CON-02o: modern phone remote first pass
 Reordered groups and lightweight shared native button style, full-screen remote, optional touchpad visibility, native focus and disabled states. All existing commands and profiles retained. No APK. Next: Tricolor custom action with explicit TV consent, then cameras/PiP and Ambient/Audio & Vision.
+
+## CON-02p: Tricolor shortcut
+Optional per-TV button in phone remote, linked custom service with explicit opt-in, configured HDMI/CEC reuse and Home-only launch. No receiver channel/EPG guarantee. Next: camera capability and PiP preview. No APK requested.

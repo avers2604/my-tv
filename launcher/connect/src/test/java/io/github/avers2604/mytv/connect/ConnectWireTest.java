@@ -19,6 +19,18 @@ public class ConnectWireTest {
         assertNull(ConnectWire.command("CMD 2 " + token + " action:evil"));
         assertNull(ConnectWire.command("CMD 2 x mytv:mute"));
     }
+    @Test public void tricolorHasSeparateArgumentFreeFrame(){
+        ConnectWire.Command c=ConnectWire.tricolorCommand("TRICOLOR 12 "+token);
+        assertNotNull(c);assertEquals(12L,c.sequence);assertEquals(token,c.token);
+        assertEquals("mytv:tricolor",c.action);
+        assertNull(ConnectWire.command("CMD 12 "+token+" mytv:tricolor"));
+        assertNull(ConnectWire.tricolorCommand("TRICOLOR 12 "+token+" HDMI2"));
+        assertNull(ConnectWire.tricolorCommand("TRICOLOR 0 "+token));
+        assertNull(ConnectWire.tricolorCommand("TRICOLOR 9999999999999999999 "+token));
+        assertNull(ConnectWire.tricolorCommand("TRICOLOR 12 bad"));
+        assertNull(ConnectWire.tricolorCommand("TRICOLOR 12 "+token+" intent://x"));
+        assertNull(ConnectWire.tricolorCommand("tricolor 12 "+token));
+    }
     @Test public void frameBoundsAndEof() throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ConnectWire.write(out,"OK");

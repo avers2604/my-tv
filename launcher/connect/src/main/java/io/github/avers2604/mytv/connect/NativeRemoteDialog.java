@@ -17,7 +17,7 @@ final class NativeRemoteDialog implements AutoCloseable {
     private NativeTouchpad touchpad;
     private NativeAppFavorites favorites;
     private UnifiedCatalogDialog unifiedCatalog;
-    private Button unifiedButton,keyboardButton;
+    private Button unifiedButton,keyboardButton,tricolorButton;
     private AlertDialog keyboardDialog;
     private EditText keyboardInput;
     private String nativePin, nativeAddress;
@@ -99,6 +99,15 @@ final class NativeRemoteDialog implements AutoCloseable {
         row(layout,new int[]{R.string.native_key_prev,R.string.native_key_play,R.string.native_key_next},
             new RemoteKeyCode[]{RemoteKeyCode.KEYCODE_MEDIA_PREVIOUS,RemoteKeyCode.KEYCODE_MEDIA_PLAY_PAUSE,RemoteKeyCode.KEYCODE_MEDIA_NEXT});
         RemoteUi.section(layout,R.string.remote_tv_controls);
+        tricolorButton=new Button(activity);tricolorButton.setText(R.string.unified_tricolor);
+        RemoteUi.button(tricolorButton,true,false);tricolorButton.setEnabled(false);
+        tricolorButton.setOnClickListener(v->{
+            if(closed||!ready||busy)return;
+            if(unifiedCatalog!=null)unifiedCatalog.close();
+            unifiedCatalog=UnifiedCatalogDialog.showTricolor(activity,nativePin);
+        });
+        // Keep the new shortcut optional, in keeping with the original optional Tricolor tile.
+        layout.addView(tricolorButton);tricolorButton.setVisibility(tricolorEnabled()?View.VISIBLE:View.GONE);
         row(layout,new int[]{R.string.native_channel_down,R.string.native_input,R.string.native_channel_up},
             new RemoteKeyCode[]{RemoteKeyCode.KEYCODE_CHANNEL_DOWN,RemoteKeyCode.KEYCODE_TV_INPUT,RemoteKeyCode.KEYCODE_CHANNEL_UP});
         row(layout,new int[]{R.string.native_rewind,R.string.native_stop,R.string.native_forward},
@@ -307,6 +316,10 @@ final class NativeRemoteDialog implements AutoCloseable {
         }
         update();
     }
+    private boolean tricolorEnabled(){
+        return activity.getSharedPreferences("native_tricolor_shortcut_v1",android.content.Context.MODE_PRIVATE)
+            .getBoolean(UnifiedTvLink.canonical(nativePin),false);
+    }
     private void editProfile(){
         if(closed)return;
         NativeTvProfile profile=profiles.get(nativePin);
@@ -325,6 +338,8 @@ final class NativeRemoteDialog implements AutoCloseable {
             adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
             spinner.setAdapter(adapter);spinner.setSelection(current[i].ordinal());form.addView(spinner);
         }
+        CheckBox tricolor=new CheckBox(activity);tricolor.setText(R.string.profile_tricolor_show);
+        tricolor.setChecked(tricolorEnabled());form.addView(tricolor);
         AlertDialog editor=new AlertDialog.Builder(activity).setTitle(R.string.profile_edit).setView(form)
             .setPositiveButton(android.R.string.ok,null).setNegativeButton(android.R.string.cancel,null).create();
         profileEditor=editor;editor.setOnDismissListener(d->{if(profileEditor==editor)profileEditor=null;});editor.show();
@@ -333,6 +348,9 @@ final class NativeRemoteDialog implements AutoCloseable {
             NativeTvProfile next=NativeTvProfile.of(name.getText().toString(),options[slots[0].getSelectedItemPosition()],
                 options[slots[1].getSelectedItemPosition()],options[slots[2].getSelectedItemPosition()]);
             if(next==null||!profiles.save(nativePin,next)){name.setError(activity.getString(R.string.profile_invalid));return;}
+            activity.getSharedPreferences("native_tricolor_shortcut_v1",android.content.Context.MODE_PRIVATE)
+                .edit().putBoolean(UnifiedTvLink.canonical(nativePin),tricolor.isChecked()).apply();
+            if(tricolorButton!=null)tricolorButton.setVisibility(tricolor.isChecked()?View.VISIBLE:View.GONE);
             editor.dismiss();renderProfile();
             android.appwidget.AppWidgetManager manager=android.appwidget.AppWidgetManager.getInstance(activity);
             int[] ids=manager.getAppWidgetIds(new android.content.ComponentName(activity,RemoteWidgetProvider.class));
@@ -346,6 +364,7 @@ final class NativeRemoteDialog implements AutoCloseable {
         if(touchpad!=null)touchpad.setEnabled(ready&&!busy&&session!=null&&session.supports(RemoteKeyCode.KEYCODE_DPAD_CENTER));
         for(Button app:appButtons)app.setEnabled(ready&&!busy&&session!=null&&session.supportsApps());
         if(unifiedButton!=null)unifiedButton.setEnabled(ready&&!busy&&session!=null);
+        if(tricolorButton!=null)tricolorButton.setEnabled(ready&&!busy&&session!=null);
         if(keyboardButton!=null)keyboardButton.setEnabled(ready&&!busy&&session!=null&&session.supportsIme());
     }
     private void send(RemoteKeyCode key){send(key,false);}

@@ -98,6 +98,19 @@ final class ConnectProbe implements AutoCloseable {
             throw new IOException("Command denied or disconnected");
         } catch(Exception failure){close();throw failure;}
     }
+    String tricolor()throws Exception{
+        SSLSocket socket;String secret;long next;
+        synchronized(this){
+            if(closed||channel==null||token==null)throw new IOException("Unavailable");
+            socket=channel;secret=token;next=++sequence;
+        }
+        try{
+            ConnectWire.write(socket.getOutputStream(),"TRICOLOR "+next+" "+secret);
+            String reply=ConnectWire.read(socket.getInputStream());
+            if("SENT".equals(reply)||"HOME_REQUIRED".equals(reply)||"UNAVAILABLE".equals(reply))return reply;
+            throw new IOException("Input request denied");
+        }catch(Exception failure){close();throw failure;}
+    }
     List<ConnectCatalog.Entry> catalog()throws Exception{
         SSLSocket socket;String secret;long next;
         synchronized(this){

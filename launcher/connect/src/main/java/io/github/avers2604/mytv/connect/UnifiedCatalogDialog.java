@@ -11,6 +11,8 @@ import java.util.*;
 final class UnifiedCatalogDialog implements AutoCloseable {
     private final Activity activity;
     private final String nativePin;
+    private final boolean tricolor;
+    private int title(){return tricolor?R.string.unified_tricolor:R.string.unified_title;}
     private final SharedPreferences links;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final NsdManager nsd;
@@ -21,13 +23,16 @@ final class UnifiedCatalogDialog implements AutoCloseable {
     private boolean closed;
     private final Runnable deadline=()->fail(R.string.unified_failed);
 
-    private UnifiedCatalogDialog(Activity activity,String nativePin){
-        this.activity=activity;this.nativePin=UnifiedTvLink.canonical(nativePin);
+    private UnifiedCatalogDialog(Activity activity,String nativePin,boolean tricolor){
+        this.activity=activity;this.nativePin=UnifiedTvLink.canonical(nativePin);this.tricolor=tricolor;
         links=activity.getSharedPreferences("native_custom_links_v1",Context.MODE_PRIVATE);
         nsd=(NsdManager)activity.getSystemService(Context.NSD_SERVICE);
     }
     static UnifiedCatalogDialog show(Activity activity,String nativePin){
-        UnifiedCatalogDialog d=new UnifiedCatalogDialog(activity,nativePin);d.choose();return d;
+        UnifiedCatalogDialog d=new UnifiedCatalogDialog(activity,nativePin,false);d.choose();return d;
+    }
+    static UnifiedCatalogDialog showTricolor(Activity activity,String nativePin){
+        UnifiedCatalogDialog d=new UnifiedCatalogDialog(activity,nativePin,true);d.choose();return d;
     }
     private List<SavedTv> saved(){
         List<SavedTv> list=SavedTv.read(activity.getSharedPreferences("connect_identity_book",Context.MODE_PRIVATE)
@@ -41,7 +46,7 @@ final class UnifiedCatalogDialog implements AutoCloseable {
         dialog=next;next.setOnDismissListener(x->close());next.show();
     }
     private void message(int message){
-        replace(new AlertDialog.Builder(activity).setTitle(R.string.unified_title)
+        replace(new AlertDialog.Builder(activity).setTitle(title())
             .setMessage(message).setPositiveButton(android.R.string.ok,null).create());
     }
     private void choose(){
@@ -49,9 +54,9 @@ final class UnifiedCatalogDialog implements AutoCloseable {
         List<SavedTv> options=saved();
         SavedTv linked=UnifiedTvLink.target(links.getString(nativePin,null),options);
         if(linked!=null){
-            replace(new AlertDialog.Builder(activity).setTitle(R.string.unified_title)
+            replace(new AlertDialog.Builder(activity).setTitle(title())
                 .setMessage(activity.getString(R.string.unified_linked,linked.name))
-                .setPositiveButton(R.string.unified_open,null)
+                .setPositiveButton(tricolor?R.string.unified_tricolor:R.string.unified_open,null)
                 .setNeutralButton(R.string.unified_change,null)
                 .setNegativeButton(android.R.string.cancel,null).create());
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->discover(linked));
@@ -59,7 +64,7 @@ final class UnifiedCatalogDialog implements AutoCloseable {
         }else pick(options);
     }
     private void pick(List<SavedTv> options){
-        if(options.isEmpty()){message(R.string.unified_pair_first);return;}
+        if(options.isEmpty()){message(tricolor?R.string.unified_tricolor_pair:R.string.unified_pair_first);return;}
         String[] names=new String[options.size()];
         for(int i=0;i<names.length;i++)names[i]=options.get(i).name;
         replace(new AlertDialog.Builder(activity).setTitle(R.string.unified_choose)
@@ -76,7 +81,7 @@ final class UnifiedCatalogDialog implements AutoCloseable {
         });
     }
     private void progress(int message){
-        replace(new AlertDialog.Builder(activity).setTitle(R.string.unified_title)
+        replace(new AlertDialog.Builder(activity).setTitle(title())
             .setMessage(message).setNegativeButton(android.R.string.cancel,null).create());
     }
     private void discover(SavedTv tv){
@@ -124,21 +129,26 @@ final class UnifiedCatalogDialog implements AutoCloseable {
     }
     private void load(SavedTv tv,String address,int port){
         if(closed||UnifiedTvLink.target(tv.pin,saved())==null){fail(R.string.unified_pair_first);return;}
-        progress(R.string.tv_catalog_loading);
+        progress(tricolor?R.string.unified_tricolor_sending:R.string.tv_catalog_loading);
         ConnectProbe current=new ConnectProbe();probe=current;
         main.postDelayed(deadline,12000);
         new Thread(()->{
-            List<ConnectCatalog.Entry> entries=null;boolean success=false;
+            List<ConnectCatalog.Entry> entries=null;boolean success=false;String inputResult=null;
             try{
                 String secret=new ConnectGrantVault(activity).read(tv.pin);
                 if(secret!=null&&current.resume(address,port,tv.pin,secret)){
-                    entries=current.catalog();success=true;
+                    if(tricolor)inputResult=current.tricolor();else entries=current.catalog();success=true;
                 }
             }catch(Exception ignored){}
-            final List<ConnectCatalog.Entry> result=entries;final boolean ok=success;
+            final List<ConnectCatalog.Entry> result=entries;final boolean ok=success;final String switched=inputResult;
             main.post(()->{
                 if(closed||probe!=current)return;
                 main.removeCallbacks(deadline);
+                if(tricolor){
+                    current.close();probe=null;
+                    message(!ok?R.string.unified_tricolor_uncertain:"SENT".equals(switched)?R.string.unified_tricolor_sent:
+                        "HOME_REQUIRED".equals(switched)?R.string.unified_tricolor_home:R.string.unified_tricolor_unavailable);return;
+                }
                 if(!ok){fail(R.string.unified_failed);return;}
                 if(result==null){fail(R.string.tv_catalog_unavailable);return;}
                 if(result.isEmpty()){fail(R.string.tv_catalog_empty);return;}

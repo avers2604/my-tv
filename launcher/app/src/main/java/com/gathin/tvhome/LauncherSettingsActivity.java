@@ -37,9 +37,14 @@ public final class LauncherSettingsActivity extends Activity {
             android.widget.CheckBox apps=new android.widget.CheckBox(this);
             apps.setText(R.string.connect_service_allow_apps);
             apps.setChecked(false);
-            menu.setMessage(R.string.connect_service_confirm).setView(apps).setPositiveButton(R.string.connect_service_start,(d,w)->{
+            android.widget.CheckBox tricolor=new android.widget.CheckBox(this);
+            tricolor.setText(R.string.connect_service_allow_tricolor);tricolor.setChecked(false);
+            android.widget.LinearLayout scopes=new android.widget.LinearLayout(this);
+            scopes.setOrientation(android.widget.LinearLayout.VERTICAL);scopes.addView(apps);scopes.addView(tricolor);
+            menu.setMessage(R.string.connect_service_confirm).setView(scopes).setPositiveButton(R.string.connect_service_start,(d,w)->{
                 if(connectProbe!=null){connectProbe.close();connectProbe=null;}
-                try{startForegroundService(new Intent(this,ConnectService.class).putExtra(ConnectService.EXTRA_APPS,apps.isChecked()));}
+                try{startForegroundService(new Intent(this,ConnectService.class).putExtra(ConnectService.EXTRA_APPS,apps.isChecked())
+                    .putExtra(ConnectService.EXTRA_TRICOLOR,tricolor.isChecked()));}
                 catch(RuntimeException failure){Toast.makeText(this,R.string.not_available,Toast.LENGTH_SHORT).show();}
             });
         }

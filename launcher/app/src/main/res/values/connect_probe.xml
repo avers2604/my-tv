@@ -29,4 +29,7 @@
     <string name="connect_service_confirm">Enable trusted phone volume control while other apps or HDMI are open? Service stops on network changes or when you stop it. No new pairing in this mode.</string>
     <string name="connect_service_allow_apps">Also share launchable TV apps with all trusted phones and allow opening them only on My TV Home.</string>
     <string name="connect_service_apps_notice">Trusted phones · volume and optional TV app catalog</string>
+    <string name="connect_service_allow_tricolor">Allow all trusted phones to open the configured Tricolor input from My TV Home.</string>
+    <string name="connect_service_tricolor_notice">Trusted phones · volume and Tricolor</string>
+    <string name="connect_service_apps_tricolor_notice">Trusted phones · volume, apps and Tricolor</string>
 </resources>

@@ -46,6 +46,14 @@ public final class ConnectWire {
             this.sequence = sequence; this.token = token; this.action = action;
         }
     }
+    /** Separate opt-in service extension, never accepted by the legacy volume parser. */
+    public static Command tricolorCommand(String frame) {
+        if(frame==null||frame.length()>MAX_LINE)return null;
+        String[] parts=frame.split(" ",-1);
+        if(parts.length!=3||!"TRICOLOR".equals(parts[0])||!parts[1].matches("[1-9][0-9]{0,18}")||!token(parts[2]))return null;
+        try{return new Command(Long.parseLong(parts[1]),parts[2],"mytv:tricolor");}
+        catch(NumberFormatException invalid){return null;}
+    }
     public static Command command(String frame) {
         if (frame == null || frame.length() > MAX_LINE) return null;
         String[] parts = frame.split(" ", -1);

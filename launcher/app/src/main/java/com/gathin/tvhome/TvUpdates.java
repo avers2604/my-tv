@@ -27,7 +27,6 @@ final class TvUpdates {
     private static final String LAST_CHECK = "update_disk_last_check";
     private static final long DAILY_MS = 24 * 60 * 60_000L;
     private static final long RETRY_MS = 30 * 60_000L;
-    private static final String INSTALL_FILE = "my-tv-update.apk";
     private static final AtomicBoolean MANUAL_CHECK = new AtomicBoolean();
     private static final AtomicBoolean AUTO_CHECK = new AtomicBoolean();
     private static final AtomicBoolean DOWNLOADING = new AtomicBoolean();
@@ -124,7 +123,7 @@ final class TvUpdates {
                     } else if (!newer) {
                         if (manual) toast(activity, R.string.update_latest);
                     } else if (manual) {
-                        showUpdate(activity, link, release);
+                        if (activity.hasWindowFocus()) showUpdate(activity, link, release);
                     } else if (activity.hasWindowFocus() && !MANUAL_CHECK.get()) {
                         Toast.makeText(activity, activity.getString(R.string.update_auto_notice, release.version),
                                 Toast.LENGTH_LONG).show();
@@ -158,24 +157,23 @@ final class TvUpdates {
         if (!DOWNLOADING.compareAndSet(false, true)) return;
         toast(activity, R.string.downloading_update);
         new Thread(() -> {
+            File staged = null;
+            boolean posted = false;
             try {
                 File directory = new File(activity.getCacheDir(), "updates");
-                if (!directory.isDirectory() && !directory.mkdirs()) throw new IOException("Could not create update directory");
-                File temporary = File.createTempFile("update-", ".apk", directory);
-                File apk = new File(directory, INSTALL_FILE);
-                try {
-                    DiskUpdates.fetch(link, release, temporary);
-                    verifyApk(activity, temporary, release);
-                    if (!temporary.renameTo(apk)) throw new IOException("Could not move update");
-                } finally {
-                    temporary.delete();
-                }
-                activity.runOnUiThread(() -> install(activity, link, apk));
+                staged = UpdateStaging.reserve(directory, System.currentTimeMillis());
+                if (release.size > directory.getUsableSpace()) throw new IOException("Not enough storage for update");
+                DiskUpdates.fetch(link, release, staged);
+                verifyApk(activity, staged, release);
+                File ready = staged;
+                activity.runOnUiThread(() -> install(activity, link, ready));
+                posted = true;
             } catch (IllegalArgumentException e) {
                 activity.runOnUiThread(() -> toast(activity, R.string.update_wrong_apk));
             } catch (Exception e) {
                 activity.runOnUiThread(() -> toast(activity, R.string.update_download_error));
             } finally {
+                if (!posted && staged != null) staged.delete();
                 DOWNLOADING.set(false);
             }
         }, "launcher-update-apk").start();
@@ -212,10 +210,15 @@ final class TvUpdates {
     }
 
     private static void install(Activity activity, String link, File apk) {
-        if (!usable(activity) || !link.equals(folder(activity))) return;
+        if (!usable(activity) || !activity.hasWindowFocus() || !link.equals(folder(activity))) {
+            apk.delete();
+            return;
+        }
         try {
             ApkInstaller.open(activity, apk);
+            // The system installer may read asynchronously. Keep this unique file until expiry.
         } catch (RuntimeException e) {
+            apk.delete();
             toast(activity, R.string.update_download_error);
         }
     }

@@ -190,6 +190,7 @@ final class RemoteKeys {
 
     /** Created on first use: building a Handler while the class loads breaks the JVM tests. */
     private static Presses presses;
+    private static DoublePresses doublePresses;
 
     /**
      * Consumes a key mapped by either list: the hold app opens once the button has been down for HOLD_MS, the
@@ -222,6 +223,31 @@ final class RemoteKeys {
      */
     static void release(Context helper) {
         if (presses != null) presses.release(helper);
+        if (doublePresses != null) doublePresses.release(helper);
+    }
+
+    static void cancelDoublePresses() {
+        if (doublePresses != null) doublePresses.cancelAll();
+    }
+
+    static boolean handle(Context ctx, KeyEvent event, String app, String holdApp, String twice) {
+        if (twice == null) return handle(ctx, event, app, holdApp);
+        if (app == null) return false;
+        if (doublePresses == null) {
+            Handler handler = new Handler(Looper.getMainLooper());
+            doublePresses = new DoublePresses(new Presses.Timer() {
+                public void post(Runnable action, long delay) { handler.postDelayed(action, delay); }
+                public void cancel(Runnable action) { handler.removeCallbacks(action); }
+            });
+        }
+        String button = event.getDeviceId() + ":" + event.getKeyCode() + ":" + event.getScanCode();
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            doublePresses.down(button, event.getEventTime(), event.getRepeatCount(), app, twice, holdApp,
+                    ctx, target -> { if (!TclRemote.isDiagnosing()) launch(ctx, target); });
+        } else if (event.getAction() == KeyEvent.ACTION_UP) {
+            doublePresses.up(button, event.getEventTime(), event.isCanceled());
+        }
+        return true;
     }
 
     /**

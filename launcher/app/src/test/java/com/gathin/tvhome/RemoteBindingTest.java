@@ -36,6 +36,13 @@ public class RemoteBindingTest {
         assertNull(RemoteBinding.decode("4062|233|mytv:picture_settings||unknown"));
         assertNotNull(RemoteBinding.decode("183|0|mytv:picture_settings|"));
     }
+    @Test public void doubleActionIsOptionalAndOldRecordsStayReadable() {
+        RemoteBinding old = RemoteBinding.decode("183|0|mytv:picture_settings||");
+        assertNotNull(old); assertNull(old.twice);
+        RemoteBinding next = new RemoteBinding(old.key, old.scan, old.tap, null, "", TvAction.SOUND.id);
+        assertEquals(TvAction.SOUND.id, RemoteBinding.decode(next.encode()).twice);
+        assertNull(RemoteBinding.decode("183|0|mytv:picture_settings|||mytv:unknown"));
+    }
     @Test public void rejectsUnknownTargetsAndProtectedKeys() {
         assertNull(RemoteBinding.decode("3|0|mytv:volume_up|"));
         assertNull(RemoteBinding.decode("183|0|action:android.settings.SETTINGS|"));

@@ -16,4 +16,6 @@
     <string name="remote_edit_tap_title">Короткое нажатие</string>
     <string name="remote_edit_brand">Добавить фирменную кнопку</string>
     <string name="remote_edit_brand_prompt">Нажмите только физическую кнопку %1$s. Существующие назначения защищены.</string>
+    <string name="remote_edit_double">Двойное: %1$s</string>
+    <string name="remote_edit_double_title">Двойное нажатие (ожидание 300 мс)</string>
 </resources>

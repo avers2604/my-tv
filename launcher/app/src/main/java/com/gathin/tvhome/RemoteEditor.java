@@ -73,12 +73,13 @@ final class RemoteEditor {
         if (!RemoteBinding.candidate(key) || TclRemote.isDiagnosing()
                 || TclRemote.target(key, scan) != null || reserved(c, key, scan)) return false;
         for (RemoteBinding b : bindings(c)) {
-            if (b.matches(key, scan)) return RemoteKeys.handle(c, event, b.tap, b.hold);
+            if (b.matches(key, scan)) return RemoteKeys.handle(c, event, b.tap, b.hold, b.twice);
         }
         return false;
     }
 
     static void show(Activity a, Runnable changed) {
+        RemoteKeys.cancelDoublePresses();
         List<RemoteBinding> current = bindings(a);
         String[] rows = new String[current.size() + 2];
         rows[0] = a.getString(R.string.remote_edit_add);
@@ -86,6 +87,7 @@ final class RemoteEditor {
         for (int i = 0; i < current.size(); i++) {
             RemoteBinding b = current.get(i);
             rows[i + 2] = bindingLabel(b) + " · " + label(a, b.tap)
+                    + (b.twice == null ? "" : " / 2×: " + label(a, b.twice))
                     + (b.hold == null ? "" : " / " + label(a, b.hold));
         }
         new AlertDialog.Builder(a).setTitle(R.string.remote_edit_title).setItems(rows, (d, which) -> {
@@ -142,11 +144,12 @@ final class RemoteEditor {
 
     private static void edit(Activity a, Runnable changed, RemoteBinding b) {
         String[] items = {a.getString(R.string.remote_edit_tap, label(a, b.tap)),
+                a.getString(R.string.remote_edit_double, label(a, b.twice)),
                 a.getString(R.string.remote_edit_hold, label(a, b.hold)),
                 a.getString(R.string.remote_edit_save), a.getString(R.string.remote_edit_remove)};
         new AlertDialog.Builder(a).setTitle(bindingLabel(b)).setItems(items, (d, which) -> {
-            if (which < 2) choose(a, changed, b, which == 1);
-            else if (which == 2) {
+            if (which < 3) choose(a, changed, b, which);
+            else if (which == 3) {
                 if (conflict(a, b.key, b.scan)) {
                     Toast.makeText(a, R.string.remote_edit_conflict, Toast.LENGTH_LONG).show();
                     return;
@@ -162,18 +165,21 @@ final class RemoteEditor {
         }).setNegativeButton(android.R.string.cancel, null).show();
     }
 
-    private static void choose(Activity a, Runnable changed, RemoteBinding b, boolean hold) {
-        String[] names = new String[TARGETS.length + (hold ? 1 : 0)];
+    private static void choose(Activity a, Runnable changed, RemoteBinding b, int gesture) {
+        String[] names = new String[TARGETS.length + (gesture != 0 ? 1 : 0)];
         for (int i = 0; i < TARGETS.length; i++) names[i] = a.getString(LABELS[i]);
-        if (hold) names[TARGETS.length] = a.getString(R.string.remote_edit_none);
-        new AlertDialog.Builder(a).setTitle(hold ? R.string.remote_edit_hold_title : R.string.remote_edit_tap_title)
+        if (gesture != 0) names[TARGETS.length] = a.getString(R.string.remote_edit_none);
+        new AlertDialog.Builder(a).setTitle(gesture == 0 ? R.string.remote_edit_tap_title
+                : gesture == 1 ? R.string.remote_edit_double_title : R.string.remote_edit_hold_title)
                 .setItems(names, (d, which) -> {
                     String target = which == TARGETS.length ? null : TARGETS[which];
-                    edit(a, changed, new RemoteBinding(b.key, b.scan, hold ? b.tap : target, hold ? target : b.hold, b.physical));
+                    edit(a, changed, new RemoteBinding(b.key, b.scan, gesture == 0 ? target : b.tap,
+                            gesture == 2 ? target : b.hold, b.physical, gesture == 1 ? target : b.twice));
                 }).setNegativeButton(android.R.string.cancel, (d, w) -> edit(a, changed, b)).show();
     }
 
     private static void save(Context c, RemoteBinding binding, boolean remove) {
+        RemoteKeys.cancelDoublePresses();
         Set<String> next = new HashSet<>();
         for (RemoteBinding b : bindings(c))
             if (!b.matches(binding.key, binding.scan)) next.add(b.encode());

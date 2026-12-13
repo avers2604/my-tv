@@ -165,7 +165,7 @@ final class LiveWeatherView extends View {
         boolean automatic=explicitScene==null&&ScenePlayback.FIXED.equals(mode)&&prefs.getBoolean(LiveSceneOptions.AUTO,false);
         boolean weather=prefs.getBoolean(LiveSceneOptions.WEATHER,true);
         HomeWeather.Reading r=null;
-        if(!fallback.artistic()||(automatic&&weather)){
+        if(!fallback.artistic()){
             String city=HomeWeather.city(getContext());
             r=city.isEmpty()?null:HomeWeather.cached(getContext(),city);
             if(r!=null&&!city.equals(r.city))r=null;

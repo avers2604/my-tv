@@ -1,17 +1,11 @@
 package com.gathin.tvhome;
 
-/** Auto selection is opt-in and never replaces the stored manual fallback. */
+/** Weather changes appearance, never scene identity; explicit playback chooses the scene. */
 final class WeatherSceneSelection {
     private WeatherSceneSelection(){}
-    static LiveSceneOptions.Scene choose(LiveSceneOptions.Scene fallback,boolean automatic,
+    // Retain the legacy AUTO argument for compatibility with old settings/backups.
+    static LiveSceneOptions.Scene choose(LiveSceneOptions.Scene fallback,boolean legacyAuto,
                                          boolean weather,boolean fresh,int code){
-        if(!automatic||!weather||!fresh)return fallback;
-        switch(LiveWeatherPolicy.kind(code)){
-            case RAIN:case STORM:return LiveSceneOptions.Scene.WINDOW;
-            case FOG:return LiveSceneOptions.Scene.COAST;
-            case CLOUD:return LiveSceneOptions.Scene.CITY;
-            case CLEAR:case SNOW:return LiveSceneOptions.Scene.LAKE;
-            default:return fallback;
-        }
+        return fallback;
     }
 }

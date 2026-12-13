@@ -4,21 +4,13 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class WeatherSceneSelectionTest {
-    @Test public void manualChoiceAlwaysWins(){
-        assertEquals(LiveSceneOptions.Scene.FIREPLACE,
-            WeatherSceneSelection.choose(LiveSceneOptions.Scene.FIREPLACE,false,true,true,63));
-        assertEquals(LiveSceneOptions.Scene.SPACE,
-            WeatherSceneSelection.choose(LiveSceneOptions.Scene.SPACE,true,false,true,63));
-    }
-    @Test public void weatherScenesAreSelectedByKnownConditions(){
-        assertEquals(LiveSceneOptions.Scene.WINDOW,WeatherSceneSelection.choose(LiveSceneOptions.Scene.LAKE,true,true,true,61));
-        assertEquals(LiveSceneOptions.Scene.WINDOW,WeatherSceneSelection.choose(LiveSceneOptions.Scene.LAKE,true,true,true,95));
-        assertEquals(LiveSceneOptions.Scene.COAST,WeatherSceneSelection.choose(LiveSceneOptions.Scene.LAKE,true,true,true,48));
-        assertEquals(LiveSceneOptions.Scene.LAKE,WeatherSceneSelection.choose(LiveSceneOptions.Scene.CITY,true,true,true,75));
-        assertEquals(LiveSceneOptions.Scene.CITY,WeatherSceneSelection.choose(LiveSceneOptions.Scene.LAKE,true,true,true,3));
-    }
-    @Test public void unavailableDataKeepsManualFallback(){
-        assertEquals(LiveSceneOptions.Scene.FIREPLACE,WeatherSceneSelection.choose(LiveSceneOptions.Scene.FIREPLACE,true,true,false,63));
-        assertEquals(LiveSceneOptions.Scene.CITY,WeatherSceneSelection.choose(LiveSceneOptions.Scene.CITY,true,true,true,-1));
+    @Test public void allWeatherConditionsPreserveEveryScene() {
+        int[] codes={-1,0,1,2,3,45,48,51,53,55,56,57,61,63,65,66,67,71,73,75,77,80,81,82,85,86,95,96,99};
+        for(LiveSceneOptions.Scene scene:LiveSceneOptions.Scene.values())
+            for(int code:codes)
+                for(boolean legacyAuto:new boolean[]{false,true})
+                    for(boolean weather:new boolean[]{false,true})
+                        for(boolean fresh:new boolean[]{false,true})
+                            assertSame(scene,WeatherSceneSelection.choose(scene,legacyAuto,weather,fresh,code));
     }
 }

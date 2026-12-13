@@ -193,32 +193,30 @@ public final class QuickSettingsActivity extends Activity {
 
     private void showHomeWallpaperChoice(SharedPreferences choices){
         boolean enabled=HomeLiveWallpaper.enabled(choices.getString(HomeLiveWallpaper.KEY,HomeLiveWallpaper.STATIC));
-        boolean automatic=choices.getBoolean(LiveSceneOptions.AUTO,false);
         String playback=choices.getString(ScenePlayback.MODE,ScenePlayback.FIXED);
         LiveSceneOptions.Scene current=LiveSceneOptions.scene(choices.getString(LiveSceneOptions.SCENE,null));
         LiveSceneOptions.Scene[] scenes=LiveSceneOptions.Scene.values();
-        CharSequence[] labels=new CharSequence[scenes.length+4];
+        CharSequence[] labels=new CharSequence[scenes.length+3];
         labels[0]=getString(R.string.ambient_home_static);
-        labels[1]=getString(R.string.ambient_scene_auto);
-        labels[2]=getString(R.string.ambient_scene_rotate);
-        labels[3]=getString(R.string.ambient_scene_schedule);
+        labels[1]=getString(R.string.ambient_scene_rotate);
+        labels[2]=getString(R.string.ambient_scene_schedule);
         String[] ids=new String[labels.length];
-        for(int i=0;i<scenes.length;i++){labels[i+4]=getString(sceneLabel(scenes[i]));ids[i+4]=scenes[i].id;}
-        int selected=!enabled?0:ScenePlayback.ROTATE.equals(playback)?2:
-            ScenePlayback.SCHEDULE.equals(playback)?3:automatic?1:current.ordinal()+4;
+        for(int i=0;i<scenes.length;i++){labels[i+3]=getString(sceneLabel(scenes[i]));ids[i+3]=scenes[i].id;}
+        int selected=!enabled?0:ScenePlayback.ROTATE.equals(playback)?1:
+            ScenePlayback.SCHEDULE.equals(playback)?2:current.ordinal()+3;
         new AlertDialog.Builder(this).setTitle(R.string.ambient_home_wallpaper)
             .setAdapter(new SceneGalleryAdapter(this,labels,ids,selected),(dialog,index)->{
                 dialog.dismiss();
                 if(isFinishing()||index<0||index>=labels.length)return;
-                if(index<2){
-                    choices.edit().putString(HomeLiveWallpaper.KEY,index==0?HomeLiveWallpaper.STATIC:HomeLiveWallpaper.WEATHER)
-                        .putBoolean(LiveSceneOptions.AUTO,index==1).putString(ScenePlayback.MODE,ScenePlayback.FIXED)
+                if(index==0){
+                    choices.edit().putString(HomeLiveWallpaper.KEY,HomeLiveWallpaper.STATIC)
+                        .putBoolean(LiveSceneOptions.AUTO,false).putString(ScenePlayback.MODE,ScenePlayback.FIXED)
                         .putLong(Config.SETTINGS_REVISION_KEY,choices.getLong(Config.SETTINGS_REVISION_KEY,0)+1).apply();
                     finish();return;
                 }
-                if(index==2){showRotationFavorites(choices);return;}
-                if(index==3){showScheduleDay(choices);return;}
-                LiveSceneOptions.Scene chosen=scenes[index-4];
+                if(index==1){showRotationFavorites(choices);return;}
+                if(index==2){showScheduleDay(choices);return;}
+                LiveSceneOptions.Scene chosen=scenes[index-3];
                 new AlertDialog.Builder(this).setTitle(sceneLabel(chosen))
                     .setMessage(R.string.ambient_preview_hint)
                     .setPositiveButton(R.string.ambient_apply,(d,w)->{

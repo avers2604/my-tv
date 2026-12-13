@@ -27,4 +27,10 @@
     <string name="camera_preview_failed">Camera preview ended or playback failed. Check RTSP address, credentials and codec.</string>
     <string name="camera_preview_network">Camera is not on the active local network or the network changed.</string>
     <string name="camera_preview_credentials">Use a username without a colon; a password requires a username.</string>
+    <string name="camera_discover">Find ONVIF cameras</string>
+    <string name="camera_discovering">Searching this local network for ONVIF devices (up to 6 seconds). No credentials are sent.</string>
+    <string name="camera_discovered">ONVIF candidates</string>
+    <string name="camera_discovery_failed">Discovery unavailable. Connect directly to local Wi-Fi or Ethernet without VPN.</string>
+    <string name="camera_discovery_empty">No compatible ONVIF responses. Check ONVIF and multicast settings, or add manually.</string>
+    <string name="camera_discovery_details">Reported device service: %1$s. The device is not authenticated. Add a profile with the actual RTSP path; automatic stream lookup comes later.</string>
 </resources>

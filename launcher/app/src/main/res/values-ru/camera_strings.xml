@@ -27,4 +27,10 @@
     <string name="camera_preview_failed">Просмотр завершён или возникла ошибка. Проверьте RTSP-адрес, реквизиты и кодек.</string>
     <string name="camera_preview_network">Камера вне активной локальной сети или сеть изменилась.</string>
     <string name="camera_preview_credentials">Используйте логин без двоеточия; пароль требует указания логина.</string>
+    <string name="camera_discover">Найти камеры ONVIF</string>
+    <string name="camera_discovering">Поиск ONVIF в локальной сети (до 6 секунд). Реквизиты не передаются.</string>
+    <string name="camera_discovered">Найденные устройства ONVIF</string>
+    <string name="camera_discovery_failed">Поиск недоступен. Подключите ТВ напрямую к локальной Wi-Fi или Ethernet без VPN.</string>
+    <string name="camera_discovery_empty">Совместимых ответов ONVIF нет. Проверьте ONVIF и multicast или добавьте камеру вручную.</string>
+    <string name="camera_discovery_details">Заявленный адрес службы: %1$s. Устройство не аутентифицировано. При добавлении укажите реальный путь RTSP; автоматическое получение потока будет добавлено позднее.</string>
 </resources>

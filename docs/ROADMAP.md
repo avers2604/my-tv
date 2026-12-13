@@ -191,3 +191,6 @@ Manual encrypted local RTSP profiles (max 8), separate user/password, private IP
 
 ## CAM-01b: foreground preview
 Single muted RTSP/TCP stream via pinned Media3 1.4.1 candidate, endpoint-restricted network socket, explicit retry, release on stop/network change, no background. CI and hardware compatibility pending. No APK. Next ONVIF discovery and profile selection, then PiP.
+
+## CAM-01c: local ONVIF discovery
+Bounded user-started WS-Discovery, strict correlated response parsing, same-subnet/sender endpoint check and explicit candidate selection. Manual RTSP path still required. Next: read-only GetProfiles/GetStreamUri with endpoint and XML limits; then PTZ/PiP. Prior RTSP CI dependency resolution blocked compilation. No APK.

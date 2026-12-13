@@ -1003,7 +1003,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             HomeHeader bar = findViewById(R.id.topButtons);
             configureWeatherPill();
             if (!pureAmbient) {
-                TextView cameras = addCameraPill(bar);
+                // Preserve the actual first focusable pill for the horizontal edge guard.
+                int after = homeTab != null ? bar.indexOfChild(homeTab)
+                        : btnInputs.getVisibility() == View.VISIBLE ? bar.indexOfChild(btnInputs) : -1;
+                TextView cameras = addCameraPill(bar, after + 1);
                 topAppButtons.add(cameras);
             }
             bar.fitLabels();
@@ -2304,17 +2307,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             });
             ambientTvButton = button;
         }
-        return addCameraPill(bar);
+        return addCameraPill(bar, 0);
     }
 
-    private TextView addCameraPill(HomeHeader bar) {
+    private TextView addCameraPill(HomeHeader bar, int index) {
         // Explicit shortcut only; no stream starts until the user selects a camera.
         TextView cameras = (TextView) getLayoutInflater().inflate(R.layout.tricolor_button, bar, false);
         cameras.setId(View.generateViewId());
         cameras.setText(R.string.camera_ambient_shortcut);
         cameras.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_picture, 0, 0, 0);
         cameras.setOnClickListener(v -> chooseCameraInset());
-        bar.addView(cameras, 0);
+        bar.addView(cameras, index);
         return cameras;
     }
 

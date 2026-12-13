@@ -413,6 +413,10 @@ Reviewed TvUpdates, DiskUpdates, ApkInstaller, InputPlayback, GuardKeep, SleepTi
 ## HW-09 / UI-T4 — preliminary device feedback
 Record T4 field results in docs/acceptance/T4-2026-12-14.md. First owner-reported P0 7 PASS, ARC N/A, Connect partial; actual APK SHA-256/signature discrepancy to reconcile before binding to CI #114. P1 still open. UI-T4-01 genuine translucent dock backdrop blur (API30/Lite fallback), UI-T4-02 modern clock type, UI-T4-03 adaptive Connect cards and focus redesign. Implement in Java, preserve tested flows, retest on T4 and other eligible TVs. No new APK or Kotlin yet; Winter excluded.
 
+
+## UI-T4-04/05 — dock fit and shared header shortcuts
+Pure Ambient recommendations compact; omit optional shelf when conservative height budget cannot reserve dock; cap dock top padding. Both LTR layouts expose weather and cameras. Three policy regression tests added, CI and physical retest pending. Preserve approved screensaver, no new APK. Remaining UI-T4-01/02/03 open.
+
 ## FINAL-KOTLIN — заключительный этап (решение владельца 13.12.2026)
 Owner decision 2026-12-13: Kotlin migration is the final planned development phase, strictly AFTER actual physical-TV acceptance of the Java version and remediation of discovered issues. Until that gate, continue Java/XML, including library integration and optimization. No early application-code conversion.
 - Входной критерий: завершены предыдущие работы; зафиксированы проверенная Java-версия и фактические результаты на iFFALCON iFF65Q72, iFF50Q72, TCL 32S65A (при поддержке Android 11+) и TCL Smart TV Pro / BeyondTV4 / AR04; устранены блокирующие дефекты HDMI/CEC/ARC, пульта, приложений, запуска, сна, Ambient и Connect. Если устройство не соответствует minSdk 30, явно зафиксировать несовместимость и согласовать замену тестового устройства, не снижать minSdk автоматически. CI не заменяет проверку на ТВ. Отдельная ветка миграции и сохранённый проверенный Java APK с известной подписью/ревизией.

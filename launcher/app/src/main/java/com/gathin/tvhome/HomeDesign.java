@@ -11,6 +11,19 @@ final class HomeDesign {
     static boolean showTricolorShortcut(boolean enabled, String inputId) {
         return enabled && inputId != null && !inputId.isEmpty();
     }
+    static boolean compactRecommendations(boolean ambient, boolean shortScreen) {
+        return ambient || shortScreen;
+    }
+
+    /** Keep one complete dock row before spending height on optional content. */
+    static boolean fitsCompactShelf(int available, int dock, int shelf) {
+        return available > 0 && dock > 0 && shelf > 0 && (long) dock + shelf <= available;
+    }
+
+    static int safeDockPadding(int requested, int viewport, int dock) {
+        return Math.max(0, Math.min(requested, Math.max(0, viewport - dock)));
+    }
+
     private HomeDesign() {}
 
     static boolean valid(String value) {

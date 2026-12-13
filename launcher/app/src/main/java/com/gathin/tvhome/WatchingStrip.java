@@ -68,6 +68,7 @@ final class WatchingStrip {
     private boolean observingPreviews;
     private boolean active;
     private boolean compact;
+    private boolean spaceAvailable = true;
     private boolean sharedEnabled;
     private boolean previewsEnabled;
     private boolean sharedDirty;
@@ -128,6 +129,14 @@ final class WatchingStrip {
             card.getLayoutParams().height = dp(compact ? 74 : 98);
             card.requestLayout();
         }
+        List<Watching> current = shownPreviews;
+        shownPreviews = null;
+        bind(current != null ? current : NO_PREVIEWS);
+    }
+
+    void setSpaceAvailable(boolean available) {
+        if (spaceAvailable == available) return;
+        spaceAvailable = available;
         List<Watching> current = shownPreviews;
         shownPreviews = null;
         bind(current != null ? current : NO_PREVIEWS);
@@ -202,6 +211,7 @@ final class WatchingStrip {
     }
 
     boolean focusFirst() {
+        if (!spaceAvailable) return false;
         if (focusPreview()) return true;
         return featured.getVisibility() == View.VISIBLE && featured.requestFocus();
     }
@@ -259,6 +269,18 @@ final class WatchingStrip {
         shownPreviews = previews;
         artwork.cancel();
         Intent focused = targetOf(home.getCurrentFocus());
+        if (!spaceAvailable) {
+            content.setVisibility(View.GONE);
+            if (backdrop != null) {
+                backdrop.setVisibility(View.GONE);
+                backdrop.setImageDrawable(null);
+            }
+            featured.setTag(null);
+            previewVisibility.accept(false);
+            if (focused != null) focusDown.run();
+            return;
+        }
+        content.setVisibility(View.VISIBLE);
         Watching highlight = watching != null ? watching : previews.isEmpty() ? null : previews.get(0);
         bindFeatured(highlight);
         previewVisibility.accept(highlight != null);

@@ -793,6 +793,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // A single row never shows the names under its tiles (the title above the row names the app), so the
             // 7dp gap and 22dp label item_app.xml keeps for them would only lift the row: sit it that much lower.
             if (singleRow && !cfg.alwaysShowNames) want += (int) (29 * density);
+            if (pureAmbient && MainActivity.this.dockRow) {
+                // Optional shelves/titles cannot position the first row beyond the viewport.
+                want = HomeDesign.safeDockPadding(want, h, dockRow);
+            }
             if (grid.getPaddingTop() != want) {
                 grid.setPadding(grid.getPaddingLeft(), want, grid.getPaddingRight(), grid.getPaddingBottom());
                 // When the preview expands, the previous top padding can be taller than the new grid.
@@ -994,6 +998,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         btnWeather = findViewById(R.id.btnWeather);
         View homeTab = pureAmbient ? configurePureAmbientHeader() : configureHomeHeader(cfg);
+        // Both LTR Home styles expose the same weather and camera actions.
+        if (btnWeather != null && !getResources().getBoolean(R.bool.rtl_menu_bar)) {
+            HomeHeader bar = findViewById(R.id.topButtons);
+            configureWeatherPill();
+            if (!pureAmbient) {
+                TextView cameras = addCameraPill(bar);
+                topAppButtons.add(cameras);
+            }
+            bar.fitLabels();
+        }
+        // Pure Ambient has a second header row; the optional content must fit alongside the dock.
+        watchingStrip.setCompact(HomeDesign.compactRecommendations(pureAmbient,
+                getResources().getConfiguration().screenHeightDp < 460));
         root.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             boolean shortScreen = bottom - top < Math.round(460 * density);
             if (singleDockPage) {
@@ -1010,7 +1027,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     column.setPaddingRelative(side, topInset, side, 0);
                 }
             }
-            watchingStrip.setCompact(shortScreen);
+            watchingStrip.setCompact(HomeDesign.compactRecommendations(pureAmbient, shortScreen));
+            if (pureAmbient && column != null) {
+                int headerHeight = ((View) clockBlock.getParent()).getHeight();
+                int available = column.getHeight() - column.getPaddingTop() - headerHeight;
+                int inner = Math.max(1, column.getWidth() - column.getPaddingStart()
+                        - column.getPaddingEnd() - Math.round(20 * density));
+                int width = AppAdapter.tileWidthPx(inner, COLUMNS, density);
+                int dockHeight = AppAdapter.itemHeightPx(AppAdapter.tileHeightPx(width), density)
+                        + Math.round((AppAdapter.DOCK_EXTRA_DP + AppAdapter.BOTTOM_ROOM_DP + 16) * density);
+                watchingStrip.setSpaceAvailable(HomeDesign.fitsCompactShelf(available, dockHeight,
+                        Math.round(110 * density)));
+            }
         });
         if (btnWeather != null) btnWeather.setOnClickListener(v -> showWeather());
 
@@ -2276,15 +2304,27 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             });
             ambientTvButton = button;
         }
-        // Explicit camera shortcut in Pure Ambient; no stream starts until a camera is selected.
-        TextView cameras=(TextView)getLayoutInflater().inflate(R.layout.tricolor_button,bar,false);
+        return addCameraPill(bar);
+    }
+
+    private TextView addCameraPill(HomeHeader bar) {
+        // Explicit shortcut only; no stream starts until the user selects a camera.
+        TextView cameras = (TextView) getLayoutInflater().inflate(R.layout.tricolor_button, bar, false);
         cameras.setId(View.generateViewId());
         cameras.setText(R.string.camera_ambient_shortcut);
-        cameras.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_picture,0,0,0);
-        cameras.setOnClickListener(v->chooseCameraInset());
-        bar.addView(cameras,0);
-        bar.fitLabels();
+        cameras.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_picture, 0, 0, 0);
+        cameras.setOnClickListener(v -> chooseCameraInset());
+        bar.addView(cameras, 0);
         return cameras;
+    }
+
+    private void configureWeatherPill() {
+        btnWeather.setVisibility(View.VISIBLE);
+        btnWeather.setMaxWidth(Math.round(104 * density));
+        btnWeather.setPaddingRelative(Math.round(10 * density), 0, Math.round(10 * density), 0);
+        btnWeather.setCompoundDrawablePadding(Math.round(6 * density));
+        btnWeather.setSingleLine(true);
+        btnWeather.setEllipsize(TextUtils.TruncateAt.END);
     }
 
     private View configureHomeHeader(Config cfg) {
@@ -2326,10 +2366,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         View spacer = new View(this);
         bar.addView(spacer, bar.indexOfChild(btnWeather), new LinearLayout.LayoutParams(0, 1, 1));
-        btnWeather.setVisibility(View.VISIBLE);
-        btnWeather.setMaxWidth(Math.round(104 * density));
-        btnWeather.setPaddingRelative(Math.round(10 * density), 0, Math.round(10 * density), 0);
-        btnWeather.setCompoundDrawablePadding(Math.round(6 * density));
+        configureWeatherPill();
 
         TextView settingsButton = findViewById(R.id.btnSettings);
         if (!wifiIconOnly) makeIconOnly(btnWifi);

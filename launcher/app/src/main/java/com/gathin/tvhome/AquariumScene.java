@@ -2,6 +2,7 @@ package com.gathin.tvhome;
 
 import android.graphics.Canvas;
 import android.graphics.Bitmap;
+import android.graphics.LightingColorFilter;
 import android.graphics.RectF;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -17,6 +18,7 @@ final class AquariumScene {
     private final Paint spritePaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final RectF spriteRect=new RectF();
     private final float[] spriteMesh=new float[9*5*2];
+    private final LightingColorFilter[] fishLights=new LightingColorFilter[8];
     private final Matrix matrix=new Matrix();
     private final Path body=new Path(),tail=new Path(),fin=new Path(),leaf=new Path(),ripple=new Path();
     private final boolean weak;
@@ -33,6 +35,10 @@ final class AquariumScene {
         new LinearGradient(0,-.55f,0,.55f,new int[]{0xff427e78,0xffa4cbb0,0xffd6e5cb},null,Shader.TileMode.CLAMP)};
     AquariumScene(boolean weak){
         this.weak=weak;
+        for(int i=0;i<fishLights.length;i++){
+            int red=150+i*15,green=185+i*10,blue=205+i*7;
+            fishLights[i]=new LightingColorFilter(0xff000000|(red<<16)|(green<<8)|blue,0);
+        }
         noise=weak?null:new PeriodicNoise(7319);
         int n=Math.max(AquariumMotion.caustics(weak),IndoorScenePolicy.drops(weak));
         xs=new float[n];ys=new float[n];sizes=new float[n];
@@ -57,11 +63,19 @@ final class AquariumScene {
     }
     private void floor(Canvas c,float phase){
         rect(c,sand,0,.82f,1,1);
+        caustics(c,phase);
+        for(int i=0;i<(weak?5:12);i++){
+            float x=xs[i],y=.86f+ys[i]*.11f,r=.015f*sizes[i];
+            p.setColor(i%2==0?0xff385451:0xff506a60);
+            c.drawOval(x-r,y-r*.6f,x+r,y+r*.6f,p);
+        }
+    }
+    private void caustics(Canvas c,float phase){
         for(int i=0;i<AquariumMotion.caustics(weak);i++){
             float x=xs[i]+.025f*AtmospherePolicy.wave(phase,8+i%4,ys[i]*7);
             float y=.825f+ys[i]*.17f,w=.025f+ys[i]*.06f;
             float arch=.009f;
-            int alpha=24+Math.round(20*(1+AtmospherePolicy.wave(phase,15,xs[i]*8)));
+            int alpha=12+Math.round(65*AmbientLightMotion.caustic(phase,x,.45f));
             if(noise!=null){
                 float bend=noise.sample(phase,11+i%5,xs[i]+ys[i]*.53);
                 w*=1f+.16f*bend;arch*=1f+.30f*bend;
@@ -70,11 +84,6 @@ final class AquariumScene {
             ripple.rewind();ripple.moveTo(x-w,y);ripple.quadTo(x,y-arch,x+w,y);
             p.setColor(0xffb7e5cd);p.setAlpha(alpha);
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.0015f);c.drawPath(ripple,p);p.setStyle(Paint.Style.FILL);
-        }
-        for(int i=0;i<(weak?5:12);i++){
-            float x=xs[i],y=.86f+ys[i]*.11f,r=.015f*sizes[i];
-            p.setColor(i%2==0?0xff385451:0xff506a60);
-            c.drawOval(x-r,y-r*.6f,x+r,y+r*.6f,p);
         }
     }
     private void plants(Canvas c,float phase,boolean front){
@@ -141,7 +150,10 @@ final class AquariumScene {
             spriteMesh[k]=-1+2*u;
             spriteMesh[k+1]=-1+2*v+beat*.55f*tailWeight*tailWeight;
         }
+        int lightIndex=Math.round(7*AmbientLightMotion.caustic(phase,xx,yy));
+        spritePaint.setColorFilter(fishLights[lightIndex]);
         c.drawBitmapMesh(sprite,8,4,spriteMesh,0,null,0,spritePaint);
+        spritePaint.setColorFilter(null);
         c.restoreToCount(saved);
     }
     private void photoPlants(Canvas c,float phase,Bitmap sprite,boolean front){
@@ -161,7 +173,7 @@ final class AquariumScene {
         plants(c,phase,true);bubbles(c,phase,aspect);
     }
     void drawPhotoOverlay(Canvas c,float phase,float aspect,Bitmap[] sprites){
-        light(c,phase);
+        light(c,phase);caustics(c,phase);
         photoPlants(c,phase,sprites[3],false);
         for(int i=0;i<AquariumMotion.fish(weak);i++)photoFish(c,phase,aspect,i,sprites[i%3]);
         photoPlants(c,phase,sprites[3],true);

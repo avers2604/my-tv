@@ -74,7 +74,7 @@ final class TvBackup {
     }
 
     private static AtomicFile rollbackFile(Context context){
-        return new AtomicFile(new File(context.getFilesDir(),"portable-settings-before-import.json"));
+        return new AtomicFile(new File(context.getFilesDir(),"portable-settings-before-import.v1"));
     }
 
     static synchronized void importSettings(Context context, Uri document, SharedPreferences preferences) throws Exception {
@@ -88,23 +88,22 @@ final class TvBackup {
         // Refuse to modify settings if the existing portable snapshot cannot be validated or saved.
         prepare(previous,preferences,PortableRollback.absent(previous,allowed));
         byte[] bytes=previous.toString().getBytes(StandardCharsets.UTF_8);
-        if(bytes.length>16_384)throw new IOException("Snapshot too large");
+        byte[] packet=RollbackEnvelope.seal(bytes);
         AtomicFile file=rollbackFile(context);
         FileOutputStream stream=file.startWrite();
         try{
-            stream.write(bytes);
+            stream.write(packet);
             file.finishWrite(stream);
         }catch(Exception failure){
             file.failWrite(stream);
             throw failure;
         }
-        JSONObject saved=read(file.openRead());
-        if(!previous.toString().equals(saved.toString()))throw new IOException("Unable to verify saved snapshot");
+        if(!Arrays.equals(bytes,RollbackEnvelope.open(file.openRead())))throw new IOException("Unable to verify saved snapshot");
         if(!change.commit())throw new IOException("Unable to save settings");
     }
 
     static synchronized void restorePrevious(Context context,SharedPreferences preferences)throws Exception{
-        JSONObject data=read(rollbackFile(context).openRead());
+        JSONObject data=new JSONObject(new String(RollbackEnvelope.open(rollbackFile(context).openRead()),StandardCharsets.UTF_8));
         Set<String> absent=PortableRollback.absent(data,portableKeys());
         if(!prepare(data,preferences,absent).commit())throw new IOException("Unable to restore settings");
     }

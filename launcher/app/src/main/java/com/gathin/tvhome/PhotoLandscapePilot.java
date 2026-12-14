@@ -319,8 +319,10 @@ final class PhotoLandscapePilot {
                 c.restoreToCount(heat);
             }
         }else if(wanted.water!=null){
-            PhotoWaterMotion.mesh(wanted.water,vertices,columns,rows,phase,strength);
-            c.drawBitmapMesh(loaded.base,columns,rows,vertices,0,null,0,paint);
+            if(strength>0){
+                PhotoWaterMotion.mesh(wanted.water,vertices,columns,rows,phase,strength);
+                c.drawBitmapMesh(loaded.base,columns,rows,vertices,0,null,0,paint);
+            }else c.drawBitmap(loaded.base,null,unitRect,paint);
         }else{
             c.drawBitmap(loaded.base,null,unitRect,paint);
             for(int band=0;band<2;band++){

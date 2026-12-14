@@ -1,6 +1,6 @@
 package com.gathin.tvhome;
 
-/** Last explicitly requested benchmark, in memory only. Never transmitted or persisted. */
+/** Last explicitly requested benchmark, held in memory. Summary is also written to local logcat on completion; no transmission. */
 final class AmbientBenchmark {
     private AmbientBenchmark(){}
     static volatile Report last;

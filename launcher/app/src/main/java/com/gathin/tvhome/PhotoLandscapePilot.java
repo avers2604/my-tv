@@ -25,6 +25,7 @@ final class PhotoLandscapePilot {
     private final float[] vertices;
     private Loaded loaded;
     private Profile wanted;
+    private LandscapeSeason wantedSeason=LandscapeSeason.NEUTRAL;
     private final RectF unitRect=new RectF(0,0,1,1);
     private boolean visible,busy,attempted;
     private int generation;
@@ -79,24 +80,30 @@ final class PhotoLandscapePilot {
             default:return null;
         }
     }
-    void update(LiveSceneOptions.Scene scene,boolean active){
+    void update(LiveSceneOptions.Scene scene,boolean active,LandscapeSeason season){
         Profile next=profile(scene);
+        LandscapeSeason nextSeason=next!=null&&PhotoSeasonPixels.supports(next.file)&&season!=null
+            ?season:LandscapeSeason.NEUTRAL;
         if(next!=wanted){
             clear();
-            wanted=next;
+            wanted=next;wantedSeason=nextSeason;
+        }else if(nextSeason!=wantedSeason){
+            // Preserve the last registered frame while the same master is decoded with the new grade.
+            wantedSeason=nextSeason;generation++;attempted=false;
         }
         visible=active&&wanted!=null;request();
     }
     void clear(){
         if(wanted!=null||loaded!=null||attempted)generation++;
-        wanted=null;visible=false;attempted=false;loaded=null;
+        wanted=null;wantedSeason=LandscapeSeason.NEUTRAL;visible=false;attempted=false;loaded=null;
     }
     private void request(){
-        if(wanted==null||!visible||busy||attempted||loaded!=null)return;
+        if(wanted==null||!visible||busy||attempted)return;
         attempted=true;busy=true;int token=generation;
         Profile requested=wanted;
+        LandscapeSeason requestedSeason=wantedSeason;
         new Thread(()->{
-            Loaded result=load(requested);
+            Loaded result=load(requested,requestedSeason);
             main.post(()->{
                 busy=false;
                 if(token==generation&&wanted==requested){
@@ -133,11 +140,11 @@ final class PhotoLandscapePilot {
         }
         return new String(result);
     }
-    private Loaded load(Profile profile){
+    private Loaded load(Profile profile,LandscapeSeason season){
         try{
             File directory=Config.dir(context);
             if(directory==null)return null;
-            if(profile.domestic())return loadDomestic(directory,profile);
+            if(profile.domestic())return loadDomestic(directory,profile,season);
             String relative="photo-pilot/"+(weak?"lite/":"full/")+profile.file+".webp";
             File file=new File(directory,relative);
             File expected=new File(directory.getCanonicalFile(),relative);
@@ -163,12 +170,12 @@ final class PhotoLandscapePilot {
             options.inPreferredColorSpace=android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB);
             Bitmap decoded=BitmapFactory.decodeByteArray(data,0,data.length,options);
             if(decoded==null)return null;
-            if(profile.light==null)return new Loaded(decoded,null);
+            if(profile.light==null)return new Loaded(applySeason(directory,profile,season,decoded,sha256(data)),null);
             return new Loaded(decoded,lightLayers(decoded,profile.light));
         }catch(Exception|OutOfMemoryError unavailable){return null;}
     }
     // Explicit, local-only test pack. Not enabled by the existing reference-only photo ZIP.
-    private Loaded loadDomestic(File directory,Profile profile)throws Exception{
+    private Loaded loadDomestic(File directory,Profile profile,LandscapeSeason season)throws Exception{
         String relative="photo-domestic-test/"+(weak?"lite":"full");
         File root=new File(directory,relative);
         if(!root.getCanonicalFile().equals(new File(directory.getCanonicalFile(),relative)))return null;
@@ -176,8 +183,10 @@ final class PhotoLandscapePilot {
         Bitmap[] sprites=null;
         boolean complete=false;
         try{
-            base=decodeDomestic(root,profile.file+".webp",weak?960:1600,weak?540:900,LIMIT,false);
+            byte[] master=PhotoDomesticAssets.read(root,profile.file+".webp",LIMIT);
+            base=decodeDomestic(master,weak?960:1600,weak?540:900,false);
             if(base==null)return null;
+            if(profile==Profile.WINDOW)base=applySeason(directory,profile,season,base,sha256(master));
             if(profile==Profile.AQUARIUM){
                 sprites=new Bitmap[4];
                 for(int i=0;i<3;i++){
@@ -197,7 +206,9 @@ final class PhotoLandscapePilot {
         }
     }
     private Bitmap decodeDomestic(File root,String name,int w,int h,int limit,boolean sprite){
-        byte[] data=PhotoDomesticAssets.read(root,name,limit);
+        return decodeDomestic(PhotoDomesticAssets.read(root,name,limit),w,h,sprite);
+    }
+    private Bitmap decodeDomestic(byte[] data,int w,int h,boolean sprite){
         if(data==null)return null;
         BitmapFactory.Options options=new BitmapFactory.Options();
         options.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(data,0,data.length,options);
@@ -210,6 +221,35 @@ final class PhotoLandscapePilot {
             bitmap.recycle();return null;
         }
         return bitmap;
+    }
+    // Local masks bind to the exact encoded master, and are never inferred from an unrelated image.
+    private Bitmap applySeason(File directory,Profile profile,LandscapeSeason season,Bitmap base,String digest){
+        if(season==LandscapeSeason.NEUTRAL||!PhotoSeasonPixels.supports(profile.file))return base;
+        Bitmap mask=null,graded=null;
+        try{
+            String relative="photo-season-test/"+(weak?"lite":"full");
+            File root=new File(directory,relative);
+            if(!root.getCanonicalFile().equals(new File(directory.getCanonicalFile(),relative)))return base;
+            int w=base.getWidth(),h=base.getHeight();
+            mask=decodeDomestic(root,profile.file+"-"+digest+"-mask.webp",w,h,LIMIT,false);
+            if(mask==null)return base;
+            graded=base.copy(Bitmap.Config.ARGB_8888,true);
+            if(graded==null)return base;
+            int[] row=new int[w],weights=new int[w];
+            for(int y=0;y<h;y++){
+                base.getPixels(row,0,w,0,y,w,1);mask.getPixels(weights,0,w,0,y,w,1);
+                for(int x=0;x<w;x++){
+                    row[x]=PhotoSeasonPixels.apply(profile.file,season.ordinal(),row[x],weights[x],
+                        (x+.5f)/w,(y+.5f)/h);
+                }
+                graded.setPixels(row,0,w,0,y,w,1);
+            }
+            Bitmap result=graded;graded=null;base.recycle();return result;
+        }catch(Exception|OutOfMemoryError unavailable){return base;}
+        finally{
+            if(mask!=null)mask.recycle();
+            if(graded!=null)graded.recycle();
+        }
     }
     Bitmap[] aquariumSprites(){
         return wanted==Profile.AQUARIUM&&loaded!=null?loaded.sprites:null;

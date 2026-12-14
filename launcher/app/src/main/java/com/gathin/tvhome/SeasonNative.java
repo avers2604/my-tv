@@ -15,6 +15,7 @@ final class SeasonNative {
             catch(LinkageError|SecurityException unavailable){return false;}
         }
     }
+    static boolean available(){return Loader.AVAILABLE;}
     static native int gradeNative(ByteBuffer pixels,ByteBuffer mask,int scene,int season,
                                   int width,int height,int start,int rows);
     static final class Session {

@@ -6,6 +6,7 @@ on:
       - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoSeasonPixels.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoNatureMotion.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/WeatherParticleMotion.java'
+      - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoWaterMotion.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/AtmospherePolicy.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/NaturalMotion.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/ArtisticScenePolicy.java'
@@ -16,6 +17,7 @@ on:
       - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoSeasonPixels.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoNatureMotion.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/WeatherParticleMotion.java'
+      - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoWaterMotion.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/AtmospherePolicy.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/NaturalMotion.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/ArtisticScenePolicy.java'
@@ -104,6 +106,26 @@ jobs:
               assert delta <= 1e-6, (i,j,r)
               maximum = max(maximum, delta)
           print(f"{expected} coordinates: maximum circular difference {maximum:.9g}")
+          PY
+      - name: Compare water meshes with the production Java kernel
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/mytv-compute"
+          javac -d "$out" launcher/app/src/main/java/com/gathin/tvhome/PhotoWaterMotion.java experiments/compute/season-reference/PhotoWaterParity.java
+          java -cp "$out" com.gathin.tvhome.PhotoWaterParity > "$out/water-java.bin"
+          (cd experiments/compute && cargo run --release --example water_parity --locked --offline) > "$out/water-rust.bin"
+          python3 - "$out/water-java.bin" "$out/water-rust.bin" <<'PY'
+          import math, pathlib, struct, sys
+          a,b=[pathlib.Path(p).read_bytes() for p in sys.argv[1:]]
+          expected=3*32*2*(13*9+25*17+33*25)
+          assert len(a)==len(b)==expected*4
+          maximum=0.0
+          for i,((j,),(r,)) in enumerate(zip(struct.iter_unpack(">f",a),struct.iter_unpack(">f",b))):
+              assert math.isfinite(j) and math.isfinite(r)
+              delta=abs(j-r)
+              assert delta<=1e-6,(i,j,r)
+              maximum=max(maximum,delta)
+          print(f"{expected} water coordinates: max difference {maximum:.9g}")
           PY
       - name: Host timing report (informational, not a release gate for speed)
         working-directory: experiments/compute

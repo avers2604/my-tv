@@ -3,6 +3,7 @@
 //! No Android/JNI, allocations, global state, threads, or external dependencies in the kernel.
 
 pub mod field;
+pub mod season;
 
 pub const MAX_SIDE: usize = 8192;
 pub const MAX_PIXELS: usize = 8_400_000;

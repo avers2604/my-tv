@@ -4,7 +4,7 @@ package com.gathin.tvhome;
 final class AmbientAdaptiveQuality {
     private static final int[] PERIODS={33,50,66,100,200};
     private final int baseline;
-    private int tier,floor,bad,good;
+    private int tier,floor,bad,good,thermalFloor;
     private long healthySince=-1;
     AmbientAdaptiveQuality(boolean weak){baseline=weak?2:0;tier=floor=baseline;}
     int tier(){return tier;}
@@ -19,7 +19,8 @@ final class AmbientAdaptiveQuality {
     void breakSequence(){bad=good=0;healthySince=-1;}
     /** Android thermal statuses: 0 none, 1 light, 2 moderate, 3 severe, 4+ critical. */
     void conditions(int thermal,boolean saver,boolean lowMemory){
-        int thermalFloor=thermal>=4?4:thermal==3?3:thermal==2?2:thermal==1?1:0;
+        // An unavailable reading must not be interpreted as a cooled device.
+        if(thermal>=0&&thermal<=6)thermalFloor=Math.min(4,thermal);
         int next=Math.max(baseline,Math.max(thermalFloor,(saver||lowMemory)?2:0));
         if(next!=floor){floor=next;breakSequence();}
         if(tier<floor){tier=floor;breakSequence();}

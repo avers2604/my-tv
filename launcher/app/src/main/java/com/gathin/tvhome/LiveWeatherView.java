@@ -334,16 +334,7 @@ final class LiveWeatherView extends View {
         wind=WeatherMotion.approach(wind,target.wind,2*delta);
         for(int i=0;i<(weak?3:7);i++)cloudX[i]=wrap(cloudX[i]+dt*(0.003f+wind*0.02f)*speed[i]);
         for(int i=0;i<(weak?3:6);i++)fogX[i]=wrap(fogX[i]+dt*(0.004f+wind*0.013f)*speed[i]);
-        for(int i=0;i<px.length;i++){
-            if(rain>0){rainX[i]=wrap(rainX[i]+dt*wind*0.18f*speed[i]);rainY[i]=wrap(rainY[i]+dt*0.55f*speed[i]);}
-            if(snow>0){
-                int layer=i%3;
-                float depth=NaturalMotion.snowSpeed(layer);
-                float drift=.012f*AtmospherePolicy.wave(landscapePhase,6+i%5,px[i]*6);
-                snowX[i]=wrap(snowX[i]+dt*(drift+wind*.055f*depth)*speed[i]);
-                snowY[i]=wrap(snowY[i]+dt*.045f*depth*speed[i]);
-            }
-        }
+        WeatherParticleMotion.advance(px,speed,rainX,rainY,snowX,snowY,dt,landscapePhase,wind,rain>0,snow>0);
     }
     private void skyLayer(Canvas canvas,Shader shader,float opacity){
         paint.setShader(shader);paint.setAlpha(Math.round(255*opacity));canvas.drawRect(0,0,1,1,paint);paint.setShader(null);

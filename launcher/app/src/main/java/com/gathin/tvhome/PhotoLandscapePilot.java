@@ -110,10 +110,14 @@ final class PhotoLandscapePilot {
             Loaded result=load(requested,requestedSeason);
             main.post(()->{
                 busy=false;
-                if(token==generation&&wanted==requested){
+                if(token==generation&&wanted==requested&&visible){
                     loaded=result;
-                    if(visible)redraw.run();
-                }else if(result!=null)result.discard();
+                    redraw.run();
+                }else{
+                    // A hidden window keeps only its already-displayed frame, not a fresh decode.
+                    if(result!=null)result.discard();
+                    if(token==generation&&wanted==requested)attempted=false;
+                }
                 request();
             });
         },"mytv-photo-landscape").start();

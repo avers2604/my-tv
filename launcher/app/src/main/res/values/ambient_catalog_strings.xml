@@ -45,4 +45,5 @@
     <string name="ambient_benchmark_long_result">%1$s · %2$s · %3$s\nView: %4$d × %5$d\nDraws: %6$d · regular rate: %7$.1f/s · target: %8$.1f/s\nCPU: mean %9$.2f ms · p95: %10$s ms\nStalls &gt;500 ms: %11$d (%12$d ms)\nJava start/end/peak: %13$s MiB\nNative start/end/peak: %14$s MiB\nMin available RAM: %15$s MiB · max thermal status: %16$s\nTiers (30/20/15/10/5): %17$s\nTier changes: %18$d · scene changes: %19$d\nMemory samples: %20$d · saver: %21$d · low RAM: %22$d</string>
     <string name="ambient_benchmark_unknown">n/a</string>
     <string name="ambient_effect_safe">Safe mode (static background)</string>
+    <string name="ambient_benchmark_safe_mode">Turn off safe mode in live effect settings before testing.</string>
 </resources>

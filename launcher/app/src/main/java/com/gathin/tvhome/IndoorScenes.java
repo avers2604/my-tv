@@ -28,7 +28,7 @@ final class IndoorScenes {
     private final boolean weak;
     private final FlameNoise flameNoise;
     private final float[] emberX,emberY,emberR;
-    private final float[] sparkFrame;
+    private final float[] sparkFrame,glassFrame;
     private final Path[] bark=new Path[4];
     private final float[] x,y,size;
     private final Shader firebox=new LinearGradient(0,0,0,1,0xff090708,0xff2b1510,Shader.TileMode.CLAMP);
@@ -47,7 +47,7 @@ final class IndoorScenes {
         flameNoise=weak?null:new FlameNoise(129);
         flames=IndoorScenePolicy.flames(weak);
         sparkFrame=new float[flames*2*4];
-        int n=IndoorScenePolicy.drops(weak);x=new float[n];y=new float[n];size=new float[n];
+        int n=IndoorScenePolicy.drops(weak);x=new float[n];y=new float[n];size=new float[n];glassFrame=new float[8*n];
         Random rng=new Random(129);
         for(int i=0;i<n;i++){x[i]=rng.nextFloat();y[i]=rng.nextFloat();size[i]=.6f+rng.nextFloat();}
         int embers=weak?24:72;
@@ -199,11 +199,13 @@ final class IndoorScenes {
                     float twig=.012f*reach*(1-.18f*j);
                     frostBranch.moveTo(bx,by);frostBranch.lineTo(bx+sign*twig,by-twig);
                     frostBranch.moveTo(bx,by);frostBranch.lineTo(bx+sign*twig,by+twig);
-                    if(!weak&&frost>.35f){
+                    if(!weak){
+                        p.setAlpha(Math.round(125*frost));
                         for(int side=-1;side<=1;side+=2){
                             float tx=bx+sign*twig*.55f,ty=by+side*twig*.55f;
+                            float fine=twig*DomesticMotion.frost((frost-.25f)/.75f);
                             frostBranch.moveTo(tx,ty);
-                            frostBranch.lineTo(tx+sign*twig*.37f,ty+side*twig*.45f);
+                            frostBranch.lineTo(tx+sign*fine*.37f,ty+side*fine*.45f);
                         }
                     }
                 }
@@ -211,21 +213,19 @@ final class IndoorScenes {
             }
             p.setStyle(Paint.Style.FILL);
         }
+        GlassDropBatch.fill(x,y,size,x.length,phase,rain,aspect,glassFrame);
         for(int i=0;i<x.length;i++){
-            float t=IndoorScenePolicy.progress(phase,23+i%9,y[i]);
-            float opacity=FireGlassMotion.dropAlpha(rain,t,i/(float)x.length);
+            int k=i*8;
+            float opacity=glassFrame[k+4];
             if(opacity<=0)continue;
             boolean bead=i%3==0;
-            float travel=NaturalMotion.runoff(t,i%3);
-            float xx=.035f+x[i]*.93f+.002f*wave(phase,13,x[i]*6),
-                yy=.03f+(bead?y[i]:travel)*.94f;
-            float r=.002f*size[i]*(bead?.75f:1.35f),ry=r*aspect*(bead?1:1.15f+t*.65f);
+            float xx=glassFrame[k],yy=glassFrame[k+1],r=glassFrame[k+2],ry=glassFrame[k+3];
             // Local optical approximation: sample the photographic outdoor view under a curved drop.
             // Full profile only, at most fourteen small lenses. No intermediate bitmap or readback.
             if(view!=null&&!weak&&i<14&&opacity>.15f){
                 int bw=view.getWidth(),bh=view.getHeight();
-                int cx=Math.round(xx*bw),cy=Math.round((yy+.009f)*bh);
-                int hw=Math.max(2,Math.round(r*bw*3)),hh=Math.max(2,Math.round(ry*bh*3));
+                int cx=Math.round(xx*bw),cy=Math.round((yy+glassFrame[k+7])*bh);
+                int hw=Math.max(2,Math.round(r*bw*(bead?2.2f:3f))),hh=Math.max(2,Math.round(ry*bh*3));
                 lensSource.set(Math.max(0,cx-hw),Math.max(0,cy-hh),Math.min(bw,cx+hw),Math.min(bh,cy+hh));
                 if(!lensSource.isEmpty()){
                     lensTarget.set(xx-r,yy-ry,xx+r,yy+ry);
@@ -243,9 +243,14 @@ final class IndoorScenes {
             c.drawOval(xx-r*.65f,yy-ry*.68f,xx+r*.65f,yy+ry*.75f,p);
             p.setColor(0xfff0f8ff);p.setAlpha(Math.round(165*opacity));
             c.drawOval(xx-r*.55f,yy-ry*.65f,xx-r*.08f,yy-ry*.12f,p);
+            if(!weak){
+                p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.0005f);
+                p.setColor(0xffe6f5fb);p.setAlpha(Math.round(92*opacity));
+                c.drawArc(xx-r*.79f,yy-ry*.82f,xx+r*.79f,yy+ry*.82f,25,78,false,p);
+                p.setStyle(Paint.Style.FILL);
+            }
             if(!bead&&(!weak||i%2==0)){
-                float top=Math.max(.025f,yy-ry-.07f*size[i]*travel);
-                float curve=.002f*wave(phase,7+i%4,x[i]*6);
+                float top=glassFrame[k+5],curve=glassFrame[k+6];
                 runoffTrail.rewind();runoffTrail.moveTo(xx,yy-ry);
                 runoffTrail.quadTo(xx+curve,(yy-ry+top)*.5f,xx+curve*.4f,top);
                 p.setStyle(Paint.Style.STROKE);

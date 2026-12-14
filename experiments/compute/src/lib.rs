@@ -9,6 +9,7 @@ pub mod weather;
 pub mod water;
 pub mod fire;
 pub mod aquarium;
+pub mod glass;
 
 pub const MAX_SIDE: usize = 8192;
 pub const MAX_PIXELS: usize = 8_400_000;

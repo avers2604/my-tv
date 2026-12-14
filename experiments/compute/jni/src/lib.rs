@@ -100,3 +100,45 @@ mod season_boundary_tests{
         assert_eq!(pixels,[0xff3f812b;12]);
     }
 }
+
+
+/// Cloud-frame boundary. Caller guarantees initialized disjoint aligned allocations,
+/// with exclusive output access during the call. No retained pointers.
+/// # Safety
+/// Both allocations must remain live for len u32 elements throughout the call.
+#[no_mangle]
+pub unsafe extern "C" fn mytv_sky_frame(mask:*const u32,out:*mut u32,len:usize,
+    width:u32,height:u32,frame:i32)->i32{
+    use mytv_compute_prototype::sky::fill_frame;
+    if width==0||width>320||height==0||height>180||!(0..8).contains(&frame)||
+        len!=width as usize*height as usize||mask.is_null()||out.is_null(){return 1;}
+    let a=mask as usize;let b=out as usize;
+    if a%4!=0||b%4!=0{return 1;}
+    let Some(a_end)=a.checked_add(len*4) else{return 1};
+    let Some(b_end)=b.checked_add(len*4) else{return 1};
+    if a<b_end&&b<a_end{return 1;}
+    match catch_unwind(AssertUnwindSafe(||{
+        // SAFETY: caller provides live disjoint buffers; checked bounds/alignment above.
+        let source=unsafe{slice::from_raw_parts(mask,len)};
+        let target=unsafe{slice::from_raw_parts_mut(out,len)};
+        fill_frame(source,width as usize,height as usize,frame,target)
+    })){Ok(Ok(()))=>0,Ok(Err(_))=>1,Err(_)=>2}
+}
+
+#[cfg(test)]
+mod sky_boundary_tests{
+    use super::*;
+    #[test] fn sky_rejects_bad_buffers_and_matches_core(){
+        let mask=[0,0x00ff0000,0xff800000,0xffff0000];let mut out=[7u32;4];
+        unsafe{
+            assert_eq!(mytv_sky_frame(mask.as_ptr(),out.as_mut_ptr(),3,2,2,0),1);
+            assert_eq!(mytv_sky_frame(out.as_ptr(),out.as_mut_ptr(),4,2,2,0),1);
+            assert_eq!(mytv_sky_frame(mask.as_ptr(),out.as_mut_ptr(),4,2,2,8),1);
+            assert_eq!(out,[7;4]);
+            assert_eq!(mytv_sky_frame(mask.as_ptr(),out.as_mut_ptr(),4,2,2,0),0);
+        }
+        let mut expected=[0;4];
+        mytv_compute_prototype::sky::fill_frame(&mask,2,2,0,&mut expected).unwrap();
+        assert_eq!(out,expected);
+    }
+}

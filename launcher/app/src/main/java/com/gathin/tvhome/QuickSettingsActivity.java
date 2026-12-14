@@ -375,11 +375,12 @@ public final class QuickSettingsActivity extends Activity {
     }
 
     private void showLiveEffects(SharedPreferences choices){
-        String[] keys={LiveSceneOptions.WEATHER,LiveSceneOptions.DAYLIGHT,LiveSceneOptions.SEASON,LiveSceneOptions.WIND,GpuScenePolicy.KEY};
+        String[] keys={LiveSceneOptions.WEATHER,LiveSceneOptions.DAYLIGHT,LiveSceneOptions.SEASON,LiveSceneOptions.WIND,GpuScenePolicy.KEY,AmbientSafety.KEY};
         CharSequence[] labels={getString(R.string.ambient_effect_weather),getString(R.string.ambient_effect_daylight),
-            getString(R.string.ambient_effect_season),getString(R.string.ambient_effect_wind),getString(R.string.ambient_effect_gpu)};
+            getString(R.string.ambient_effect_season),getString(R.string.ambient_effect_wind),getString(R.string.ambient_effect_gpu),
+            getString(R.string.ambient_effect_safe)};
         boolean[] selected=new boolean[keys.length];
-        for(int i=0;i<keys.length;i++)selected[i]=choices.getBoolean(keys[i],true);
+        for(int i=0;i<keys.length;i++)selected[i]=choices.getBoolean(keys[i],!AmbientSafety.KEY.equals(keys[i]));
         new AlertDialog.Builder(this).setTitle(R.string.ambient_effects)
             .setMultiChoiceItems(labels,selected,(dialog,index,checked)->selected[index]=checked)
             .setPositiveButton(android.R.string.ok,(dialog,which)->{

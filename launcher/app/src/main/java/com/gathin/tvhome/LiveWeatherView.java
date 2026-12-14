@@ -371,10 +371,10 @@ final class LiveWeatherView extends View {
             aquarium.draw(canvas,landscapePhase,w/h);
         }else if(selectedScene.artistic()&&artistic!=null){
             switch(selectedScene){
-                case AURORA:gpuUsed=artistic.aurora(canvas,landscapePhase,w/h,quality.expensive()?gpuAurora:null);break;
+                case AURORA:gpuUsed=artistic.aurora(canvas,landscapePhase,w/h,gpuAurora);break;
                 case SPACE:artistic.space(canvas,landscapePhase,w/h);break;
                 default:
-                    gpuUsed=quality.expensive()&&gpuAbstract!=null&&gpuAbstract.draw(canvas,landscapePhase,w/h);
+                    gpuUsed=gpuAbstract!=null&&gpuAbstract.draw(canvas,landscapePhase,w/h);
                     if(!gpuUsed)
                         artistic.abstractScene(canvas,landscapePhase);
             }

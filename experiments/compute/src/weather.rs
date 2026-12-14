@@ -6,7 +6,11 @@ use std::f64::consts::PI;
 pub struct Particle {pub rx:f32,pub ry:f32,pub sx:f32,pub sy:f32}
 
 fn finite(v:f32,fallback:f32)->f32{if v.is_finite(){v}else{fallback}}
-fn wrap(v:f32)->f32{if v.is_finite(){v-v.floor()}else{0.0}}
+fn wrap(v:f32)->f32{
+    if !v.is_finite(){return 0.0;}
+    let wrapped=v-v.floor();
+    if wrapped>=1.0{0.0}else{wrapped}
+}
 fn wave(phase:f32,cycles:usize,offset:f32)->f32{
     (2.0*PI*f64::from(phase)*cycles as f64/600.0+f64::from(offset)).sin() as f32
 }
@@ -51,6 +55,7 @@ mod tests{
         advance(&[0.0;3],&[1.0;3],&mut out,0.25,0.0,0.0,false,false).unwrap();
         assert_eq!(out,[p;3]);
     }
+    #[test] fn subpixel_wrap(){assert_eq!(wrap(-1e-9),0.0);}
     #[test] fn depth_wrap_and_long_run(){
         let mut out=[Particle{rx:0.0,ry:0.0,sx:0.0,sy:0.0};3];
         advance(&[0.1,0.2,0.3],&[1.0;3],&mut out,0.1,0.0,0.0,false,true).unwrap();

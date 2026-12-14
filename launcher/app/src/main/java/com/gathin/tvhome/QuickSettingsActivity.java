@@ -362,6 +362,10 @@ public final class QuickSettingsActivity extends Activity {
         }
         new AlertDialog.Builder(this).setTitle(R.string.ambient_benchmark).setMessage(message)
             .setPositiveButton(R.string.ambient_benchmark_run,(d,w)->{
+                if(getSharedPreferences(Config.SETTINGS_NAME,MODE_PRIVATE).getBoolean(AmbientSafety.KEY,false)){
+                    Toast.makeText(this,R.string.ambient_benchmark_safe_mode,Toast.LENGTH_LONG).show();
+                    return;
+                }
                 LiveSceneOptions.Scene[] scenes=LiveSceneOptions.Scene.values();
                 new AlertDialog.Builder(this).setTitle(R.string.ambient_benchmark_run)
                     .setItems(liveLabels(),(dialog,index)->{

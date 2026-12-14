@@ -40,6 +40,8 @@ public class ClockActivity extends Activity {
         selectedScene=selected;
         preview=getIntent().getBooleanExtra(EXTRA_PREVIEW,false)&&LiveSceneOptions.isScene(selected);
         boolean benchmark=getIntent().getBooleanExtra(EXTRA_BENCHMARK,false)&&LiveSceneOptions.isScene(selected);
+        // Only the owner-started diagnostic session keeps its foreground window awake.
+        if(benchmark)getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         sceneOnly=preview||benchmark||LiveSceneOptions.sceneOnly(selected);
         if(sceneOnly)findViewById(R.id.dreamContent).setVisibility(View.GONE);
         if(LiveSceneOptions.isScene(selected)){

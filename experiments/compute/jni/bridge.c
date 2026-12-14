@@ -49,3 +49,25 @@ JNIEXPORT jint JNICALL Java_com_gathin_tvhome_SeasonNative_gradeNative(JNIEnv *e
     return (jint)mytv_season_band(p,m,count,(uint32_t)profile,(uint32_t)season,
         (uint32_t)width,(uint32_t)height,(uint32_t)start,(uint32_t)rows);
 }
+
+
+extern int32_t mytv_sky_frame(const uint32_t *,uint32_t *,size_t,uint32_t,uint32_t,int32_t);
+JNIEXPORT jint JNICALL Java_com_gathin_tvhome_SkyNative_fillNative(JNIEnv *env,jclass unused,
+        jobject mask,jobject out,jint width,jint height,jint frame){
+    (void)unused;
+    if(!mask||!out||width<1||width>320||height<1||height>180||frame<0||frame>=8)return 1;
+    size_t count=(size_t)width*(size_t)height;
+    if((*env)->GetDirectBufferCapacity(env,mask)!=(jlong)(count*4)||
+       (*env)->GetDirectBufferCapacity(env,out)!=(jlong)(count*4))return 1;
+    const uint32_t *m=(const uint32_t *)(*env)->GetDirectBufferAddress(env,mask);
+    uint32_t *p=(uint32_t *)(*env)->GetDirectBufferAddress(env,out);
+    if(!m||!p)return 1;
+    jclass cls=(*env)->GetObjectClass(env,out);
+    if(!cls)return 1;
+    jmethodID ro=(*env)->GetMethodID(env,cls,"isReadOnly","()Z");
+    if(!ro){(*env)->DeleteLocalRef(env,cls);return 1;}
+    jboolean readonly=(*env)->CallBooleanMethod(env,out,ro);
+    (*env)->DeleteLocalRef(env,cls);
+    if((*env)->ExceptionCheck(env)||readonly)return 1;
+    return (jint)mytv_sky_frame(m,p,count,(uint32_t)width,(uint32_t)height,(int32_t)frame);
+}

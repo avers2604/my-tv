@@ -66,7 +66,7 @@ final class HomeStartupGuard {
             context.getSharedPreferences(Config.SETTINGS_NAME,Context.MODE_PRIVATE)
                 .edit().putBoolean(AmbientSafety.KEY,true).commit();
         }catch(RuntimeException unavailable){}
-        AmbientFaultReporter.report(AmbientFaultHistory.Component.HOME_STARTUP,null);
+        AmbientFaultReporter.report(context,AmbientFaultHistory.Component.HOME_STARTUP,null);
         android.util.Log.w("MyTvAmbientSafe","Home live backdrop startup disabled");
     }
 }

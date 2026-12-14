@@ -21,6 +21,12 @@ final class WaterAtmosphere {
         new int[]{0xa7e3edf5,0x60c6d6e0,0x00aebdca},new float[]{0,.48f,1},Shader.TileMode.CLAMP);
     private final Shader darkCloud=new RadialGradient(0,0,1,
         new int[]{0x9b344b62,0x542c3f56,0x002c3f56},null,Shader.TileMode.CLAMP);
+    private final Shader fogBank=new RadialGradient(0,0,1,
+        new int[]{0x80b5cbd6,0x459cb7c7,0x009cb7c7},new float[]{0,.38f,1},Shader.TileMode.CLAMP);
+    private final Shader cloudRim=new RadialGradient(0,0,1,
+        new int[]{0x95f6fbff,0x36e9f1f8,0x00e9f1f8},new float[]{0,.45f,1},Shader.TileMode.CLAMP);
+    private final Shader sunRay=new RadialGradient(0,0,1,
+        new int[]{0x32ffe1a0,0x0cffe1a0,0x00ffe1a0},new float[]{0,.35f,1},Shader.TileMode.CLAMP);
     private final Shader haze=new LinearGradient(0,.35f,0,.8f,
         new int[]{0x0096b2bf,0x5896b2bf,0x0096b2bf},null,Shader.TileMode.CLAMP);
     private final Shader waterFade=new LinearGradient(0,HORIZON,0,1,
@@ -45,6 +51,12 @@ final class WaterAtmosphere {
         if(strength<=0)return;
         // Artistic fixed light position, not calculated astronomical coordinates.
         radial(c,light,.76f,.20f,.22f,.22f*aspect,Math.round(155*strength));
+        if(!weak){
+            for(int i=0;i<3;i++){
+                float xx=.64f+i*.095f,yy=.37f+i*.035f;
+                radial(c,sunRay,xx,yy,.045f+i*.018f,.26f,Math.round(100*strength));
+            }
+        }
         p.setColor(0xffffe8be);p.setAlpha(Math.round(230*strength));
         c.drawOval(.739f,.20f-.021f*aspect,.781f,.20f+.021f*aspect,p);
     }
@@ -62,6 +74,12 @@ final class WaterAtmosphere {
             }
             radial(c,whiteCloud,xx,yy,radius,vertical,Math.round(180*cloud*(1-night)*density));
             radial(c,darkCloud,xx,yy,radius,vertical,Math.round(175*cloud*night*density));
+            if(!weak){
+                radial(c,darkCloud,xx,yy+vertical*.26f,radius*.92f,vertical*.67f,
+                    Math.round(88*cloud*(1-night)*density));
+                radial(c,cloudRim,xx-radius*.12f,yy-vertical*.32f,radius*.72f,vertical*.63f,
+                    Math.round(145*cloud*(1-night)*density));
+            }
         }
     }
     void waterBase(Canvas c,float night){
@@ -108,5 +126,14 @@ final class WaterAtmosphere {
         float density=noise==null?1f:.94f+.06f*noise.sample(phase,2,.61);
         p.setShader(haze);p.setAlpha(Math.round(190*fog*(1-night*.4f)*density));
         c.drawRect(0,.35f,1,.8f,p);p.setShader(null);
+        // Wide, overlapping soft banks at different depths. The image itself does not move.
+        int layers=weak?2:4;
+        for(int i=0;i<layers;i++){
+            float drift=AtmospherePolicy.wave(phase,1+i%3,i*1.7f);
+            float xx=.18f+i*.64f/Math.max(1,layers-1)+.14f*drift;
+            float yy=.39f+i*.085f;
+            radial(c,fogBank,xx,yy,.48f+.08f*i,.095f+.012f*i,
+                AmbientLightMotion.fogAlpha(phase,i,fog,night));
+        }
     }
 }

@@ -82,6 +82,8 @@ final class TvBackup {
         SharedPreferences.Editor change=prepare(data,preferences,Collections.emptySet());
         JSONObject previous=snapshot(preferences);
         Set<String> allowed=portableKeys();
+        for(String key:allowed)if(preferences.contains(key)&&!previous.has(key))
+            throw new IOException("Unable to preserve existing portable setting");
         PortableRollback.markAbsent(previous,allowed);
         // Refuse to modify settings if the existing portable snapshot cannot be validated or saved.
         prepare(previous,preferences,PortableRollback.absent(previous,allowed));
@@ -96,6 +98,8 @@ final class TvBackup {
             file.failWrite(stream);
             throw failure;
         }
+        JSONObject saved=read(file.openRead());
+        if(!previous.toString().equals(saved.toString()))throw new IOException("Unable to verify saved snapshot");
         if(!change.commit())throw new IOException("Unable to save settings");
     }
 
@@ -106,7 +110,7 @@ final class TvBackup {
     }
 
     private static SharedPreferences.Editor prepare(JSONObject data,SharedPreferences preferences,Set<String> absent)throws Exception{
-        if (data.optInt("format") != 1) throw new IOException("Unknown backup format");
+        if (!Integer.valueOf(1).equals(data.opt("format"))) throw new IOException("Unknown backup format");
         Map<String,Object> ambient=AmbientBackup.decode(data);
         // Validate merged schedule too, since an older/partial backup may omit one endpoint.
         int day=ambient.containsKey(ScenePlayback.DAY_START)?(Integer)ambient.get(ScenePlayback.DAY_START):
@@ -119,16 +123,24 @@ final class TvBackup {
         SharedPreferences.Editor change = preferences.edit();
         for (int i = 0; i < NUMBERS.length; i++) {
             if (!data.has(NUMBERS[i])) continue;
-            int value = data.getInt(NUMBERS[i]);
+            Object raw=data.get(NUMBERS[i]);
+            if(!(raw instanceof Integer))throw new IOException("Invalid numeric preference");
+            int value=(Integer)raw;
             if (value < MINIMUM[i] || value > MAXIMUM[i]) throw new IOException("Unsupported preference");
             change.putInt(NUMBERS[i], value);
         }
         for (String key : FLAGS) {
-            if (data.has(key)) change.putBoolean(key, data.getBoolean(key));
+            if(data.has(key)){
+                Object raw=data.get(key);
+                if(!(raw instanceof Boolean))throw new IOException("Invalid boolean preference");
+                change.putBoolean(key,(Boolean)raw);
+            }
         }
         for (String key : LABELS) {
             if (!data.has(key)) continue;
-            String value = data.getString(key);
+            Object raw=data.get(key);
+            if(!(raw instanceof String))throw new IOException("Invalid label preference");
+            String value=(String)raw;
             if (value.length() > 100) throw new IOException("Unsupported label");
             if (Config.CLOCK_FORMAT_KEY.equals(key) && !Arrays.asList("system", "12", "24").contains(value))
                 throw new IOException("Unsupported clock format");

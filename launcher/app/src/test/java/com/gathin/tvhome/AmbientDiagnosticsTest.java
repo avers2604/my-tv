@@ -32,6 +32,7 @@ public class AmbientDiagnosticsTest {
         assertEquals(32,r.transitions.length);assertEquals(999,r.changes);
         d.frame(200_000,1000,1_000_000,0,33,"window");
         assertEquals(r.intervals,d.result().intervals);
+        assertEquals(1,d.result().stallIntervals);assertEquals(1000,d.result().stallMs);
         d.breakSequence();d.frame(200_033,33,1_000_000,0,33,"window");
         assertEquals(r.intervals,d.result().intervals);
     }

@@ -133,7 +133,7 @@ final class LiveWeatherView extends View {
         removeCallbacks(frame);removeCallbacks(weatherTick);lastFrame=0;
         if(benchmark!=null)benchmark.breakSequence();
         rotation.visibility(running(),SystemClock.uptimeMillis());
-        photoLandscape.update(selectedScene,running());
+        photoLandscape.update(selectedScene,running(),season);
         if(running()){readWeather();invalidate();postDelayed(weatherTick,60_000L);}
     }
     @Override protected void onAttachedToWindow(){
@@ -212,7 +212,7 @@ final class LiveWeatherView extends View {
     private void applyScene(SceneState state){
         if(state.scene!=selectedScene)initialized=false;
         selectedScene=state.scene;season=state.season;target=state.target;
-        photoLandscape.update(selectedScene,running());
+        photoLandscape.update(selectedScene,running(),season);
         if(!initialized||!motionEnabled){
             cloud=target.cloud;rain=target.rain;snow=target.snow;fog=target.fog;night=target.night;wind=target.wind;
             initialized=true;

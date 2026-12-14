@@ -56,13 +56,17 @@ final class PhotoLandscapePilot {
     private static final class Loaded {
         final Bitmap base;
         final Bitmap[] lights,sprites;
-        Loaded(Bitmap base,Bitmap[] lights){this(base,lights,null);}
-        Loaded(Bitmap base,Bitmap[] lights,Bitmap[] sprites){this.base=base;this.lights=lights;this.sprites=sprites;}
+        final PhotoNatureLayers nature;
+        Loaded(Bitmap base,Bitmap[] lights){this(base,lights,null,null);}
+        Loaded(Bitmap base,Bitmap[] lights,Bitmap[] sprites,PhotoNatureLayers nature){
+            this.base=base;this.lights=lights;this.sprites=sprites;this.nature=nature;
+        }
         // Only called on a worker result that has never been displayed.
         void discard(){
             base.recycle();
             if(lights!=null)for(Bitmap layer:lights)if(layer!=null)layer.recycle();
             if(sprites!=null)for(Bitmap layer:sprites)if(layer!=null)layer.recycle();
+            if(nature!=null)nature.discard();
         }
     }
     // Main-thread only. Keep the current asset across short focus losses, but start no hidden decode.
@@ -170,7 +174,11 @@ final class PhotoLandscapePilot {
             options.inPreferredColorSpace=android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB);
             Bitmap decoded=BitmapFactory.decodeByteArray(data,0,data.length,options);
             if(decoded==null)return null;
-            if(profile.light==null)return new Loaded(applySeason(directory,profile,season,decoded,sha256(data)),null);
+            if(profile.light==null){
+                String digest=sha256(data);
+                return new Loaded(applySeason(directory,profile,season,decoded,digest),null,null,
+                    loadNature(directory,profile,digest));
+            }
             return new Loaded(decoded,lightLayers(decoded,profile.light));
         }catch(Exception|OutOfMemoryError unavailable){return null;}
     }
@@ -196,7 +204,8 @@ final class PhotoLandscapePilot {
                 sprites[3]=decodeDomestic(root,"plant.webp",weak?64:128,weak?128:256,256*1024,true);
                 if(sprites[3]==null)return null;
             }
-            Loaded result=new Loaded(base,null,sprites);
+            Loaded result=new Loaded(base,null,sprites,
+                profile==Profile.WINDOW?loadNature(directory,profile,sha256(master)):null);
             complete=true;return result;
         }finally{
             if(!complete){
@@ -250,6 +259,23 @@ final class PhotoLandscapePilot {
             if(mask!=null)mask.recycle();
             if(graded!=null)graded.recycle();
         }
+    }
+    private PhotoNatureLayers loadNature(File directory,Profile profile,String digest){
+        if(!PhotoSeasonPixels.supports(profile.file))return null;
+        Bitmap mask=null;
+        try{
+            String relative="photo-nature-test/"+(weak?"lite":"full");
+            File root=new File(directory,relative);
+            if(!root.getCanonicalFile().equals(new File(directory.getCanonicalFile(),relative)))return null;
+            mask=decodeDomestic(root,profile.file+"-"+digest+"-nature.webp",
+                weak?160:320,weak?90:180,256*1024,false);
+            return mask==null?null:PhotoNatureLayers.create(mask,weak);
+        }catch(Exception|OutOfMemoryError unavailable){return null;}
+        finally{if(mask!=null)mask.recycle();}
+    }
+    void drawNature(Canvas c,float aspect,float phase,float cloud,float night,float wind,LandscapeSeason season){
+        if(loaded!=null&&loaded.nature!=null&&Math.abs(aspect-ASPECT)<.015f)
+            loaded.nature.draw(c,phase,aspect,cloud,night,wind,season);
     }
     Bitmap[] aquariumSprites(){
         return wanted==Profile.AQUARIUM&&loaded!=null?loaded.sprites:null;

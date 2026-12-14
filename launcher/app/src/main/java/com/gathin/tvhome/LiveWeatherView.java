@@ -23,6 +23,7 @@ final class LiveWeatherView extends View {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final boolean weak;
     private final AmbientAdaptiveQuality quality;
+    private final AmbientSafety safety=new AmbientSafety();
     private final ActivityManager activityManager;
     private final ActivityManager.MemoryInfo memoryInfo;
     private final PowerManager powerManager;
@@ -79,11 +80,11 @@ final class LiveWeatherView extends View {
         Display display=getDisplay();
         if(display==null||display.getDisplayId()==id)sync();
     }
-    private final Runnable frame=()->{if(running()&&motionEnabled)invalidate();};
+    private final Runnable frame=()->{if(running()&&motionEnabled&&!safety.staticOnly())invalidate();};
     private final Runnable idleTrim=()->{if(!running())trimInactiveScenes();};
     private final Runnable qualityTick=new Runnable(){
         @Override public void run(){
-            if(!running())return;
+            if(!running()||safety.staticOnly())return;
             sampleConditions();postDelayed(this,5_000L);
         }
     };
@@ -109,8 +110,8 @@ final class LiveWeatherView extends View {
     }
     private final Runnable weatherTick=new Runnable(){
         @Override public void run(){
-            if(!running())return;
-            readWeather();invalidate();postDelayed(this,60_000L);
+            if(!running()||safety.staticOnly())return;
+            readWeather();invalidate();if(!safety.staticOnly())postDelayed(this,60_000L);
         }
     };
     LiveWeatherView(Context context){
@@ -181,10 +182,13 @@ final class LiveWeatherView extends View {
         if(benchmark!=null)benchmark.breakSequence();
         if(diagnostics!=null)diagnostics.breakSequence();
         benchmarkScheduledPeriod=0;
+        refreshSafetyPreference();
+        if(safety.staticOnly()){stopEffects();invalidate();return;}
         boolean visible=running();
         rotation.visibility(visible,SystemClock.uptimeMillis());
         if(visible){
             sampleConditions();readWeather();
+            if(safety.staticOnly()){invalidate();return;}
             photoLandscape.update(selectedScene,true,season);invalidate();
             postDelayed(weatherTick,60_000L);postDelayed(qualityTick,5_000L);
         }else{
@@ -211,7 +215,35 @@ final class LiveWeatherView extends View {
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);sync();}
     @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);sync();}
     @Override protected void onVisibilityChanged(View changed,int visibility){super.onVisibilityChanged(changed,visibility);sync();}
+    private void refreshSafetyPreference(){
+        try{
+            safety.manual(getContext().getSharedPreferences(Config.SETTINGS_NAME,Context.MODE_PRIVATE)
+                .getBoolean(AmbientSafety.KEY,false));
+        }catch(RuntimeException malformed){safety.manual(true);}
+    }
+    private void stopEffects(){
+        removeCallbacks(frame);removeCallbacks(weatherTick);removeCallbacks(qualityTick);removeCallbacks(idleTrim);
+        lastFrame=0;benchmarkScheduledPeriod=0;quality.breakSequence();
+        rotation.visibility(false,SystemClock.uptimeMillis());
+        photoLandscape.clear();gpuAbstract=null;gpuAurora=null;
+        gpuAbstractAttempted=false;gpuAuroraAttempted=false;
+        artistic=null;indoor=null;aquarium=null;initialized=false;
+        if(benchmark!=null)benchmark.breakSequence();
+        if(diagnostics!=null)diagnostics.breakSequence();
+    }
+    private void failEffects(Throwable failure){
+        if(!safety.fail())return;
+        stopEffects();
+        // One local line only: no user paths, credentials, or stack dump.
+        android.util.Log.w("MyTvAmbientSafe","Scene renderer stopped: "+failure.getClass().getSimpleName());
+    }
     private void readWeather(){
+        refreshSafetyPreference();
+        if(safety.staticOnly()){stopEffects();return;}
+        try{readWeatherUnchecked();}
+        catch(RuntimeException|OutOfMemoryError failure){failEffects(failure);}
+    }
+    private void readWeatherUnchecked(){
         android.content.SharedPreferences prefs=getContext().getSharedPreferences(Config.SETTINGS_NAME,Context.MODE_PRIVATE);
         LiveSceneOptions.Scene fallback=explicitScene!=null?explicitScene:LiveSceneOptions.scene(prefs.getString(LiveSceneOptions.SCENE,null));
         String mode=explicitScene==null?prefs.getString(ScenePlayback.MODE,ScenePlayback.FIXED):ScenePlayback.FIXED;
@@ -348,6 +380,19 @@ final class LiveWeatherView extends View {
     }
     @Override protected void onDraw(Canvas canvas){
         super.onDraw(canvas);
+        if(safety.staticOnly()){
+            canvas.drawColor(0xff101923);
+            return;
+        }
+        int count=canvas.getSaveCount();
+        try{drawScene(canvas);}
+        catch(RuntimeException|OutOfMemoryError failure){
+            canvas.restoreToCount(count);
+            failEffects(failure);
+            canvas.drawColor(0xff101923);
+        }
+    }
+    private void drawScene(Canvas canvas){
         float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;
         long now=SystemClock.uptimeMillis();
         boolean visible=running();

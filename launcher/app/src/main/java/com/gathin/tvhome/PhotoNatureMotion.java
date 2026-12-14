@@ -6,7 +6,16 @@ final class PhotoNatureMotion {
     private PhotoNatureMotion(){}
     static float unit(float v){return Float.isFinite(v)?Math.max(0,Math.min(1,v)):0;}
     private static double phase(float t){return Float.isFinite(t)?((t%600.0)+600.0)%600.0:0;}
-    static float framePosition(float t){return (float)(phase(t)*SKY_FRAMES/600.0);}
+    static float framePosition(float t){return (float)((phase(t)%150.0)*SKY_FRAMES/150.0);}
+    // Each cloud loop is 150 seconds; four loops fit the existing 600-second scene phase.
+    static void fillSkyFrame(int[] mask,int[] out,int w,int h,int frame){
+        if(w<=0||h<=0||w>320||h>180||mask==null||out==null||mask==out
+                ||mask.length!=w*h||out.length!=w*h)throw new IllegalArgumentException("cloud frame buffers");
+        for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+            int k=y*w+x;
+            out[k]=skyPixel(mask[k],(x+.5f)/w,(y+.5f)/h,frame);
+        }
+    }
     static int skyPixel(int mask,float x,float y,int frame){
         int weight=((mask>>>16)&255)*(mask>>>24)/255;
         if(weight==0)return 0;

@@ -47,7 +47,7 @@
     <string name="ambient_effect_safe">Safe mode (static background)</string>
     <string name="ambient_benchmark_safe_mode">Turn off safe mode in live effect settings before testing.</string>
     <string name="ambient_fault_history">Graphics error history</string>
-    <string name="ambient_fault_hint">Last 16 events in this app process. Cleared when the process restarts. No paths or personal data.</string>
+    <string name="ambient_fault_hint">Last 16 events, stored locally across restarts. Recent entries may be lost in a sudden crash.</string>
     <string name="ambient_fault_empty">No recorded events</string>
     <string name="ambient_fault_base">Photo background</string>
     <string name="ambient_fault_nature">Nature overlay</string>
@@ -56,6 +56,6 @@
     <string name="ambient_fault_memory">Memory failure</string>
     <string name="ambient_fault_runtime">Rendering failure</string>
     <string name="ambient_fault_recovery">Safe-mode recovery</string>
-    <string name="ambient_fault_entry">%1$d s ago · %2$s · %3$s</string>
+    <string name="ambient_fault_entry">%1$s · %2$s · %3$s</string>
     <string name="ambient_fault_clear">Clear history</string>
 </resources>

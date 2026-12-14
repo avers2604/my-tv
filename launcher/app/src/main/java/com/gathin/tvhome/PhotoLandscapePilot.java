@@ -182,6 +182,7 @@ final class PhotoLandscapePilot {
             if(options.outWidth!=w||options.outHeight!=h||!"image/webp".equals(options.outMimeType))return null;
             options.inJustDecodeBounds=false;
             options.inPreferredConfig=Bitmap.Config.ARGB_8888;
+            options.inMutable=PhotoSeasonPixels.supports(profile.file)&&season!=LandscapeSeason.NEUTRAL;
             options.inPreferredColorSpace=android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB);
             Bitmap decoded=BitmapFactory.decodeByteArray(data,0,data.length,options);
             if(decoded==null)return null;
@@ -191,14 +192,15 @@ final class PhotoLandscapePilot {
             try{
                 if(profile.light==null){
                     String digest=sha256(data);
-                    decoded=applySeason(directory,profile,season,decoded,digest);
+                    decoded=applySeason(directory,profile,season,decoded,digest,data);
+                    if(decoded==null)return null;
                     nature=loadNature(directory,profile,digest);
                 }else lights=lightLayers(decoded,profile.light);
                 Loaded result=new Loaded(decoded,lights,null,nature);
                 complete=true;return result;
             }finally{
                 if(!complete){
-                    decoded.recycle();
+                    if(decoded!=null&&!decoded.isRecycled())decoded.recycle();
                     if(lights!=null)for(Bitmap layer:lights)if(layer!=null)layer.recycle();
                     if(nature!=null)nature.discard();
                 }
@@ -214,9 +216,13 @@ final class PhotoLandscapePilot {
         boolean complete=false;
         try{
             byte[] master=readPhoto(directory,relative,profile.file+".webp",LIMIT,bundled);
-            base=decodeDomestic(master,weak?960:1600,weak?540:900,false);
+            base=decodeDomestic(master,weak?960:1600,weak?540:900,false,
+                profile==Profile.WINDOW&&season!=LandscapeSeason.NEUTRAL);
             if(base==null)return null;
-            if(profile==Profile.WINDOW)base=applySeason(directory,profile,season,base,sha256(master));
+            if(profile==Profile.WINDOW){
+                base=applySeason(directory,profile,season,base,sha256(master),master);
+                if(base==null)return null;
+            }
             if(profile==Profile.AQUARIUM){
                 sprites=new Bitmap[4];
                 for(int i=0;i<3;i++){
@@ -234,7 +240,7 @@ final class PhotoLandscapePilot {
         }catch(Exception|OutOfMemoryError unavailable){return null;}
         finally{
             if(!complete){
-                if(base!=null)base.recycle();
+                if(base!=null&&!base.isRecycled())base.recycle();
                 if(sprites!=null)for(Bitmap sprite:sprites)if(sprite!=null)sprite.recycle();
                 if(nature!=null)nature.discard();
             }
@@ -254,11 +260,15 @@ final class PhotoLandscapePilot {
         return mask!=null?mask:decodeDomestic(readPhoto(directory,relative,name,limit,true),w,h,false);
     }
     private Bitmap decodeDomestic(byte[] data,int w,int h,boolean sprite){
+        return decodeDomestic(data,w,h,sprite,false);
+    }
+    private Bitmap decodeDomestic(byte[] data,int w,int h,boolean sprite,boolean mutable){
         if(data==null)return null;
         BitmapFactory.Options options=new BitmapFactory.Options();
         options.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(data,0,data.length,options);
         if(options.outWidth!=w||options.outHeight!=h||!"image/webp".equals(options.outMimeType))return null;
         options.inJustDecodeBounds=false;options.inPreferredConfig=Bitmap.Config.ARGB_8888;
+        options.inMutable=mutable;
         options.inPreferredColorSpace=android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB);
         Bitmap bitmap=BitmapFactory.decodeByteArray(data,0,data.length,options);
         if(bitmap!=null&&sprite&&(!bitmap.hasAlpha()||(bitmap.getPixel(0,0)>>>24)>16
@@ -269,36 +279,41 @@ final class PhotoLandscapePilot {
         return bitmap;
     }
     // Local masks bind to the exact encoded master, and are never inferred from an unrelated image.
-    private Bitmap applySeason(File directory,Profile profile,LandscapeSeason season,Bitmap base,String digest){
-        if(season==LandscapeSeason.NEUTRAL||!PhotoSeasonPixels.supports(profile.file))return base;
-        Bitmap mask=null,graded=null;
+    private Bitmap applySeason(File directory,Profile profile,LandscapeSeason season,Bitmap base,String digest,byte[] master){
+        // The freshly decoded master belongs exclusively to this worker until publication.
+        if(season==LandscapeSeason.NEUTRAL||!PhotoSeasonPixels.supports(profile.file)||!base.isMutable())return base;
+        int w=base.getWidth(),h=base.getHeight();
+        final Bitmap mask;
         try{
             String relative="photo-season-test/"+(weak?"lite":"full");
-            int w=base.getWidth(),h=base.getHeight();
             mask=decodeMask(directory,relative,profile.file+"-"+digest+"-mask.webp",w,h,LIMIT);
-            if(mask==null)return base;
-            graded=base.copy(Bitmap.Config.ARGB_8888,true);
-            if(graded==null)return base;
-            boolean experimental=!weak&&context.getResources().getBoolean(R.bool.season_native_experiment);
-            SeasonNative.Session session=new SeasonNative.Session(profile.file,season.ordinal(),w,h,experimental);
-            int[] row=new int[session.capacity()],weights=new int[row.length];
-            long started=experimental?android.os.SystemClock.elapsedRealtimeNanos():0;
-            int nativeBands=0,totalBands=0;
-            for(int y=0;y<h;y+=SeasonNative.BAND){
-                int rows=Math.min(SeasonNative.BAND,h-y);
-                base.getPixels(row,0,w,0,y,w,rows);mask.getPixels(weights,0,w,0,y,w,rows);
-                if(session.grade(row,weights,y,rows))nativeBands++;
-                totalBands++;
-                graded.setPixels(row,0,w,0,y,w,rows);
-            }
-            if(experimental)android.util.Log.i("MyTvSeasonNative","bands="+nativeBands+"/"+totalBands+
-                " elapsedMs="+(android.os.SystemClock.elapsedRealtimeNanos()-started)/1_000_000L);
-            Bitmap result=graded;graded=null;base.recycle();return result;
-        }catch(Exception|OutOfMemoryError unavailable){return base;}
-        finally{
-            if(mask!=null)mask.recycle();
-            if(graded!=null)graded.recycle();
+        }catch(RuntimeException|OutOfMemoryError unavailable){return base;}
+        if(mask==null)return base;
+        try{
+            return PhotoGradeTransaction.apply(base,
+                frame->gradeSeason(frame,mask,profile,season),
+                partial->{partial.recycle();mask.recycle();},
+                ()->decodeDomestic(master,w,h,false));
+        }finally{
+            if(!mask.isRecycled())mask.recycle();
         }
+    }
+    private void gradeSeason(Bitmap frame,Bitmap mask,Profile profile,LandscapeSeason season){
+        int w=frame.getWidth(),h=frame.getHeight();
+        boolean experimental=!weak&&context.getResources().getBoolean(R.bool.season_native_experiment);
+        SeasonNative.Session session=new SeasonNative.Session(profile.file,season.ordinal(),w,h,experimental);
+        int[] row=new int[session.capacity()],weights=new int[row.length];
+        long started=experimental?android.os.SystemClock.elapsedRealtimeNanos():0;
+        int nativeBands=0,totalBands=0;
+        for(int y=0;y<h;y+=SeasonNative.BAND){
+            int rows=Math.min(SeasonNative.BAND,h-y);
+            frame.getPixels(row,0,w,0,y,w,rows);mask.getPixels(weights,0,w,0,y,w,rows);
+            if(session.grade(row,weights,y,rows))nativeBands++;
+            totalBands++;
+            frame.setPixels(row,0,w,0,y,w,rows);
+        }
+        if(experimental)android.util.Log.i("MyTvSeasonNative","bands="+nativeBands+"/"+totalBands+
+            " elapsedMs="+(android.os.SystemClock.elapsedRealtimeNanos()-started)/1_000_000L);
     }
     private PhotoNatureLayers loadNature(File directory,Profile profile,String digest){
         if(!PhotoSeasonPixels.supports(profile.file))return null;

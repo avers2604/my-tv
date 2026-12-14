@@ -1,6 +1,7 @@
 package com.gathin.tvhome;
 
 import android.graphics.Canvas;
+import android.graphics.Bitmap;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.LinearGradient;
@@ -13,7 +14,11 @@ import java.util.Random;
 final class IndoorScenes {
     private static final double TAU=2*Math.PI;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path flame=new Path();
+    private final Path flame=new Path(),frostBranch=new Path();
+    private final Paint texturePaint=new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final float[] heatVertices=new float[17*11*2];
+    private Bitmap fireboxTexture;
+    private boolean textureAttempted;
     private final Matrix transform=new Matrix();
     private final int flames;
     private final boolean weak;
@@ -60,8 +65,7 @@ final class IndoorScenes {
     private void background(Canvas c,Shader shader){
         p.setShader(shader);p.setAlpha(255);c.drawRect(0,0,1,1,p);p.setShader(null);
     }
-    void fireplace(Canvas c,float phase){
-        // Entire frame is the interior of the firebox, not a room or a TV frame.
+    private void fireboxWall(Canvas c){
         background(c,firebox);
         for(int row=0;row<5;row++){
             float yy=.08f+row*.16f;
@@ -71,6 +75,22 @@ final class IndoorScenes {
                 rect(c,0xff160d0b,xx,yy,xx+.002f,yy+.16f);
             }
         }
+    }
+    void fireplace(Canvas c,float phase){fireplace(c,phase,true);}
+    void fireplace(Canvas c,float phase,boolean motion){
+        // Entire frame is the firebox. Warp only the wall behind the flame, never logs or frame.
+        if(!weak&&!textureAttempted){
+            textureAttempted=true;
+            try{
+                fireboxTexture=Bitmap.createBitmap(480,270,Bitmap.Config.ARGB_8888);
+                Canvas wall=new Canvas(fireboxTexture);
+                wall.scale(480,270);fireboxWall(wall);
+            }catch(RuntimeException|OutOfMemoryError unavailable){fireboxTexture=null;}
+        }
+        if(fireboxTexture!=null&&motion){
+            DomesticMotion.heatMesh(heatVertices,16,10,phase,1);
+            c.drawBitmapMesh(fireboxTexture,16,10,heatVertices,0,null,0,texturePaint);
+        }else fireboxWall(c);
         transform.reset();transform.setScale(.70f,.83f);transform.postTranslate(.5f,.82f);
         glow.setLocalMatrix(transform);p.setShader(glow);p.setAlpha(215);
         c.drawRect(0,0,1,1,p);p.setShader(null);
@@ -98,16 +118,23 @@ final class IndoorScenes {
         }
         for(int i=0;i<flames*2;i++){
             float t=IndoorScenePolicy.progress(phase,67+i%5,y[i]);
-            float xx=.12f+x[i]*.76f+.025f*wave(phase,29,x[i]*6);
-            p.setColor(0xffffb756);p.setAlpha(Math.round(180*(1-t)));
-            c.drawOval(xx,.88f-t*.65f,xx+.004f,.888f-t*.65f,p);
+            float xx=.12f+x[i]*.76f+(.008f+.045f*t)*wave(phase,29+i%7,x[i]*6);
+            float yy=.88f-t*(.42f+.23f*size[i]/1.6f);
+            float alpha=Math.min(1,t*18)*(1-t)*(1-t);
+            p.setColor(0xffff963b);p.setAlpha(Math.round(85*alpha));
+            c.drawOval(xx-.003f,yy-.005f,xx+.006f,yy+.010f,p);
+            p.setColor(0xffffdf93);p.setAlpha(Math.round(240*alpha));
+            c.drawOval(xx,yy,xx+.002f,yy+.004f,p);
         }
         // Overlapping charred logs and glowing ember bed within the firebox only.
         rect(c,0xff30120b,0,.94f,1,1);
         for(int i=0;i<emberX.length;i++){
             float r=emberR[i];
-            p.setColor(0xffe96928);p.setAlpha(100+Math.round(65*wave(phase,29+i%7,emberX[i]*9)));
+            float pulse=.5f+.5f*wave(phase,29+i%7,emberX[i]*9);
+            p.setColor(0xffd34d16);p.setAlpha(Math.round(45+100*pulse));
             c.drawOval(emberX[i]-r,emberY[i]-r*.7f,emberX[i]+r,emberY[i]+r*.7f,p);
+            p.setColor(0xffffc15a);p.setAlpha(Math.round(40+165*pulse*pulse));
+            c.drawOval(emberX[i]-r*.45f,emberY[i]-r*.30f,emberX[i]+r*.45f,emberY[i]+r*.30f,p);
         }
         for(int i=0;i<4;i++){
             int saved=c.save();float xx=.10f+i*.21f;
@@ -122,13 +149,40 @@ final class IndoorScenes {
         }
     }
     void window(Canvas c,float phase,float rain,float night,float aspect){
+        window(c,phase,rain,0,night,aspect);
+    }
+    void window(Canvas c,float phase,float rain,float snow,float night,float aspect){
         // Fixed drop slots fade individually with rain intensity; no abrupt count changes.
+        // Snow is an artistic frost cue, not measured glass temperature.
+        float frost=DomesticMotion.frost(snow);
+        if(frost>0){
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.0008f);
+            p.setColor(0xffe3f5ff);p.setAlpha(Math.round(125*frost));
+            for(int i=0;i<(weak?12:32);i++){
+                float xx=.024f+x[i]*.075f,yy=.035f+y[i]*.93f;
+                boolean right=i%2==0;
+                if(right)xx=1-xx;
+                float sign=right?-1:1,len=.018f+.032f*x[i];
+                frostBranch.rewind();frostBranch.moveTo(xx,yy);
+                frostBranch.lineTo(xx+sign*len,yy-.016f);
+                for(int j=1;j<=3;j++){
+                    float a=j/4f,bx=xx+sign*len*a,by=yy-.016f*a;
+                    frostBranch.moveTo(bx,by);frostBranch.lineTo(bx+sign*.012f,by-.012f);
+                    frostBranch.moveTo(bx,by);frostBranch.lineTo(bx+sign*.012f,by+.012f);
+                }
+                c.drawPath(frostBranch,p);
+            }
+            p.setStyle(Paint.Style.FILL);
+        }
         for(int i=0;i<x.length;i++){
             float t=IndoorScenePolicy.progress(phase,23+i%9,y[i]);
             float opacity=FireGlassMotion.dropAlpha(rain,t,i/(float)x.length);
             if(opacity<=0)continue;
-            float xx=.035f+x[i]*.93f+.002f*wave(phase,13,x[i]*6),yy=.03f+t*.94f;
-            float r=.002f*size[i],ry=r*aspect*(1.15f+t*.65f);
+            boolean bead=i%3==0;
+            float travel=DomesticMotion.runoff(t);
+            float xx=.035f+x[i]*.93f+.002f*wave(phase,13,x[i]*6),
+                yy=.03f+(bead?y[i]:travel)*.94f;
+            float r=.002f*size[i]*(bead?.75f:1.35f),ry=r*aspect*(bead?1:1.15f+t*.65f);
             // Dark rim, transparent-looking body and narrow highlight approximate wet glass.
             p.setColor(0xff253b49);p.setAlpha(Math.round(100*opacity));
             c.drawOval(xx-r,yy-ry,xx+r,yy+ry,p);
@@ -136,9 +190,12 @@ final class IndoorScenes {
             c.drawOval(xx-r*.65f,yy-ry*.68f,xx+r*.65f,yy+ry*.75f,p);
             p.setColor(0xfff0f8ff);p.setAlpha(Math.round(165*opacity));
             c.drawOval(xx-r*.55f,yy-ry*.65f,xx-r*.08f,yy-ry*.12f,p);
-            if(!weak||i%2==0){
-                p.setColor(0xffbcd5df);p.setAlpha(Math.round(45*opacity));
-                p.setStrokeWidth(.0008f);c.drawLine(xx,yy-ry,xx,yy-ry-.025f*size[i]*t,p);
+            if(!bead&&(!weak||i%2==0)){
+                float top=Math.max(.025f,yy-ry-.07f*size[i]*travel);
+                p.setColor(0xff263c49);p.setAlpha(Math.round(70*opacity));
+                p.setStrokeWidth(.0015f);c.drawLine(xx+.0009f,yy-ry,xx+.0009f,top,p);
+                p.setColor(0xffc7e2eb);p.setAlpha(Math.round(85*opacity));
+                p.setStrokeWidth(.0007f);c.drawLine(xx,yy-ry,xx,top,p);
             }
         }
         int frame=LandscapeLayers.mix(0xff504a43,0xff181e27,night);

@@ -115,6 +115,7 @@ public final class QuickSettingsActivity extends Activity {
                 ?R.string.on:R.string.off),()->showHomeWallpaperChoice(choices));
         addRow(rows,R.drawable.ic_settings,R.string.ambient_effects,null,()->showLiveEffects(choices));
         addRow(rows,R.drawable.ic_settings,R.string.ambient_benchmark,null,this::showAmbientBenchmark);
+        addRow(rows,R.drawable.ic_settings,R.string.ambient_fault_history,null,this::showAmbientFaultHistory);
         addRow(rows,R.drawable.ic_settings,R.string.home_probe_title,null,this::showHomeProbe);
         addRow(rows,R.drawable.ic_settings,R.string.gles_lab_title,null,()->{
             try{startActivity(new Intent(this,GlesLabActivity.class));finish();}
@@ -334,6 +335,27 @@ public final class QuickSettingsActivity extends Activity {
 
     private String diagnosticMiB(long kib){
         return kib<0?getString(R.string.ambient_benchmark_unknown):Long.toString(kib/1024L);
+    }
+
+    private void showAmbientFaultHistory(){
+        AmbientFaultHistory.Entry[] entries=AmbientFaultHistory.LOCAL.entries();
+        StringBuilder text=new StringBuilder(getString(R.string.ambient_fault_hint));
+        if(entries.length==0)text.append("\n\n").append(getString(R.string.ambient_fault_empty));
+        for(int i=entries.length-1;i>=0;i--){
+            AmbientFaultHistory.Entry e=entries[i];
+            long age=Math.max(0,android.os.SystemClock.elapsedRealtime()-e.uptimeMs)/1000L;
+            int component=e.component==AmbientFaultHistory.Component.PHOTO_BASE?R.string.ambient_fault_base:
+                e.component==AmbientFaultHistory.Component.PHOTO_NATURE?R.string.ambient_fault_nature:
+                e.component==AmbientFaultHistory.Component.HOME_STARTUP?R.string.ambient_fault_startup:R.string.ambient_fault_scene;
+            int kind=e.kind==AmbientFaultHistory.Kind.MEMORY?R.string.ambient_fault_memory:
+                e.kind==AmbientFaultHistory.Kind.RECOVERY?R.string.ambient_fault_recovery:R.string.ambient_fault_runtime;
+            text.append("\n\n").append(getString(R.string.ambient_fault_entry,age,getString(component),getString(kind)));
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.ambient_fault_history).setMessage(text.toString())
+            .setNeutralButton(R.string.ambient_fault_clear,(d,w)->{
+                AmbientFaultHistory.LOCAL.clear();
+                showAmbientFaultHistory();
+            }).setPositiveButton(android.R.string.ok,null).show();
     }
 
     private void showAmbientBenchmark(){

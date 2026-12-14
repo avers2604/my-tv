@@ -137,6 +137,40 @@ final class WaterAtmosphere {
             c.drawOval(x-w,y-h,x+w,y+h,p);
         }
     }
+    void photoWaterDetails(Canvas c,PhotoWaterMotion.Profile profile,float phase,float rain,float wind,float night){
+        float wet=PhotoNatureMotion.unit(rain),dark=PhotoNatureMotion.unit(night);
+        boolean coast=profile==PhotoWaterMotion.Profile.COAST;
+        if(!coast&&wet<=0)return;
+        float rough=AtmospherePolicy.roughness(wind,rain);
+        int n=weak?8:24;
+        p.setStyle(Paint.Style.STROKE);
+        for(int i=0;i<Math.min(n,xs.length);i++){
+            float x=coast?.48f+xs[i]*.32f:
+                profile==PhotoWaterMotion.Profile.CITY?.12f+xs[i]*.76f:.32f+xs[i]*.62f;
+            float y=coast?.54f+ys[i]*.14f:
+                profile==PhotoWaterMotion.Profile.CITY?.66f+ys[i]*.31f:.60f+ys[i]*.37f;
+            if(coast){
+                float pulse=PhotoNatureMotion.foamPulse(phase,i);
+                float w=.007f+.015f*sizes[i],h=.0015f+.002f*pulse;
+                x+=.004f*AtmospherePolicy.wave(phase,19+i%5,xs[i]*8);
+                float weight=PhotoWaterMotion.glintWeight(profile,x,y,w+.001f,h+.001f);
+                if(weight>0){
+                    p.setColor(0xffe7eff0);p.setAlpha(Math.round(100*weight*pulse*(.35f+.65f*rough)*(1-.65f*dark)));
+                    p.setStrokeWidth(.0007f+.0005f*pulse);
+                    c.drawArc(x-w,y-h,x+w,y+h,12,155,false,p);
+                }
+            }
+            if(wet>0&&i%2==0){
+                float t=IndoorScenePolicy.progress(phase,34+i%7,ys[i]);
+                float w=.003f+.014f*t,h=w*.25f;
+                float weight=PhotoWaterMotion.glintWeight(profile,x,y,w+.001f,h+.001f);
+                p.setColor(0xffc7dae3);p.setAlpha(Math.round(105*wet*weight*PhotoNatureMotion.leafFade(t)*(1-.6f*dark)));
+                p.setStrokeWidth(.0006f);
+                c.drawOval(x-w,y-h,x+w,y+h,p);
+            }
+        }
+        p.setStyle(Paint.Style.FILL);p.setAlpha(255);
+    }
     float fogOffset(float phase,int index){
         return noise==null?0f:.035f*noise.sample(phase,2+index%3,index*.19);
     }

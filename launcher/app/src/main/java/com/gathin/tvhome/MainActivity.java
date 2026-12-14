@@ -151,6 +151,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private WallpaperPlayer wallpaperPlayer;
     private DockBackdrop dockBackdrop;
     private LiveWeatherView homeLiveWeather;
+    private HomeStartupGuard homeStartup;
+    private boolean homeLiveRequested,homeSafeAtCreate;
+    private final Runnable homeStable=()->{
+        if(resumed&&hasWindowFocus()&&homeStartup!=null)homeStartup.complete();
+    };
     private GlassView glass;
     private View ambient;
     private TextView heroName;
@@ -561,6 +566,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         getWindow().setBackgroundDrawable(null);
         boolean liveHome=HomeLiveWallpaper.enabled(getSharedPreferences(Config.SETTINGS_NAME,MODE_PRIVATE)
             .getString(HomeLiveWallpaper.KEY,HomeLiveWallpaper.STATIC));
+        homeLiveRequested=liveHome;
+        homeSafeAtCreate=homeSafePreference();
         if(!liveHome)wallpaperPlayer = new WallpaperPlayer(this, root, cfg);
         View homeBackdrop = findViewById(R.id.homeBackdrop);
         if (homeBackdrop != null && (liveHome || !cfg.wallpapers.isEmpty() || cfg.skyIntensity > 0)) {
@@ -568,13 +575,24 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         sky = findViewById(R.id.sky);
         sky.setIntensity(liveHome?0:cfg.skyIntensity);
-        if(liveHome){
-            homeLiveWeather=new LiveWeatherView(this);
-            homeLiveWeather.setMotionEnabled(cfg.liveSceneMotion);
-            homeLiveWeather.setHomeShade(Math.max(35,cfg.wallpaperDim));
-            root.addView(homeLiveWeather,root.indexOfChild(sky)+1,
-                new FrameLayout.LayoutParams(-1,-1));
+        if(liveHome&&!homeSafeAtCreate){
+            homeStartup=new HomeStartupGuard(this);
+            if(homeStartup.begin()){
+                try{
+                    homeLiveWeather=new LiveWeatherView(this);
+                    homeLiveWeather.setMotionEnabled(cfg.liveSceneMotion);
+                    homeLiveWeather.setHomeShade(Math.max(35,cfg.wallpaperDim));
+                    root.addView(homeLiveWeather,root.indexOfChild(sky)+1,
+                        new FrameLayout.LayoutParams(-1,-1));
+                }catch(RuntimeException|OutOfMemoryError failure){
+                    if(homeLiveWeather!=null)root.removeView(homeLiveWeather);
+                    homeLiveWeather=null;
+                    homeStartup.enableSafeMode();homeStartup.complete();
+                }
+            }
+            homeSafeAtCreate=homeSafePreference();
         }
+        if(liveHome&&homeLiveWeather==null)root.setBackgroundColor(0xff101923);
         glass = findViewById(R.id.glass);
         glass.setStyle(cfg.glassStyle);
         if (festive) glass.setAccent(festival.accentColor());
@@ -1329,6 +1347,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         sky.update();
         if(wallpaperPlayer!=null)wallpaperPlayer.start();
         if(homeLiveWeather!=null)homeLiveWeather.setActive(true);
+        scheduleHomeStable();
         handler.postDelayed(minuteTick, MINUTE_MS);
         if (festive && lamp != null) {
             lamp.start();
@@ -1497,6 +1516,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     @Override
     protected void onPause() {
+        finishHomeStartup();
         frameProbe.stop();
         super.onPause();
         resumed = false;
@@ -1585,17 +1605,34 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (hasFocus) {
             boolean wantsLive=HomeLiveWallpaper.enabled(getSharedPreferences(Config.SETTINGS_NAME,MODE_PRIVATE)
                 .getString(HomeLiveWallpaper.KEY,HomeLiveWallpaper.STATIC));
-            if(resumed&&!isFinishing()&&wantsLive!=(homeLiveWeather!=null)){
+            if(resumed&&!isFinishing()&&(wantsLive!=homeLiveRequested
+                    ||(wantsLive&&homeSafePreference()!=homeSafeAtCreate))){
                 recreate();return;
             }
+            scheduleHomeStable();
             root.post(this::openPendingCameraInset);
             startPendingSettingsReorder();
             if (libraryFocusPending && appLibrary == null) focusLibrary();
             showCardPrompt();
         } else {
+            handler.removeCallbacks(homeStable);
             closeCameraInset();
             cancelHoldOk();   // a dialog or another window took the remote while OK was held
         }
+    }
+
+    private boolean homeSafePreference(){
+        try{
+            return getSharedPreferences(Config.SETTINGS_NAME,MODE_PRIVATE).getBoolean(AmbientSafety.KEY,false);
+        }catch(RuntimeException malformed){return true;}
+    }
+    private void scheduleHomeStable(){
+        handler.removeCallbacks(homeStable);
+        if(homeStartup!=null&&resumed&&hasWindowFocus())handler.postDelayed(homeStable,HomeStartupPolicy.STABLE_MS);
+    }
+    private void finishHomeStartup(){
+        handler.removeCallbacks(homeStable);
+        if(homeStartup!=null)homeStartup.complete();
     }
 
     /** Hides the glass when focus leaves the tiles (added in onCreate, removed in onDestroy). */
@@ -1615,6 +1652,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     @Override
     protected void onDestroy() {
+        finishHomeStartup();
         frameProbe.stop();
         heroArtLoader.close();
         pendingCameraInset=null;

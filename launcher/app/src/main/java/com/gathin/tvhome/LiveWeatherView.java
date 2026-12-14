@@ -318,8 +318,12 @@ final class LiveWeatherView extends View {
                 PhotoWaterMotion.Profile water=selectedScene==LiveSceneOptions.Scene.LAKE?PhotoWaterMotion.Profile.LAKE:
                     selectedScene==LiveSceneOptions.Scene.CITY?PhotoWaterMotion.Profile.CITY:
                     selectedScene==LiveSceneOptions.Scene.COAST?PhotoWaterMotion.Profile.COAST:null;
-                if(water!=null)atmosphere.photoGlints(canvas,water,landscapePhase,cloud,fog,night,wind,rain);
+                if(water!=null){
+                    atmosphere.photoGlints(canvas,water,landscapePhase,cloud,fog,night,wind,rain);
+                    atmosphere.photoWaterDetails(canvas,water,landscapePhase,rain,wind,night);
+                }
             }
+            photoLandscape.drawNature(canvas,w/h,landscapePhase,cloud,night,wind,season);
             atmosphere.fog(canvas,fog,night,landscapePhase);
             drawPrecipitation(canvas,w/h);
             if(window&&indoor!=null)indoor.window(canvas,landscapePhase,rain,snow,night,w/h,photoLandscape.windowBase());

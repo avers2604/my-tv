@@ -1,0 +1,43 @@
+package com.gathin.tvhome;
+
+/** Fixed-camera profiles, registered to the three specific landscape reference masters. */
+final class PhotoWaterMotion {
+    enum Profile {
+        LAKE("lake"), CITY("city"), COAST("coast");
+        final String file;
+        Profile(String file){this.file=file;}
+    }
+    private PhotoWaterMotion() {}
+    private static float smooth(float v) {
+        v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);
+    }
+    private static float envelope(Profile profile,float x,float y){
+        switch(profile){
+            case CITY:
+                return smooth(x/.12f)*smooth((1-x)/.12f)
+                    *smooth((y-.66f)/.12f)*smooth((1-y)/.10f);
+            case COAST:
+                return smooth((x-.48f)/.09f)*smooth((.80f-x)/.09f)
+                    *smooth((y-.54f)/.07f)*smooth((.68f-y)/.05f);
+            default:
+                return smooth((x-.32f)/.12f)*smooth((1-x)/.1f)
+                    *smooth((y-.60f)/.13f)*smooth((1-y)/.10f);
+        }
+    }
+    static void mesh(Profile profile,float[] vertices,int columns,int rows,float phase,float strength) {
+        if(profile==null||columns<2||columns>32||rows<2||rows>24||vertices==null
+                ||vertices.length!=2*(columns+1)*(rows+1))throw new IllegalArgumentException("mesh size/profile");
+        if(!Float.isFinite(phase))phase=0;
+        if(!Float.isFinite(strength))strength=0;
+        strength=Math.max(0,Math.min(1,strength));
+        double time=2*Math.PI*(phase%600)/600;
+        int k=0;
+        for(int j=0;j<=rows;j++)for(int i=0;i<=columns;i++){
+            float x=i/(float)columns,y=j/(float)rows;
+            float weight=strength*envelope(profile,x,y);
+            double wave=.68*Math.sin(66*y+13*x+time*96)+.32*Math.sin(109*y-9*x-time*137);
+            vertices[k++]=x+(profile==Profile.COAST?.016f:profile==Profile.CITY?.009f:.012f)*weight*(float)wave;
+            vertices[k++]=profile==Profile.COAST?y+.004f*weight*(float)Math.sin(52*y+8*x-time*83):y;
+        }
+    }
+}

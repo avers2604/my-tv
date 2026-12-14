@@ -24,7 +24,7 @@ final class LiveWeatherView extends View {
     private final LandscapeLayers landscape;
     private final ScenicBackdrops backdrops;
     private final WaterAtmosphere atmosphere;
-    private final PhotoLakePilot photoLake;
+    private final PhotoLandscapePilot photoLandscape;
     private ArtisticScenes artistic;
     private GpuAbstractEffect.Backend gpuAbstract,gpuAurora;
     private boolean gpuAbstractAttempted,gpuAuroraAttempted,gpuUsed,benchmarkGpuUsed;
@@ -86,7 +86,7 @@ final class LiveWeatherView extends View {
         landscape=new LandscapeLayers(weak);
         backdrops=new ScenicBackdrops(weak);
         atmosphere=new WaterAtmosphere(weak);
-        photoLake=new PhotoLakePilot(context,weak,this::invalidate);
+        photoLandscape=new PhotoLandscapePilot(context,weak,this::invalidate);
         int n=LiveWeatherPolicy.particles(weak);
         px=new float[n];py=new float[n];speed=new float[n];
         Random rng=new Random(731);
@@ -98,7 +98,7 @@ final class LiveWeatherView extends View {
     /** Existing Home memory-trim path calls only when hidden; never evict active or pending geometry. */
     void trimInactiveScenes(){
         if(running())return;
-        photoLake.clear();
+        photoLandscape.clear();
         LiveSceneOptions.Scene pending=requestedState==null?null:requestedState.scene;
         if(!AmbientResources.keep(AmbientResources.ART,selectedScene,pending))artistic=null;
         if(!AmbientResources.keep(AmbientResources.INDOOR,selectedScene,pending))indoor=null;
@@ -129,11 +129,11 @@ final class LiveWeatherView extends View {
             hasWindowFocus(),isShown(),display!=null&&display.getState()==Display.STATE_ON);
     }
     private void sync(){
-        if(rotation==null||photoLake==null)return; // View constructor may dispatch a visibility callback.
+        if(rotation==null||photoLandscape==null)return; // View constructor may dispatch a visibility callback.
         removeCallbacks(frame);removeCallbacks(weatherTick);lastFrame=0;
         if(benchmark!=null)benchmark.breakSequence();
         rotation.visibility(running(),SystemClock.uptimeMillis());
-        photoLake.update(selectedScene==LiveSceneOptions.Scene.LAKE,running());
+        photoLandscape.update(selectedScene,running());
         if(running()){readWeather();invalidate();postDelayed(weatherTick,60_000L);}
     }
     @Override protected void onAttachedToWindow(){
@@ -145,7 +145,7 @@ final class LiveWeatherView extends View {
     @Override protected void onDetachedFromWindow(){
         if(displayManager!=null){displayManager.unregisterDisplayListener(displayListener);displayManager=null;}
         rotation.visibility(false,SystemClock.uptimeMillis());
-        photoLake.clear();
+        photoLandscape.clear();
         removeCallbacks(frame);removeCallbacks(weatherTick);lastFrame=0;super.onDetachedFromWindow();
     }
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);sync();}
@@ -212,7 +212,7 @@ final class LiveWeatherView extends View {
     private void applyScene(SceneState state){
         if(state.scene!=selectedScene)initialized=false;
         selectedScene=state.scene;season=state.season;target=state.target;
-        photoLake.update(selectedScene==LiveSceneOptions.Scene.LAKE,running());
+        photoLandscape.update(selectedScene,running());
         if(!initialized||!motionEnabled){
             cloud=target.cloud;rain=target.rain;snow=target.snow;fog=target.fog;night=target.night;wind=target.wind;
             initialized=true;
@@ -286,10 +286,16 @@ final class LiveWeatherView extends View {
         float dt=visible&&motionEnabled&&lastFrame>0?Math.min(0.1f,Math.max(0,(now-lastFrame)/1000f)):0;
         lastFrame=visible&&motionEnabled?now:0;if(dt>0)step(dt);
         int saved=canvas.save();canvas.scale(w,h);
-        boolean photo=selectedScene==LiveSceneOptions.Scene.LAKE&&photoLake.draw(canvas,w/h,landscapePhase,
+        boolean photo=photoLandscape.draw(selectedScene,canvas,w/h,landscapePhase,
                 motionEnabled?Math.min(1,.35f+Math.abs(wind)*.4f+rain*.25f):0);
         if(photo){
-            // The master already contains dusk and light mist. Only add moving weather overlays.
+            // Masters contain fixed evening light and atmospheric features; only add live overlays.
+            if(cloud>0||rain>0||snow>0){
+                // Subtle cool overcast tint; do not pretend to reconstruct sunlight or seasonal ground cover.
+                paint.setColor(0xff263c55);
+                paint.setAlpha(Math.round(52*Math.max(cloud,Math.max(rain,snow))));
+                canvas.drawRect(0,0,1,1,paint);
+            }
             atmosphere.fog(canvas,fog,night,landscapePhase);
             drawPhotoPrecipitation(canvas);
         }else if(selectedScene==LiveSceneOptions.Scene.FIREPLACE&&indoor!=null){

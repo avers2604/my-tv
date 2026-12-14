@@ -154,7 +154,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private HomeStartupGuard homeStartup;
     private boolean homeLiveRequested,homeSafeAtCreate;
     private final Runnable homeStable=()->{
-        if(resumed&&hasWindowFocus()&&homeStartup!=null)homeStartup.complete();
+        if(this.resumed&&hasWindowFocus()&&homeStartup!=null)homeStartup.complete();
     };
     private GlassView glass;
     private View ambient;

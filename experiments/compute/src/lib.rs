@@ -5,6 +5,7 @@
 pub mod field;
 pub mod season;
 pub mod sky;
+pub mod weather;
 
 pub const MAX_SIDE: usize = 8192;
 pub const MAX_PIXELS: usize = 8_400_000;

@@ -6,7 +6,9 @@ android {
     namespace 'com.gathin.tvhome'
     compileSdk libs.versions.compileSdk.get().toInteger()
 
+    def nativeSeasonDir = providers.gradleProperty('seasonNativeDir').orNull
     defaultConfig {
+        resValue 'bool', 'season_native_experiment', 'false'
         // Opt-in identity for firmware with a package-name HOME allowlist.
         // Xiaomi: docs/devices/xiaomi-mitv-aetp0-dofus.md (com.ts.launcher).
         // ColorOS TV: docs/devices/oppo-k9-55-oppocnm632.md (com.oneplus.tv.launcher2).
@@ -32,6 +34,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (nativeSeasonDir != null) {
+                applicationIdSuffix '.nativeexperiment'
+                resValue 'bool', 'season_native_experiment', 'true'
+            }
+        }
         release {
             // R8 strips and optimises the code (AndroidX included): smaller APK, faster start on a slow TV CPU.
             minifyEnabled true
@@ -66,6 +74,15 @@ android {
 
     sourceSets {
         main.java.srcDir '../connect-common/src/main/java'
+        if (nativeSeasonDir != null) {
+            def stagedNative = file(nativeSeasonDir)
+            for (abi in ['arm64-v8a', 'armeabi-v7a']) {
+                if (!new File(stagedNative, abi + '/libmytv_compute_jni.so').isFile()) {
+                    throw new GradleException('seasonNativeDir requires both verified ARM libraries')
+                }
+            }
+            debug.jniLibs.srcDir stagedNative
+        }
         // Explicit local build option. Prepare a dedicated directory with tools/stage_photo_pack.py.
         def photoDir = providers.gradleProperty('photoAssetsDir').orNull
         if (photoDir != null) {

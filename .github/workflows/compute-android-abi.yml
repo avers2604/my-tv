@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'experiments/compute/jni/**'
+      - 'experiments/compute/src/**'
       - '.github/workflows/compute-android-abi.yml'
 permissions:
   contents: read
@@ -58,8 +59,18 @@ jobs:
           "$ndk/llvm-readelf" -h -l -d -Ws "$so" > "$RUNNER_TEMP/abi-report/jni-elf.txt"
           grep -E "Machine:[[:space:]]+$MACHINE([[:space:]]|$)" "$RUNNER_TEMP/abi-report/jni-elf.txt"
           grep 'Java_NativeHalfBox_resizeNative' "$RUNNER_TEMP/abi-report/jni-elf.txt"
+          grep 'Java_com_gathin_tvhome_SeasonNative_gradeNative' "$RUNNER_TEMP/abi-report/jni-elf.txt"
           python3 -c 'import sys; lines=[l.split() for l in open(sys.argv[1]) if l.lstrip().startswith("LOAD ")]; assert lines and all(int(l[-1],16)>=16384 for l in lines), "ELF LOAD alignment below 16 KiB"' "$RUNNER_TEMP/abi-report/jni-elf.txt"
           sha256sum "$so" >> "$RUNNER_TEMP/abi-report/sha256.txt"
+          # Artifact for the explicitly isolated debug application only; never included in acceptance APKs.
+          mkdir -p "$RUNNER_TEMP/native-season/${{ matrix.abi }}"
+          cp "$so" "$RUNNER_TEMP/native-season/${{ matrix.abi }}/libmytv_compute_jni.so"
+          (cd "$RUNNER_TEMP/native-season" && sha256sum "${{ matrix.abi }}/libmytv_compute_jni.so" > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: season-native-${{ matrix.abi }}
+          path: ${{ runner.temp }}/native-season/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: compute-abi-${{ matrix.abi }}

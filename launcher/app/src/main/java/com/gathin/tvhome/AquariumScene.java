@@ -23,6 +23,7 @@ final class AquariumScene {
     private final boolean weak;
     private final PeriodicNoise noise;
     private final float[] xs,ys,sizes;
+    private final float[] fishFrame,bubbleFrame;
     private final Shader water=new LinearGradient(0,0,0,1,
         new int[]{0xff27677b,0xff0c4055,0xff041f2d},null,Shader.TileMode.CLAMP);
     private final Shader light=new RadialGradient(0,0,1,
@@ -34,6 +35,8 @@ final class AquariumScene {
         new LinearGradient(0,-.55f,0,.55f,new int[]{0xff427e78,0xffa4cbb0,0xffd6e5cb},null,Shader.TileMode.CLAMP)};
     AquariumScene(boolean weak){
         this.weak=weak;
+        fishFrame=new float[5*AquariumMotion.fish(weak)];
+        bubbleFrame=new float[4*(weak?18:48)];
         for(int i=0;i<fishLights.length;i++){
             int red=150+i*15,green=185+i*10,blue=205+i*7;
             fishLights[i]=new LightingColorFilter(0xff000000|(red<<16)|(green<<8)|blue,0);
@@ -102,12 +105,12 @@ final class AquariumScene {
         }
     }
     private void fish(Canvas c,float phase,float aspect,int i){
-        float xx=DomesticMotion.fishX(phase,i,xs[i]), yy=AquariumMotion.depth(phase,i,ys[i]);
-        float facing=DomesticMotion.fishFacing(phase,i,xs[i]);
+        int k=5*i;
+        float xx=fishFrame[k],yy=fishFrame[k+1],facing=fishFrame[k+2];
         float r=.032f*sizes[i]*(.7f+ys[i]*.6f);
         float tall=i%3==1?1.24f:i%3==2?.78f:1f;
         int saved=c.save();c.translate(xx,yy);c.scale(r*facing,r*aspect*tall);
-        float beat=AquariumMotion.tail(phase,i,xs[i]);
+        float beat=fishFrame[k+3];
         tail.rewind();tail.moveTo(-.68f,0);
         tail.quadTo(-1.12f+beat*.4f,-.34f,-1.45f+beat,-.56f);
         tail.lineTo(-1.31f+beat,0);tail.lineTo(-1.45f+beat,.56f);tail.close();
@@ -136,30 +139,30 @@ final class AquariumScene {
         c.restoreToCount(saved);
     }
     private void photoFish(Canvas c,float phase,float aspect,int i,Bitmap sprite){
-        float xx=DomesticMotion.fishX(phase,i,xs[i]), yy=AquariumMotion.depth(phase,i,ys[i]);
-        float facing=DomesticMotion.fishFacing(phase,i,xs[i]);
+        int k=5*i;
+        float xx=fishFrame[k],yy=fishFrame[k+1],facing=fishFrame[k+2];
         if(Math.abs(facing)<.01f)return;
         float r=.052f*sizes[i]*(.7f+ys[i]*.6f);
         int saved=c.save();c.translate(xx,yy);c.scale(r*facing,r*aspect*.5f);
         // Right-facing fish. Only the rear third flexes; head remains registered.
-        float beat=AquariumMotion.tail(phase,i,xs[i]);
+        float beat=fishFrame[k+3];
         for(int y=0;y<=4;y++)for(int x=0;x<=8;x++){
             float u=x/8f,v=y/4f,tailWeight=Math.max(0,1-u*3);
-            int k=2*(y*9+x);
-            spriteMesh[k]=-1+2*u;
-            spriteMesh[k+1]=-1+2*v+beat*.55f*tailWeight*tailWeight;
+            int vertex=2*(y*9+x);
+            spriteMesh[vertex]=-1+2*u;
+            spriteMesh[vertex+1]=-1+2*v+beat*.55f*tailWeight*tailWeight;
         }
-        int lightIndex=Math.round(7*AmbientLightMotion.caustic(phase,xx,yy));
+        int lightIndex=Math.round(7*fishFrame[k+4]);
         spritePaint.setColorFilter(fishLights[lightIndex]);
         c.drawBitmapMesh(sprite,8,4,spriteMesh,0,null,0,spritePaint);
         spritePaint.setColorFilter(null);
         c.restoreToCount(saved);
     }
-    private void photoPlants(Canvas c,float phase,Bitmap sprite,boolean front){
+    private void photoPlants(Canvas c,float phase,float aspect,Bitmap sprite,boolean front){
         for(int i=0;i<(weak?3:6);i++){
             int index=front?i:i+6;
             float x=.08f+xs[index]*.84f,h=(front?.20f:.14f)*sizes[index],base=front?.99f:.87f;
-            int saved=c.save();c.translate(x,base);c.scale(h*.5f,h);
+            int saved=c.save();c.translate(x,base);c.scale(AquariumBatch.plantWidth(h,aspect),h);
             // Deform the upper leaves progressively, keeping the entire root row fixed.
             NaturalMotion.plantMesh(plantMesh,4,8,phase,index,x,weak?.65f:1f);
             c.drawBitmapMesh(sprite,4,8,plantMesh,0,null,0,spritePaint);
@@ -167,25 +170,29 @@ final class AquariumScene {
         }
     }
     void draw(Canvas c,float phase,float aspect){
+        AquariumBatch.fish(xs,ys,fishFrame.length/5,phase,fishFrame);
         rect(c,water,0,0,1,1);light(c,phase);floor(c,phase);plants(c,phase,false);
         for(int i=0;i<AquariumMotion.fish(weak);i++)fish(c,phase,aspect,i);
         plants(c,phase,true);bubbles(c,phase,aspect);
     }
     void drawPhotoOverlay(Canvas c,float phase,float aspect,Bitmap[] sprites){
+        AquariumBatch.fish(xs,ys,fishFrame.length/5,phase,fishFrame);
         light(c,phase);caustics(c,phase);
-        photoPlants(c,phase,sprites[3],false);
+        photoPlants(c,phase,aspect,sprites[3],false);
         for(int i=0;i<AquariumMotion.fish(weak);i++)photoFish(c,phase,aspect,i,sprites[i%3]);
-        photoPlants(c,phase,sprites[3],true);
+        photoPlants(c,phase,aspect,sprites[3],true);
         bubbles(c,phase,aspect);
     }
     private void bubbles(Canvas c,float phase,float aspect){
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.0011f);
-        for(int i=0;i<(weak?18:48);i++){
-            float t=IndoorScenePolicy.progress(phase,9+i%5,ys[i]);
-            float y=1-t,x=xs[i]+(.004f+.016f*t)*AtmospherePolicy.wave(phase,17+i%4,xs[i]*6);
-            float r=.0025f*sizes[i]*(.7f+.55f*t);p.setColor(0xffc7edf0);
-            p.setAlpha(Math.round(100*Math.min(1,Math.min(t,1-t)*8)));
+        AquariumBatch.bubbles(xs,ys,sizes,bubbleFrame.length/4,phase,bubbleFrame);
+        for(int i=0;i<bubbleFrame.length;i+=4){
+            float x=bubbleFrame[i],y=bubbleFrame[i+1],r=bubbleFrame[i+2],alpha=bubbleFrame[i+3];
+            if(alpha<=0)continue;
+            p.setColor(0xffc7edf0);p.setAlpha(Math.round(100*alpha));
             c.drawOval(x-r,y-r*aspect,x+r,y+r*aspect,p);
+            p.setColor(0xffedfafa);p.setAlpha(Math.round(145*alpha));
+            c.drawArc(x-r*.72f,y-r*aspect*.72f,x+r*.72f,y+r*aspect*.72f,195,65,false,p);
         }
         p.setStyle(Paint.Style.FILL);
     }

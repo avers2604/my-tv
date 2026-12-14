@@ -1,6 +1,8 @@
 package com.gathin.tvhome;
 
 import android.graphics.Canvas;
+import android.graphics.Bitmap;
+import android.graphics.RectF;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.LinearGradient;
@@ -12,6 +14,9 @@ import java.util.Random;
 /** Original layered aquarium. No image, video, audio or offscreen buffers. */
 final class AquariumScene {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint spritePaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+    private final RectF spriteRect=new RectF();
+    private final float[] spriteMesh=new float[9*5*2];
     private final Matrix matrix=new Matrix();
     private final Path body=new Path(),tail=new Path(),fin=new Path(),leaf=new Path(),ripple=new Path();
     private final boolean weak;
@@ -122,10 +127,47 @@ final class AquariumScene {
         p.setColor(0xfff4ffff);c.drawCircle(.74f,-.15f,.022f,p);
         c.restoreToCount(saved);
     }
+    private void photoFish(Canvas c,float phase,float aspect,int i,Bitmap sprite){
+        float xx=DomesticMotion.fishX(phase,i,xs[i]), yy=AquariumMotion.depth(phase,i,ys[i]);
+        float facing=DomesticMotion.fishFacing(phase,i,xs[i]);
+        if(Math.abs(facing)<.01f)return;
+        float r=.052f*sizes[i]*(.7f+ys[i]*.6f);
+        int saved=c.save();c.translate(xx,yy);c.scale(r*facing,r*aspect*.5f);
+        // Right-facing fish. Only the rear third flexes; head remains registered.
+        float beat=AquariumMotion.tail(phase,i,xs[i]);
+        for(int y=0;y<=4;y++)for(int x=0;x<=8;x++){
+            float u=x/8f,v=y/4f,tailWeight=Math.max(0,1-u*3);
+            int k=2*(y*9+x);
+            spriteMesh[k]=-1+2*u;
+            spriteMesh[k+1]=-1+2*v+beat*.55f*tailWeight*tailWeight;
+        }
+        c.drawBitmapMesh(sprite,8,4,spriteMesh,0,null,0,spritePaint);
+        c.restoreToCount(saved);
+    }
+    private void photoPlants(Canvas c,float phase,Bitmap sprite,boolean front){
+        for(int i=0;i<(weak?3:6);i++){
+            int index=front?i:i+6;
+            float x=.08f+xs[index]*.84f,h=(front?.20f:.14f)*sizes[index],base=front?.99f:.87f;
+            int saved=c.save();c.translate(x,base);
+            c.rotate(5*AtmospherePolicy.wave(phase,12+i%3,x*6),0,0);
+            spriteRect.set(-h*.25f,-h,h*.25f,0);
+            c.drawBitmap(sprite,null,spriteRect,spritePaint);
+            c.restoreToCount(saved);
+        }
+    }
     void draw(Canvas c,float phase,float aspect){
         rect(c,water,0,0,1,1);light(c,phase);floor(c,phase);plants(c,phase,false);
         for(int i=0;i<AquariumMotion.fish(weak);i++)fish(c,phase,aspect,i);
-        plants(c,phase,true);
+        plants(c,phase,true);bubbles(c,phase,aspect);
+    }
+    void drawPhotoOverlay(Canvas c,float phase,float aspect,Bitmap[] sprites){
+        light(c,phase);
+        photoPlants(c,phase,sprites[3],false);
+        for(int i=0;i<AquariumMotion.fish(weak);i++)photoFish(c,phase,aspect,i,sprites[i%3]);
+        photoPlants(c,phase,sprites[3],true);
+        bubbles(c,phase,aspect);
+    }
+    private void bubbles(Canvas c,float phase,float aspect){
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.0011f);
         for(int i=0;i<(weak?18:48);i++){
             float t=IndoorScenePolicy.progress(phase,9+i%5,ys[i]);

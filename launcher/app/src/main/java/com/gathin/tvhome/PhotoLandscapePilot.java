@@ -111,7 +111,8 @@ final class PhotoLandscapePilot {
             main.post(()->{
                 busy=false;
                 if(token==generation&&wanted==requested&&visible){
-                    loaded=result;
+                    // Preserve the last good frame after a failed same-scene seasonal reload.
+                    if(result!=null)loaded=result;
                     redraw.run();
                 }else{
                     // A hidden window keeps only its already-displayed frame, not a fresh decode.
@@ -150,9 +151,13 @@ final class PhotoLandscapePilot {
     }
     private Loaded load(Profile profile,LandscapeSeason season){
         try{
-            File directory=Config.dir(context);
+            File directory=null;
+            try{directory=Config.dir(context);}catch(RuntimeException unavailable){}
+            if(profile.domestic()){
+                Loaded local=loadDomestic(directory,profile,season,false);
+                return local!=null?local:loadDomestic(directory,profile,season,true);
+            }
             if(directory==null)return null;
-            if(profile.domestic())return loadDomestic(directory,profile,season);
             String relative="photo-pilot/"+(weak?"lite/":"full/")+profile.file+".webp";
             File file=new File(directory,relative);
             File expected=new File(directory.getCanonicalFile(),relative);
@@ -178,48 +183,73 @@ final class PhotoLandscapePilot {
             options.inPreferredColorSpace=android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB);
             Bitmap decoded=BitmapFactory.decodeByteArray(data,0,data.length,options);
             if(decoded==null)return null;
-            if(profile.light==null){
-                String digest=sha256(data);
-                return new Loaded(applySeason(directory,profile,season,decoded,digest),null,null,
-                    loadNature(directory,profile,digest));
+            Bitmap[] lights=null;
+            PhotoNatureLayers nature=null;
+            boolean complete=false;
+            try{
+                if(profile.light==null){
+                    String digest=sha256(data);
+                    decoded=applySeason(directory,profile,season,decoded,digest);
+                    nature=loadNature(directory,profile,digest);
+                }else lights=lightLayers(decoded,profile.light);
+                Loaded result=new Loaded(decoded,lights,null,nature);
+                complete=true;return result;
+            }finally{
+                if(!complete){
+                    decoded.recycle();
+                    if(lights!=null)for(Bitmap layer:lights)if(layer!=null)layer.recycle();
+                    if(nature!=null)nature.discard();
+                }
             }
-            return new Loaded(decoded,lightLayers(decoded,profile.light));
         }catch(Exception|OutOfMemoryError unavailable){return null;}
     }
-    // Explicit, local-only test pack. Not enabled by the existing reference-only photo ZIP.
-    private Loaded loadDomestic(File directory,Profile profile,LandscapeSeason season)throws Exception{
+    // Try the complete local scene first, then the complete packaged scene; never mix aquarium sprites.
+    private Loaded loadDomestic(File directory,Profile profile,LandscapeSeason season,boolean bundled){
         String relative="photo-domestic-test/"+(weak?"lite":"full");
-        File root=new File(directory,relative);
-        if(!root.getCanonicalFile().equals(new File(directory.getCanonicalFile(),relative)))return null;
         Bitmap base=null;
         Bitmap[] sprites=null;
+        PhotoNatureLayers nature=null;
         boolean complete=false;
         try{
-            byte[] master=PhotoDomesticAssets.read(root,profile.file+".webp",LIMIT);
+            byte[] master=readPhoto(directory,relative,profile.file+".webp",LIMIT,bundled);
             base=decodeDomestic(master,weak?960:1600,weak?540:900,false);
             if(base==null)return null;
             if(profile==Profile.WINDOW)base=applySeason(directory,profile,season,base,sha256(master));
             if(profile==Profile.AQUARIUM){
                 sprites=new Bitmap[4];
                 for(int i=0;i<3;i++){
-                    sprites[i]=decodeDomestic(root,"fish-"+(i+1)+".webp",weak?128:256,weak?64:128,256*1024,true);
+                    sprites[i]=decodeDomestic(readPhoto(directory,relative,"fish-"+(i+1)+".webp",256*1024,bundled),
+                        weak?128:256,weak?64:128,true);
                     if(sprites[i]==null)return null;
                 }
-                sprites[3]=decodeDomestic(root,"plant.webp",weak?64:128,weak?128:256,256*1024,true);
+                sprites[3]=decodeDomestic(readPhoto(directory,relative,"plant.webp",256*1024,bundled),
+                    weak?64:128,weak?128:256,true);
                 if(sprites[3]==null)return null;
             }
-            Loaded result=new Loaded(base,null,sprites,
-                profile==Profile.WINDOW?loadNature(directory,profile,sha256(master)):null);
+            if(profile==Profile.WINDOW)nature=loadNature(directory,profile,sha256(master));
+            Loaded result=new Loaded(base,null,sprites,nature);
             complete=true;return result;
-        }finally{
+        }catch(Exception|OutOfMemoryError unavailable){return null;}
+        finally{
             if(!complete){
                 if(base!=null)base.recycle();
                 if(sprites!=null)for(Bitmap sprite:sprites)if(sprite!=null)sprite.recycle();
+                if(nature!=null)nature.discard();
             }
         }
     }
-    private Bitmap decodeDomestic(File root,String name,int w,int h,int limit,boolean sprite){
-        return decodeDomestic(PhotoDomesticAssets.read(root,name,limit),w,h,sprite);
+    private byte[] readPhoto(File directory,String relative,String name,int limit,boolean bundled){
+        if(bundled)return PhotoDomesticAssets.readSource(n->context.getAssets().open("mytv-photo/"+relative+"/"+n),name,limit);
+        if(directory==null)return null;
+        try{
+            File root=new File(directory,relative);
+            if(!root.getCanonicalFile().equals(new File(directory.getCanonicalFile(),relative)))return null;
+            return PhotoDomesticAssets.read(root,name,limit);
+        }catch(Exception|OutOfMemoryError unavailable){return null;}
+    }
+    private Bitmap decodeMask(File directory,String relative,String name,int w,int h,int limit){
+        Bitmap mask=decodeDomestic(readPhoto(directory,relative,name,limit,false),w,h,false);
+        return mask!=null?mask:decodeDomestic(readPhoto(directory,relative,name,limit,true),w,h,false);
     }
     private Bitmap decodeDomestic(byte[] data,int w,int h,boolean sprite){
         if(data==null)return null;
@@ -230,7 +260,8 @@ final class PhotoLandscapePilot {
         options.inPreferredColorSpace=android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB);
         Bitmap bitmap=BitmapFactory.decodeByteArray(data,0,data.length,options);
         if(bitmap!=null&&sprite&&(!bitmap.hasAlpha()||(bitmap.getPixel(0,0)>>>24)>16
-                ||(bitmap.getPixel(w-1,0)>>>24)>16)){
+                ||(bitmap.getPixel(w-1,0)>>>24)>16||(bitmap.getPixel(0,h-1)>>>24)>16
+                ||(bitmap.getPixel(w-1,h-1)>>>24)>16)){
             bitmap.recycle();return null;
         }
         return bitmap;
@@ -241,10 +272,8 @@ final class PhotoLandscapePilot {
         Bitmap mask=null,graded=null;
         try{
             String relative="photo-season-test/"+(weak?"lite":"full");
-            File root=new File(directory,relative);
-            if(!root.getCanonicalFile().equals(new File(directory.getCanonicalFile(),relative)))return base;
             int w=base.getWidth(),h=base.getHeight();
-            mask=decodeDomestic(root,profile.file+"-"+digest+"-mask.webp",w,h,LIMIT,false);
+            mask=decodeMask(directory,relative,profile.file+"-"+digest+"-mask.webp",w,h,LIMIT);
             if(mask==null)return base;
             graded=base.copy(Bitmap.Config.ARGB_8888,true);
             if(graded==null)return base;
@@ -269,10 +298,8 @@ final class PhotoLandscapePilot {
         Bitmap mask=null;
         try{
             String relative="photo-nature-test/"+(weak?"lite":"full");
-            File root=new File(directory,relative);
-            if(!root.getCanonicalFile().equals(new File(directory.getCanonicalFile(),relative)))return null;
-            mask=decodeDomestic(root,profile.file+"-"+digest+"-nature.webp",
-                weak?160:320,weak?90:180,256*1024,false);
+            mask=decodeMask(directory,relative,profile.file+"-"+digest+"-nature.webp",
+                weak?160:320,weak?90:180,256*1024);
             return mask==null?null:PhotoNatureLayers.create(mask,weak);
         }catch(Exception|OutOfMemoryError unavailable){return null;}
         finally{if(mask!=null)mask.recycle();}
@@ -290,19 +317,25 @@ final class PhotoLandscapePilot {
     // Build small color-selective light overlays once, on the same decode worker.
     private Bitmap[] lightLayers(Bitmap source,PhotoLightMotion.Kind kind){
         int w=weak?160:320,h=weak?90:180;
-        Bitmap sample=Bitmap.createScaledBitmap(source,w,h,true);
-        int[] pixels=new int[w*h],layer=new int[w*h];
-        sample.getPixels(pixels,0,w,0,0,w,h);
-        if(sample!=source)sample.recycle();
+        Bitmap sample=null;
         Bitmap[] result=new Bitmap[2];
-        for(int band=0;band<2;band++){
-            for(int y=0;y<h;y++)for(int x=0;x<w;x++){
-                int k=y*w+x;
-                layer[k]=PhotoLightMotion.pixel(kind,pixels[k],(x+.5f)/w,(y+.5f)/h,band);
+        boolean complete=false;
+        try{
+            sample=Bitmap.createScaledBitmap(source,w,h,true);
+            int[] pixels=new int[w*h],layer=new int[w*h];
+            sample.getPixels(pixels,0,w,0,0,w,h);
+            for(int band=0;band<2;band++){
+                for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+                    int k=y*w+x;
+                    layer[k]=PhotoLightMotion.pixel(kind,pixels[k],(x+.5f)/w,(y+.5f)/h,band);
+                }
+                result[band]=Bitmap.createBitmap(layer,w,h,Bitmap.Config.ARGB_8888);
             }
-            result[band]=Bitmap.createBitmap(layer,w,h,Bitmap.Config.ARGB_8888);
+            complete=true;return result;
+        }finally{
+            if(sample!=null&&sample!=source)sample.recycle();
+            if(!complete)for(Bitmap b:result)if(b!=null)b.recycle();
         }
-        return result;
     }
     boolean draw(LiveSceneOptions.Scene scene,Canvas c,float aspect,float phase,float strength){
         if(loaded==null||wanted==null||profile(scene)!=wanted)return false;

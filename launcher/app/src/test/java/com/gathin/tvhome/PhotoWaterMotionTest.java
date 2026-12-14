@@ -36,6 +36,15 @@ public class PhotoWaterMotionTest {
                 }
             }
     }
+    @Test public void glintsNeverCrossProtectedWaterEdges(){
+        assertTrue(PhotoWaterMotion.glintWeight(PhotoWaterMotion.Profile.LAKE,.65f,.82f,.01f,.001f)>0);
+        assertTrue(PhotoWaterMotion.glintWeight(PhotoWaterMotion.Profile.CITY,.5f,.85f,.01f,.001f)>0);
+        assertTrue(PhotoWaterMotion.glintWeight(PhotoWaterMotion.Profile.COAST,.64f,.62f,.01f,.001f)>0);
+        assertEquals(0f,PhotoWaterMotion.glintWeight(PhotoWaterMotion.Profile.LAKE,.33f,.82f,.02f,.001f),0);
+        assertEquals(0f,PhotoWaterMotion.glintWeight(PhotoWaterMotion.Profile.CITY,.5f,.67f,.01f,.02f),0);
+        assertEquals(0f,PhotoWaterMotion.glintWeight(PhotoWaterMotion.Profile.COAST,.79f,.62f,.02f,.001f),0);
+        assertEquals(0f,PhotoWaterMotion.glintWeight(PhotoWaterMotion.Profile.COAST,Float.NaN,.62f,.02f,.001f),0);
+    }
     @Test(expected=IllegalArgumentException.class)
     public void missingProfileRejected(){
         PhotoWaterMotion.mesh(null,new float[18],2,2,0,1);

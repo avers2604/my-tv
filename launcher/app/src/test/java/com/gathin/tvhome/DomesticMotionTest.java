@@ -32,6 +32,19 @@ public class DomesticMotionTest {
         assertEquals(1,DomesticMotion.frost(1),0);
         assertEquals(0,DomesticMotion.frost(Float.NaN),0);
     }
+    @Test public void heatRejectsInvalidBuffersAndHandlesNonfiniteInput(){
+        float[] a=new float[2*25*17],b=a.clone();
+        DomesticMotion.heatMesh(a,24,16,Float.NaN,Float.NaN);
+        DomesticMotion.heatMesh(b,24,16,0,0);
+        assertArrayEquals(b,a,0);
+        DomesticMotion.heatMesh(a,24,16,19,1);
+        DomesticMotion.heatMesh(b,24,16,619,1);
+        assertArrayEquals(a,b,0);
+        float[] bad={7};
+        try{DomesticMotion.heatMesh(bad,24,16,0,1);fail();}
+        catch(IllegalArgumentException expected){}
+        assertEquals(7,bad[0],0);
+    }
     @Test public void heatIsLocalAndDisabledMotionIsIdentity(){
         float[] v=new float[9*7*2];
         DomesticMotion.heatMesh(v,8,6,0,0);

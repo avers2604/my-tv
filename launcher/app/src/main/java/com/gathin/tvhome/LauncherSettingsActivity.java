@@ -699,9 +699,17 @@ public final class LauncherSettingsActivity extends Activity {
     }
 
     private void showBackupOptions() {
-        CharSequence[] labels = {getString(R.string.backup_export), getString(R.string.backup_import)};
+        CharSequence[] labels = {getString(R.string.backup_export), getString(R.string.backup_import),
+                getString(R.string.backup_restore_previous)};
         new AlertDialog.Builder(this).setTitle(R.string.backup_settings)
                 .setItems(labels, (dialog, item) -> {
+                    if(item==2){
+                        new AlertDialog.Builder(this).setTitle(R.string.backup_restore_previous)
+                            .setMessage(R.string.backup_restore_previous_hint)
+                            .setPositiveButton(android.R.string.ok,(d,w)->restorePreviousBackup())
+                            .setNegativeButton(android.R.string.cancel,null).show();
+                        return;
+                    }
                     Intent picker = new Intent(item == 0 ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT)
                             .addCategory(Intent.CATEGORY_OPENABLE).setType("application/json");
                     if (item == 0) picker.putExtra(Intent.EXTRA_TITLE, "my-tv-settings.json");
@@ -744,6 +752,20 @@ public final class LauncherSettingsActivity extends Activity {
                 Toast.makeText(this, saved ? R.string.backup_done : R.string.backup_failed, Toast.LENGTH_LONG).show();
             });
         }, "launcher-backup").start();
+    }
+
+    private void restorePreviousBackup(){
+        new Thread(()->{
+            boolean succeeded;
+            try{TvBackup.restorePrevious(this,choices);succeeded=true;}
+            catch(Exception unavailable){succeeded=false;}
+            boolean saved=succeeded;
+            runOnUiThread(()->{
+                if(isFinishing()||isDestroyed())return;
+                if(saved){reloadLocalChoices();changed();refresh();refreshTricolorControls();}
+                Toast.makeText(this,saved?R.string.backup_done:R.string.backup_failed,Toast.LENGTH_LONG).show();
+            });
+        },"launcher-rollback").start();
     }
 
     private void refreshTricolorControls() {

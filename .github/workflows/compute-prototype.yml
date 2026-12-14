@@ -4,11 +4,13 @@ on:
     paths:
       - 'experiments/compute/**'
       - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoSeasonPixels.java'
+      - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoNatureMotion.java'
       - '.github/workflows/compute-prototype.yml'
   pull_request:
     paths:
       - 'experiments/compute/**'
       - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoSeasonPixels.java'
+      - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoNatureMotion.java'
       - '.github/workflows/compute-prototype.yml'
   workflow_dispatch:
 permissions:
@@ -52,6 +54,27 @@ jobs:
           cargo run --release --example season_parity --locked --offline > "$out/season-rust.txt"
           diff -u "$out/season-java.txt" "$out/season-rust.txt"
           echo "100 seasonal fixture digests match"
+      - name: Compare masked cloud frames with the production Java kernel
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/mytv-compute"
+          javac -d "$out" launcher/app/src/main/java/com/gathin/tvhome/PhotoNatureMotion.java experiments/compute/season-reference/PhotoSkyParity.java
+          java -cp "$out" com.gathin.tvhome.PhotoSkyParity > "$out/sky-java.bin"
+          (cd experiments/compute && cargo run --release --example sky_parity --locked --offline) > "$out/sky-rust.bin"
+          python3 - "$out/sky-java.bin" "$out/sky-rust.bin" <<'PY'
+          import pathlib, struct, sys
+          a, b = [pathlib.Path(p).read_bytes() for p in sys.argv[1:]]
+          expected = 8 * (1 + 67*43 + 160*90 + 320*180)
+          assert len(a) == len(b) == expected * 4
+          max_delta = changed = 0
+          for i, ((j,), (r,)) in enumerate(zip(struct.iter_unpack(">I", a), struct.iter_unpack(">I", b))):
+              assert (j & 0xffffff) == (r & 0xffffff), (i, j, r)
+              delta = abs((j >> 24) - (r >> 24))
+              assert delta <= 1, (i, j, r)
+              max_delta = max(max_delta, delta)
+              changed += delta != 0
+          print(f"{expected} ARGB pixels: max alpha difference {max_delta}, differing pixels {changed}")
+          PY
       - name: Host timing report (informational, not a release gate for speed)
         working-directory: experiments/compute
         run: |

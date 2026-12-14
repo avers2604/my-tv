@@ -21,6 +21,7 @@ final class PhotoLandscapePilot {
     private final Runnable redraw;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final PhotoFaultPolicy faults=new PhotoFaultPolicy();
     private final int columns,rows;
     private final float[] vertices;
     private Loaded loaded;
@@ -85,6 +86,7 @@ final class PhotoLandscapePilot {
         }
     }
     void update(LiveSceneOptions.Scene scene,boolean active,LandscapeSeason season){
+        if(!faults.baseAllowed())return;
         Profile next=profile(scene);
         LandscapeSeason nextSeason=next!=null&&PhotoSeasonPixels.supports(next.file)&&season!=null
             ?season:LandscapeSeason.NEUTRAL;
@@ -102,7 +104,7 @@ final class PhotoLandscapePilot {
         wanted=null;wantedSeason=LandscapeSeason.NEUTRAL;visible=false;attempted=false;loaded=null;
     }
     private void request(){
-        if(wanted==null||!visible||busy||attempted)return;
+        if(!faults.baseAllowed()||wanted==null||!visible||busy||attempted)return;
         attempted=true;busy=true;int token=generation;
         Profile requested=wanted;
         LandscapeSeason requestedSeason=wantedSeason;
@@ -305,8 +307,13 @@ final class PhotoLandscapePilot {
         finally{if(mask!=null)mask.recycle();}
     }
     void drawNature(Canvas c,float aspect,float phase,float cloud,float night,float wind,LandscapeSeason season){
-        if(loaded!=null&&loaded.nature!=null&&Math.abs(aspect-ASPECT)<.015f)
-            loaded.nature.draw(c,phase,aspect,cloud,night,wind,season);
+        if(!faults.natureAllowed()||loaded==null||loaded.nature==null||Math.abs(aspect-ASPECT)>=.015f)return;
+        int depth=c.getSaveCount();
+        try{loaded.nature.draw(c,phase,aspect,cloud,night,wind,season);}
+        catch(RuntimeException|OutOfMemoryError failure){
+            c.restoreToCount(depth);
+            if(faults.failNature())android.util.Log.w("MyTvAmbientSafe","Photo nature disabled: "+failure.getClass().getSimpleName());
+        }
     }
     Bitmap[] aquariumSprites(){
         return wanted==Profile.AQUARIUM&&loaded!=null?loaded.sprites:null;
@@ -338,7 +345,19 @@ final class PhotoLandscapePilot {
         }
     }
     boolean draw(LiveSceneOptions.Scene scene,Canvas c,float aspect,float phase,float strength){
-        if(loaded==null||wanted==null||profile(scene)!=wanted)return false;
+        if(!faults.baseAllowed()||loaded==null||wanted==null||profile(scene)!=wanted)return false;
+        int depth=c.getSaveCount();
+        try{return drawRegistered(scene,c,aspect,phase,strength);}
+        catch(RuntimeException|OutOfMemoryError failure){
+            c.restoreToCount(depth);
+            if(faults.failBase()){
+                clear(); // invalidate worker generation, drop references, never recycle displayed bitmaps.
+                android.util.Log.w("MyTvAmbientSafe","Photo renderer disabled: "+failure.getClass().getSimpleName());
+            }
+            return false; // caller draws the existing procedural background.
+        }
+    }
+    private boolean drawRegistered(LiveSceneOptions.Scene scene,Canvas c,float aspect,float phase,float strength){
         // The domestic overlays share the master coordinates; do not misregister them by cropping.
         if(wanted.domestic()&&Math.abs(aspect-ASPECT)>.015f)return false;
         int save=c.save();

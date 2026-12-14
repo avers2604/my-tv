@@ -46,4 +46,16 @@
     <string name="ambient_benchmark_unknown">н/д</string>
     <string name="ambient_effect_safe">Безопасный режим (статический фон)</string>
     <string name="ambient_benchmark_safe_mode">Для диагностики отключите безопасный режим в настройках живых эффектов.</string>
+    <string name="ambient_fault_history">Журнал ошибок графики</string>
+    <string name="ambient_fault_hint">Последние 16 событий текущего процесса. При его перезапуске журнал очищается. Пути к файлам и личные данные не записываются.</string>
+    <string name="ambient_fault_empty">Зарегистрированных событий нет</string>
+    <string name="ambient_fault_base">Фотофон</string>
+    <string name="ambient_fault_nature">Природные эффекты</string>
+    <string name="ambient_fault_startup">Запуск главного экрана</string>
+    <string name="ambient_fault_scene">Живая сцена</string>
+    <string name="ambient_fault_memory">Ошибка памяти</string>
+    <string name="ambient_fault_runtime">Ошибка отрисовки</string>
+    <string name="ambient_fault_recovery">Переход в безопасный режим</string>
+    <string name="ambient_fault_entry">%1$d с назад · %2$s · %3$s</string>
+    <string name="ambient_fault_clear">Очистить журнал</string>
 </resources>

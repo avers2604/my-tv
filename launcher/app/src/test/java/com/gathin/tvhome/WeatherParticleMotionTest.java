@@ -15,6 +15,11 @@ public class WeatherParticleMotionTest {
             for(float[] a:new float[][]{rx,ry,sx,sy})for(float v:a)assertTrue(v>=0&&v<1);
         }
     }
+    @Test public void subpixelNegativeWrapCannotRoundToOne(){
+        float[] seed={0},speed={1},rx={0},ry={0},sx={0},sy={0};
+        WeatherParticleMotion.advance(seed,speed,rx,ry,sx,sy,1e-8f,0,-1,true,false);
+        assertTrue(rx[0]>=0&&rx[0]<1);
+    }
     @Test public void invalidShapeAndInactiveWeatherDoNotMutate(){
         float[] seed={.1f,.2f},speed={1,1},rx=seed.clone(),ry=seed.clone(),sx=seed.clone(),sy=seed.clone();
         WeatherParticleMotion.advance(seed,speed,rx,ry,sx,sy,.25f,22,.8f,false,false);

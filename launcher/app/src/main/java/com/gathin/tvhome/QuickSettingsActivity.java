@@ -338,22 +338,22 @@ public final class QuickSettingsActivity extends Activity {
     }
 
     private void showAmbientFaultHistory(){
-        AmbientFaultHistory.Entry[] entries=AmbientFaultHistory.LOCAL.entries();
+        AmbientFaultCodec.Event[] entries=AmbientFaultReporter.entries(this);
         StringBuilder text=new StringBuilder(getString(R.string.ambient_fault_hint));
         if(entries.length==0)text.append("\n\n").append(getString(R.string.ambient_fault_empty));
         for(int i=entries.length-1;i>=0;i--){
-            AmbientFaultHistory.Entry e=entries[i];
-            long age=Math.max(0,android.os.SystemClock.elapsedRealtime()-e.uptimeMs)/1000L;
+            AmbientFaultCodec.Event e=entries[i];
+            String date=java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.MEDIUM).format(new java.util.Date(e.timestampMs));
             int component=e.component==AmbientFaultHistory.Component.PHOTO_BASE?R.string.ambient_fault_base:
                 e.component==AmbientFaultHistory.Component.PHOTO_NATURE?R.string.ambient_fault_nature:
                 e.component==AmbientFaultHistory.Component.HOME_STARTUP?R.string.ambient_fault_startup:R.string.ambient_fault_scene;
             int kind=e.kind==AmbientFaultHistory.Kind.MEMORY?R.string.ambient_fault_memory:
                 e.kind==AmbientFaultHistory.Kind.RECOVERY?R.string.ambient_fault_recovery:R.string.ambient_fault_runtime;
-            text.append("\n\n").append(getString(R.string.ambient_fault_entry,age,getString(component),getString(kind)));
+            text.append("\n\n").append(getString(R.string.ambient_fault_entry,date,getString(component),getString(kind)));
         }
         new AlertDialog.Builder(this).setTitle(R.string.ambient_fault_history).setMessage(text.toString())
             .setNeutralButton(R.string.ambient_fault_clear,(d,w)->{
-                AmbientFaultHistory.LOCAL.clear();
+                AmbientFaultReporter.clear(this);
                 showAmbientFaultHistory();
             }).setPositiveButton(android.R.string.ok,null).show();
     }

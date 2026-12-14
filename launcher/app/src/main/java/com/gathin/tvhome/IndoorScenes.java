@@ -39,6 +39,8 @@ final class IndoorScenes {
     private final Shader log=new LinearGradient(0,.84f,0,.95f,
         new int[]{0xffa85329,0xff3b1a10,0xff1a1010,0xff2e160f},null,Shader.TileMode.CLAMP);
     private final Shader glow=new RadialGradient(0,0,1,new int[]{0x80e77b33,0x00e77b33},null,Shader.TileMode.CLAMP);
+    private final Shader localGlow=new RadialGradient(0,0,1,
+        new int[]{0x65ff9a42,0x25e26c20,0x00e26c20},new float[]{0,.48f,1},Shader.TileMode.CLAMP);
     IndoorScenes(boolean weak){
         this.weak=weak;
         flameNoise=weak?null:new FlameNoise(129);
@@ -99,8 +101,18 @@ final class IndoorScenes {
     }
     void fireOverlay(Canvas c,float phase,boolean photographic){
         transform.reset();transform.setScale(.70f,.83f);transform.postTranslate(.5f,.82f);
-        glow.setLocalMatrix(transform);p.setShader(glow);p.setAlpha(215);
+        glow.setLocalMatrix(transform);p.setShader(glow);
+        p.setAlpha(Math.round(130+100*AmbientLightMotion.fire(phase,0)));
         c.drawRect(0,0,1,1,p);p.setShader(null);
+        // Independent, overlapping warm light sources close to the fixed log bed.
+        for(int i=0;i<(weak?2:4);i++){
+            float power=AmbientLightMotion.fire(phase,i+1);
+            float cx=.18f+i*.64f/(weak?1:3),rx=.20f+.055f*power,ry=.33f+.08f*power;
+            transform.reset();transform.setScale(rx,ry);transform.postTranslate(cx,.86f);
+            localGlow.setLocalMatrix(transform);p.setShader(localGlow);
+            p.setAlpha(Math.round(75+135*power));
+            c.drawRect(cx-rx,.86f-ry,cx+rx,Math.min(1,.86f+ry),p);p.setShader(null);
+        }
         for(int i=0;i<flames;i++){
             float center=.12f+i*.76f/Math.max(1,flames-1);
             float h=FireGlassMotion.flameHeight(phase,i,size[i],x[i]*6);

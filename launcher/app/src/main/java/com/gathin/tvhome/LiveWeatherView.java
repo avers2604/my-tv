@@ -296,11 +296,11 @@ final class LiveWeatherView extends View {
         }else if(photo&&tank){
             if(aquarium!=null)aquarium.drawPhotoOverlay(canvas,landscapePhase,w/h,photoLandscape.aquariumSprites());
         }else if(photo&&!selectedScene.artistic()){
-            // Masters contain fixed evening light and atmospheric features; only add live overlays.
-            if(cloud>0||rain>0||snow>0){
-                // Subtle cool overcast tint; do not pretend to reconstruct sunlight or seasonal ground cover.
-                paint.setColor(0xff263c55);
-                paint.setAlpha(Math.round(52*Math.max(cloud,Math.max(rain,snow))));
+            // A bounded blue-black grade, not physical relighting of a baked photograph.
+            int photoShade=AmbientLightMotion.photoShade(cloud,rain,snow,night);
+            if(photoShade>0){
+                paint.setColor(0xff132337);
+                paint.setAlpha(photoShade);
                 canvas.drawRect(0,0,1,1,paint);
             }
             atmosphere.fog(canvas,fog,night,landscapePhase);
@@ -349,13 +349,6 @@ final class LiveWeatherView extends View {
         atmosphere.waterSurface(canvas,landscapePhase,night,fog,cloud,wind,rain);
         drawLandscape(canvas);
         atmosphere.fog(canvas,fog,night,landscapePhase);
-        if(fog>0){
-            paint.setColor(0xff9aafbb);paint.setAlpha(Math.round(51*fog));
-            for(int i=0;i<(weak?3:6);i++){
-                float x=fogX[i]*1.6f-0.3f+atmosphere.fogOffset(landscapePhase,i),y=0.33f+i*0.10f;
-                canvas.drawOval(x-0.52f,y,x+0.52f,y+0.17f,paint);
-            }
-        }
         if(rain>0){
             paint.setColor(0xffc3dcec);paint.setAlpha(Math.round(153*rain));paint.setStrokeWidth(0.001f);
             for(int i=0;i<px.length;i++)canvas.drawLine(rainX[i],rainY[i],rainX[i]-wind*0.018f,rainY[i]-0.035f,paint);

@@ -78,7 +78,8 @@ final class AquariumScene {
             float x=xs[i],h=(front?.20f:.13f)*sizes[i],base=front?.98f:.87f;
             float sway=.03f*AtmospherePolicy.wave(phase,13,x*6);
             for(int j=0;j<(weak?2:4);j++){
-                float bend=(j-1.5f)*.018f+sway;
+                float bend=(j-1.5f)*.018f+sway
+                    +.009f*AtmospherePolicy.wave(phase,9+j%3,x*6+j*.7f);
                 leaf.rewind();leaf.moveTo(x,base);
                 leaf.cubicTo(x-.012f,base-h*.45f,x+bend-.015f,base-h*.8f,x+bend,base-h);
                 leaf.cubicTo(x+bend+.012f,base-h*.72f,x+.018f,base-h*.35f,x,base);leaf.close();
@@ -88,12 +89,11 @@ final class AquariumScene {
         }
     }
     private void fish(Canvas c,float phase,float aspect,int i){
-        float t=IndoorScenePolicy.progress(phase,3+i%3,xs[i]);
-        boolean right=i%2==0;
-        float xx=AquariumMotion.travel(t,right), yy=AquariumMotion.depth(phase,i,ys[i]);
+        float xx=DomesticMotion.fishX(phase,i,xs[i]), yy=AquariumMotion.depth(phase,i,ys[i]);
+        float facing=DomesticMotion.fishFacing(phase,i,xs[i]);
         float r=.032f*sizes[i]*(.7f+ys[i]*.6f);
         float tall=i%3==1?1.24f:i%3==2?.78f:1f;
-        int saved=c.save();c.translate(xx,yy);c.scale(right?r:-r,r*aspect*tall);
+        int saved=c.save();c.translate(xx,yy);c.scale(r*facing,r*aspect*tall);
         float beat=AquariumMotion.tail(phase,i,xs[i]);
         tail.rewind();tail.moveTo(-.68f,0);
         tail.quadTo(-1.12f+beat*.4f,-.34f,-1.45f+beat,-.56f);
@@ -129,8 +129,8 @@ final class AquariumScene {
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.0011f);
         for(int i=0;i<(weak?18:48);i++){
             float t=IndoorScenePolicy.progress(phase,9+i%5,ys[i]);
-            float y=1-t,x=xs[i]+.012f*AtmospherePolicy.wave(phase,17,xs[i]*6);
-            float r=.0025f*sizes[i];p.setColor(0xffc7edf0);
+            float y=1-t,x=xs[i]+(.004f+.016f*t)*AtmospherePolicy.wave(phase,17+i%4,xs[i]*6);
+            float r=.0025f*sizes[i]*(.7f+.55f*t);p.setColor(0xffc7edf0);
             p.setAlpha(Math.round(100*Math.min(1,Math.min(t,1-t)*8)));
             c.drawOval(x-r,y-r*aspect,x+r,y+r*aspect,p);
         }

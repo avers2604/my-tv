@@ -313,7 +313,7 @@ final class PhotoLandscapePilot {
         catch(RuntimeException|OutOfMemoryError failure){
             c.restoreToCount(depth);
             if(faults.failNature()){
-                AmbientFaultReporter.report(AmbientFaultHistory.Component.PHOTO_NATURE,failure);
+                AmbientFaultReporter.report(context,AmbientFaultHistory.Component.PHOTO_NATURE,failure);
                 android.util.Log.w("MyTvAmbientSafe","Photo nature disabled: "+failure.getClass().getSimpleName());
             }
         }
@@ -354,7 +354,7 @@ final class PhotoLandscapePilot {
         catch(RuntimeException|OutOfMemoryError failure){
             c.restoreToCount(depth);
             if(faults.failBase()){
-                AmbientFaultReporter.report(AmbientFaultHistory.Component.PHOTO_BASE,failure);
+                AmbientFaultReporter.report(context,AmbientFaultHistory.Component.PHOTO_BASE,failure);
                 clear(); // invalidate worker generation, drop references, never recycle displayed bitmaps.
                 android.util.Log.w("MyTvAmbientSafe","Photo renderer disabled: "+failure.getClass().getSimpleName());
             }

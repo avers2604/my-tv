@@ -9,6 +9,7 @@ on:
       - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoWaterMotion.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/FireParticleMotion.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/AquariumBatch.java'
+      - 'launcher/app/src/main/java/com/gathin/tvhome/GlassDropBatch.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/AtmospherePolicy.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/NaturalMotion.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/ArtisticScenePolicy.java'
@@ -22,6 +23,7 @@ on:
       - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoWaterMotion.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/FireParticleMotion.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/AquariumBatch.java'
+      - 'launcher/app/src/main/java/com/gathin/tvhome/GlassDropBatch.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/AtmospherePolicy.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/NaturalMotion.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/ArtisticScenePolicy.java'
@@ -171,6 +173,26 @@ jobs:
               assert delta<=1e-6,(i,j,r)
               maximum=max(maximum,delta)
           print(f"{expected} aquarium values: max difference {maximum:.9g}")
+          PY
+      - name: Compare glass drop batches with the production Java kernel
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/mytv-compute"
+          javac -d "$out" launcher/app/src/main/java/com/gathin/tvhome/GlassDropBatch.java experiments/compute/season-reference/GlassDropParity.java
+          java -cp "$out" com.gathin.tvhome.GlassDropParity > "$out/glass-java.bin"
+          (cd experiments/compute && cargo run --release --example glass_parity --locked --offline) > "$out/glass-rust.bin"
+          python3 - "$out/glass-java.bin" "$out/glass-rust.bin" <<'PY'
+          import math, pathlib, struct, sys
+          a,b=[pathlib.Path(p).read_bytes() for p in sys.argv[1:]]
+          expected=64*8*(1+24+80)
+          assert len(a)==len(b)==expected*4
+          maximum=0.0
+          for i,((j,),(r,)) in enumerate(zip(struct.iter_unpack(">f",a),struct.iter_unpack(">f",b))):
+              assert math.isfinite(j) and math.isfinite(r)
+              delta=abs(j-r)
+              assert delta<=1e-6,(i,j,r)
+              maximum=max(maximum,delta)
+          print(f"{expected} glass values: max difference {maximum:.9g}")
           PY
       - name: Host timing report (informational, not a release gate for speed)
         working-directory: experiments/compute

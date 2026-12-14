@@ -303,6 +303,13 @@ final class LiveWeatherView extends View {
                 paint.setAlpha(photoShade);
                 canvas.drawRect(0,0,1,1,paint);
             }
+            // The profile masks are in uncropped 16:9 master coordinates.
+            if(Math.abs(w/h-16f/9f)<.015f){
+                PhotoWaterMotion.Profile water=selectedScene==LiveSceneOptions.Scene.LAKE?PhotoWaterMotion.Profile.LAKE:
+                    selectedScene==LiveSceneOptions.Scene.CITY?PhotoWaterMotion.Profile.CITY:
+                    selectedScene==LiveSceneOptions.Scene.COAST?PhotoWaterMotion.Profile.COAST:null;
+                if(water!=null)atmosphere.photoGlints(canvas,water,landscapePhase,cloud,fog,night,wind,rain);
+            }
             atmosphere.fog(canvas,fog,night,landscapePhase);
             drawPhotoPrecipitation(canvas);
             if(window&&indoor!=null)indoor.window(canvas,landscapePhase,rain,snow,night,w/h,photoLandscape.windowBase());

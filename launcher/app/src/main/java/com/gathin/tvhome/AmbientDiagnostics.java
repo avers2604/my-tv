@@ -6,7 +6,7 @@ final class AmbientDiagnostics {
     private final long[] histogram=new long[OVERFLOW+1],tierFrames=new long[5];
     private final long[] transitionTime=new long[CAP];
     private final int[] from=new int[CAP],to=new int[CAP];
-    private long frames,intervals,activeMs,targetMs,changes,sceneChanges,firstTime=-1;
+    private long frames,intervals,activeMs,targetMs,changes,sceneChanges,stallIntervals,stallMs,firstTime=-1;
     private int lastTier=-1,maxThermal=-1;
     private String lastScene;
     private double totalDrawMs;
@@ -25,7 +25,10 @@ final class AmbientDiagnostics {
         lastScene=scene;lastTier=tier;
         frames++;tierFrames[tier]++;totalDrawMs+=drawNs/1e6;
         int bucket=(int)Math.min(OVERFLOW,Math.ceil(drawNs/1e6));histogram[bucket]++;
-        if(!discontinuity&&interval>0&&interval<=500){intervals++;activeMs+=interval;targetMs+=period;}
+        if(!discontinuity&&interval>0){
+            if(interval<=500){intervals++;activeMs+=interval;targetMs+=period;}
+            else {stallIntervals++;stallMs+=interval;}
+        }
         discontinuity=false;
     }
     void memory(long javaKiB,long nativeKiB,long availableKiB,int thermal,boolean saver,boolean lowMemory){
@@ -44,21 +47,21 @@ final class AmbientDiagnostics {
         long rank=(long)Math.ceil(frames*.95),sum=0;int p95=0;
         if(frames>0)for(int i=0;i<histogram.length;i++){sum+=histogram[i];if(sum>=rank){p95=i;break;}}
         return new Result(frames,intervals,activeMs,targetMs,totalDrawMs,p95,tierFrames.clone(),changes,sceneChanges,
-            history,samples,firstJava,lastJava,peakJava,firstNative,lastNative,peakNative,minAvailable,maxThermal,saverSamples,lowMemorySamples);
+            history,stallIntervals,stallMs,samples,firstJava,lastJava,peakJava,firstNative,lastNative,peakNative,minAvailable,maxThermal,saverSamples,lowMemorySamples);
     }
     static final class Result {
-        final long frames,intervals,activeMs,targetMs,changes,sceneChanges,samples,firstJavaKiB,lastJavaKiB,peakJavaKiB,
+        final long frames,intervals,activeMs,targetMs,changes,sceneChanges,stallIntervals,stallMs,samples,firstJavaKiB,lastJavaKiB,peakJavaKiB,
             firstNativeKiB,lastNativeKiB,peakNativeKiB,minAvailableKiB,saverSamples,lowMemorySamples;
         final double totalDrawMs;
         final int p95,maxThermal;
         final long[] tierFrames;
         final String[] transitions;
         Result(long frames,long intervals,long activeMs,long targetMs,double totalDrawMs,int p95,long[] tierFrames,
-               long changes,long sceneChanges,String[] transitions,long samples,long firstJavaKiB,long lastJavaKiB,long peakJavaKiB,
+               long changes,long sceneChanges,String[] transitions,long stallIntervals,long stallMs,long samples,long firstJavaKiB,long lastJavaKiB,long peakJavaKiB,
                long firstNativeKiB,long lastNativeKiB,long peakNativeKiB,long minAvailableKiB,int maxThermal,long saverSamples,long lowMemorySamples){
             this.frames=frames;this.intervals=intervals;this.activeMs=activeMs;this.targetMs=targetMs;this.totalDrawMs=totalDrawMs;
             this.p95=p95;this.tierFrames=tierFrames;this.changes=changes;this.sceneChanges=sceneChanges;this.transitions=transitions;
-            this.samples=samples;this.firstJavaKiB=firstJavaKiB;this.lastJavaKiB=lastJavaKiB;this.peakJavaKiB=peakJavaKiB;
+            this.stallIntervals=stallIntervals;this.stallMs=stallMs;this.samples=samples;this.firstJavaKiB=firstJavaKiB;this.lastJavaKiB=lastJavaKiB;this.peakJavaKiB=peakJavaKiB;
             this.firstNativeKiB=firstNativeKiB;this.lastNativeKiB=lastNativeKiB;this.peakNativeKiB=peakNativeKiB;
             this.minAvailableKiB=minAvailableKiB;this.maxThermal=maxThermal;this.saverSamples=saverSamples;this.lowMemorySamples=lowMemorySamples;
         }
@@ -67,7 +70,7 @@ final class AmbientDiagnostics {
         double meanMs(){return frames>0?totalDrawMs/frames:0;}
         int p95UpperMs(){return p95;}
         String summary(){
-            return "frames="+frames+" activeIntervalMs="+activeMs+" drawHz="+drawsPerSecond()+" targetHz="+targetDrawsPerSecond()
+            return "frames="+frames+" activeIntervalMs="+activeMs+" stallIntervals="+stallIntervals+" stallMs="+stallMs+" regularDrawHz="+drawsPerSecond()+" targetHz="+targetDrawsPerSecond()
                 +" meanCpuMs="+meanMs()+" p95CpuMs="+(p95==OVERFLOW?">1000":Integer.toString(p95))
                 +" tierFrames="+java.util.Arrays.toString(tierFrames)+" transitions="+changes+" sceneChanges="+sceneChanges
                 +" memorySamples="+samples+" javaKiB(first,last,peak)="+firstJavaKiB+","+lastJavaKiB+","+peakJavaKiB

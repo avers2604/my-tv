@@ -13,6 +13,12 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.Set;
+import java.util.LinkedHashSet;
+import java.util.Collections;
+import java.io.File;
+import java.io.FileOutputStream;
+import android.util.AtomicFile;
 
 /** Portable screen preferences. HDMI input IDs, power behavior and remote keys belong to a specific TV. */
 final class TvBackup {
@@ -24,7 +30,17 @@ final class TvBackup {
 
     private TvBackup() {}
 
-    static void exportSettings(Context context, Uri document, SharedPreferences preferences) throws Exception {
+    private static Set<String> portableKeys(){
+        Set<String> keys=new LinkedHashSet<>();
+        for(String[] group:new String[][]{NUMBERS,FLAGS,LABELS,
+            {LiveSceneOptions.AUTO,LiveSceneOptions.WEATHER,LiveSceneOptions.DAYLIGHT,LiveSceneOptions.SEASON,
+             LiveSceneOptions.WIND,LiveSceneOptions.SCENE,ScenePlayback.DAY,ScenePlayback.NIGHT,
+             ScenePlayback.DAY_START,ScenePlayback.NIGHT_START,HomeLiveWallpaper.KEY,ScenePlayback.MODE,
+             ScenePlayback.INTERVAL,ScenePlayback.FAVORITES}})Collections.addAll(keys,group);
+        return keys;
+    }
+
+    private static JSONObject snapshot(SharedPreferences preferences)throws Exception{
         JSONObject data = new JSONObject().put("format", 1);
         Map<String, ?> current = preferences.getAll();
         for (String[] keys : new String[][]{NUMBERS, FLAGS, LABELS}) {
@@ -33,31 +49,72 @@ final class TvBackup {
             }
         }
         AmbientBackup.encode(data,current);
+        return data;
+    }
+
+    static synchronized void exportSettings(Context context, Uri document, SharedPreferences preferences) throws Exception {
+        JSONObject data=snapshot(preferences);
         try (OutputStream output = context.getContentResolver().openOutputStream(document, "wt")) {
             if (output == null) throw new IOException("Unable to open backup");
             output.write(data.toString(2).getBytes(StandardCharsets.UTF_8));
         }
     }
 
-    static void importSettings(Context context, Uri document, SharedPreferences preferences) throws Exception {
-        JSONObject data;
-        try (InputStream input = context.getContentResolver().openInputStream(document);
-             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            if (input == null) throw new IOException("Unable to open backup");
+    private static JSONObject read(InputStream input)throws Exception{
+        try (InputStream source=input;ByteArrayOutputStream output=new ByteArrayOutputStream()) {
+            if (source == null) throw new IOException("Unable to open backup");
             byte[] buffer = new byte[1024];
             int count;
-            while ((count = input.read(buffer)) != -1) {
-                if (output.size() + count > 16_384) throw new IOException("Backup too large");
+            while ((count = source.read(buffer)) != -1) {
+                if (count==0||count>16_384-output.size()) throw new IOException("Invalid backup size");
                 output.write(buffer, 0, count);
             }
-            data = new JSONObject(new String(output.toByteArray(), StandardCharsets.UTF_8));
+            return new JSONObject(new String(output.toByteArray(), StandardCharsets.UTF_8));
         }
+    }
+
+    private static AtomicFile rollbackFile(Context context){
+        return new AtomicFile(new File(context.getFilesDir(),"portable-settings-before-import.json"));
+    }
+
+    static synchronized void importSettings(Context context, Uri document, SharedPreferences preferences) throws Exception {
+        JSONObject data=read(context.getContentResolver().openInputStream(document));
+        SharedPreferences.Editor change=prepare(data,preferences,Collections.emptySet());
+        JSONObject previous=snapshot(preferences);
+        Set<String> allowed=portableKeys();
+        PortableRollback.markAbsent(previous,allowed);
+        // Refuse to modify settings if the existing portable snapshot cannot be validated or saved.
+        prepare(previous,preferences,PortableRollback.absent(previous,allowed));
+        byte[] bytes=previous.toString().getBytes(StandardCharsets.UTF_8);
+        if(bytes.length>16_384)throw new IOException("Snapshot too large");
+        AtomicFile file=rollbackFile(context);
+        FileOutputStream stream=file.startWrite();
+        try{
+            stream.write(bytes);
+            file.finishWrite(stream);
+        }catch(Exception failure){
+            file.failWrite(stream);
+            throw failure;
+        }
+        if(!change.commit())throw new IOException("Unable to save settings");
+    }
+
+    static synchronized void restorePrevious(Context context,SharedPreferences preferences)throws Exception{
+        JSONObject data=read(rollbackFile(context).openRead());
+        Set<String> absent=PortableRollback.absent(data,portableKeys());
+        if(!prepare(data,preferences,absent).commit())throw new IOException("Unable to restore settings");
+    }
+
+    private static SharedPreferences.Editor prepare(JSONObject data,SharedPreferences preferences,Set<String> absent)throws Exception{
         if (data.optInt("format") != 1) throw new IOException("Unknown backup format");
         Map<String,Object> ambient=AmbientBackup.decode(data);
         // Validate merged schedule too, since an older/partial backup may omit one endpoint.
-        int day=ambient.containsKey(ScenePlayback.DAY_START)?(Integer)ambient.get(ScenePlayback.DAY_START):preferences.getInt(ScenePlayback.DAY_START,ScenePlayback.DEFAULT_DAY);
-        int night=ambient.containsKey(ScenePlayback.NIGHT_START)?(Integer)ambient.get(ScenePlayback.NIGHT_START):preferences.getInt(ScenePlayback.NIGHT_START,ScenePlayback.DEFAULT_NIGHT);
-        if((ambient.containsKey(ScenePlayback.DAY_START)||ambient.containsKey(ScenePlayback.NIGHT_START))&&day==night)
+        int day=ambient.containsKey(ScenePlayback.DAY_START)?(Integer)ambient.get(ScenePlayback.DAY_START):
+            absent.contains(ScenePlayback.DAY_START)?ScenePlayback.DEFAULT_DAY:preferences.getInt(ScenePlayback.DAY_START,ScenePlayback.DEFAULT_DAY);
+        int night=ambient.containsKey(ScenePlayback.NIGHT_START)?(Integer)ambient.get(ScenePlayback.NIGHT_START):
+            absent.contains(ScenePlayback.NIGHT_START)?ScenePlayback.DEFAULT_NIGHT:preferences.getInt(ScenePlayback.NIGHT_START,ScenePlayback.DEFAULT_NIGHT);
+        if((ambient.containsKey(ScenePlayback.DAY_START)||ambient.containsKey(ScenePlayback.NIGHT_START)
+                ||absent.contains(ScenePlayback.DAY_START)||absent.contains(ScenePlayback.NIGHT_START))&&day==night)
             throw new IOException("Invalid ambient schedule");
         SharedPreferences.Editor change = preferences.edit();
         for (int i = 0; i < NUMBERS.length; i++) {
@@ -92,6 +149,7 @@ final class TvBackup {
                 change.putStringSet(key,ids);
             }
         }
-        if (!change.commit()) throw new IOException("Unable to save settings");
+        for(String key:absent)change.remove(key);
+        return change;
     }
 }

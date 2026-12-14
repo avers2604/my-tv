@@ -231,4 +231,6 @@
     <string name="hdmi_status_unavailable">Вход не открылся за время ожидания</string>
     <string name="hdmi_status_cancelled">Отменён</string>
     <string name="hdmi_status_no_boot">ТВ не передал счётчик перезагрузок</string>
+    <string name="backup_restore_previous">Вернуть настройки до импорта</string>
+    <string name="backup_restore_previous_hint">Вернуть сохранённые настройки оформления и живых сцен до последнего импорта? Более поздние изменения этих параметров будут заменены. HDMI, сопряжение и безопасный режим не изменятся.</string>
 </resources>

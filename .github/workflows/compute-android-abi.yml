@@ -56,10 +56,17 @@ jobs:
             jni/bridge.c "jni/target/$TARGET/release/libmytv_compute_ffi.a" \
             -Wl,--exclude-libs,ALL -Wl,--no-undefined -Wl,-z,max-page-size=16384 \
             -ldl -llog -lm -lunwind -latomic -o "$so"
+          # Preserve unwind data and dynamic JNI exports; strip only non-runtime symbols/debug data.
+          before=$(stat -c%s "$so")
+          "$ndk/llvm-strip" --strip-unneeded "$so"
+          after=$(stat -c%s "$so")
+          printf 'before_bytes=%s\nafter_bytes=%s\n' "$before" "$after" | tee "$RUNNER_TEMP/abi-report/size.txt"
+          test "$after" -le "$before"
           "$ndk/llvm-readelf" -h -l -d -Ws "$so" > "$RUNNER_TEMP/abi-report/jni-elf.txt"
           grep -E "Machine:[[:space:]]+$MACHINE([[:space:]]|$)" "$RUNNER_TEMP/abi-report/jni-elf.txt"
           grep 'Java_NativeHalfBox_resizeNative' "$RUNNER_TEMP/abi-report/jni-elf.txt"
           grep 'Java_com_gathin_tvhome_SeasonNative_gradeNative' "$RUNNER_TEMP/abi-report/jni-elf.txt"
+          grep 'Java_com_gathin_tvhome_SkyNative_fillNative' "$RUNNER_TEMP/abi-report/jni-elf.txt"
           python3 -c 'import sys; lines=[l.split() for l in open(sys.argv[1]) if l.lstrip().startswith("LOAD ")]; assert lines and all(int(l[-1],16)>=16384 for l in lines), "ELF LOAD alignment below 16 KiB"' "$RUNNER_TEMP/abi-report/jni-elf.txt"
           sha256sum "$so" >> "$RUNNER_TEMP/abi-report/sha256.txt"
           # Artifact for the explicitly isolated debug application only; never included in acceptance APKs.

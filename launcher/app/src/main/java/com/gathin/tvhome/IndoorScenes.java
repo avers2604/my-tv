@@ -16,7 +16,7 @@ import java.util.Random;
 final class IndoorScenes {
     private static final double TAU=2*Math.PI;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path flame=new Path(),frostBranch=new Path(),dropLens=new Path();
+    private final Path flame=new Path(),frostBranch=new Path(),dropLens=new Path(),runoffTrail=new Path();
     private final Rect lensSource=new Rect();
     private final RectF lensTarget=new RectF();
     private final Paint texturePaint=new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -122,16 +122,18 @@ final class IndoorScenes {
                 h=Math.max(.2f,Math.min(.8f,h+.035f*turbulence));
                 bend+=.12f*turbulence;
             }
-            int saved=c.save();c.translate(center,.88f);c.scale(.11f,h);
+            float width=NaturalMotion.flameWidth(phase,i,x[i]);
+            int opacity=NaturalMotion.flameOpacity(phase,i,y[i]);
+            int saved=c.save();c.translate(center,.88f);c.scale(.11f*width,h);
             flame.rewind();flame.moveTo(-.85f,0);
             flame.cubicTo(-1.1f,-.35f,bend-.65f,-.5f,bend-.23f,-.71f);
             flame.cubicTo(bend+.12f,-.8f,bend-.09f,-.93f,bend,-1);
             flame.cubicTo(bend+.42f,-.68f,.65f,-.52f,.82f,-.28f);
             flame.cubicTo(1,-.12f,.85f,-.04f,.78f,0);flame.close();
-            p.setShader(fire);p.setAlpha(215);c.drawPath(flame,p);p.setShader(null);
+            p.setShader(fire);p.setAlpha(opacity);c.drawPath(flame,p);p.setShader(null);
             if(!weak||i%2==0){
                 c.scale(.55f,.71f);
-                p.setShader(core);p.setAlpha(195);c.drawPath(flame,p);p.setShader(null);
+                p.setShader(core);p.setAlpha(Math.min(225,opacity+15));c.drawPath(flame,p);p.setShader(null);
             }
             c.restoreToCount(saved);
         }
@@ -185,12 +187,21 @@ final class IndoorScenes {
                 boolean right=i%2==0;
                 if(right)xx=1-xx;
                 float sign=right?-1:1,len=.018f+.032f*x[i];
+                float reach=.4f+.6f*frost;len*=reach;
                 frostBranch.rewind();frostBranch.moveTo(xx,yy);
                 frostBranch.lineTo(xx+sign*len,yy-.016f);
                 for(int j=1;j<=3;j++){
                     float a=j/4f,bx=xx+sign*len*a,by=yy-.016f*a;
-                    frostBranch.moveTo(bx,by);frostBranch.lineTo(bx+sign*.012f,by-.012f);
-                    frostBranch.moveTo(bx,by);frostBranch.lineTo(bx+sign*.012f,by+.012f);
+                    float twig=.012f*reach*(1-.18f*j);
+                    frostBranch.moveTo(bx,by);frostBranch.lineTo(bx+sign*twig,by-twig);
+                    frostBranch.moveTo(bx,by);frostBranch.lineTo(bx+sign*twig,by+twig);
+                    if(!weak&&frost>.35f){
+                        for(int side=-1;side<=1;side+=2){
+                            float tx=bx+sign*twig*.55f,ty=by+side*twig*.55f;
+                            frostBranch.moveTo(tx,ty);
+                            frostBranch.lineTo(tx+sign*twig*.37f,ty+side*twig*.45f);
+                        }
+                    }
                 }
                 c.drawPath(frostBranch,p);
             }
@@ -201,7 +212,7 @@ final class IndoorScenes {
             float opacity=FireGlassMotion.dropAlpha(rain,t,i/(float)x.length);
             if(opacity<=0)continue;
             boolean bead=i%3==0;
-            float travel=DomesticMotion.runoff(t);
+            float travel=NaturalMotion.runoff(t,i%3);
             float xx=.035f+x[i]*.93f+.002f*wave(phase,13,x[i]*6),
                 yy=.03f+(bead?y[i]:travel)*.94f;
             float r=.002f*size[i]*(bead?.75f:1.35f),ry=r*aspect*(bead?1:1.15f+t*.65f);
@@ -230,10 +241,14 @@ final class IndoorScenes {
             c.drawOval(xx-r*.55f,yy-ry*.65f,xx-r*.08f,yy-ry*.12f,p);
             if(!bead&&(!weak||i%2==0)){
                 float top=Math.max(.025f,yy-ry-.07f*size[i]*travel);
+                float curve=.002f*wave(phase,7+i%4,x[i]*6);
+                runoffTrail.rewind();runoffTrail.moveTo(xx,yy-ry);
+                runoffTrail.quadTo(xx+curve,(yy-ry+top)*.5f,xx+curve*.4f,top);
+                p.setStyle(Paint.Style.STROKE);
                 p.setColor(0xff263c49);p.setAlpha(Math.round(70*opacity));
-                p.setStrokeWidth(.0015f);c.drawLine(xx+.0009f,yy-ry,xx+.0009f,top,p);
+                p.setStrokeWidth(.0015f);c.drawPath(runoffTrail,p);
                 p.setColor(0xffc7e2eb);p.setAlpha(Math.round(85*opacity));
-                p.setStrokeWidth(.0007f);c.drawLine(xx,yy-ry,xx,top,p);
+                p.setStrokeWidth(.0007f);c.drawPath(runoffTrail,p);p.setStyle(Paint.Style.FILL);
             }
         }
         int frame=LandscapeLayers.mix(0xff504a43,0xff181e27,night);

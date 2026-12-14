@@ -118,6 +118,25 @@ final class WaterAtmosphere {
             }
         }
     }
+    void photoGlints(Canvas c,PhotoWaterMotion.Profile profile,float phase,float cloud,float fog,float night,float wind,float rain){
+        float light=AtmospherePolicy.sunlight(cloud,fog,night);
+        if(light<=0)return;
+        float rough=AtmospherePolicy.roughness(wind,rain);
+        p.setColor(0xffe6edf0);
+        for(int i=0;i<xs.length;i++){
+            float x=profile==PhotoWaterMotion.Profile.COAST?.48f+xs[i]*.32f:
+                profile==PhotoWaterMotion.Profile.CITY?.12f+xs[i]*.76f:.32f+xs[i]*.62f;
+            float y=profile==PhotoWaterMotion.Profile.COAST?.54f+ys[i]*.14f:
+                profile==PhotoWaterMotion.Profile.CITY?.66f+ys[i]*.31f:.60f+ys[i]*.37f;
+            x+=.012f*AtmospherePolicy.wave(phase,9+i%7,xs[i]*8);
+            float w=(.008f+.023f*ys[i])*sizes[i],h=.0007f+.0014f*rough;
+            float weight=PhotoWaterMotion.glintWeight(profile,x,y,w,h);
+            if(weight<=0)continue;
+            float gleam=.5f+.5f*AtmospherePolicy.wave(phase,13+i%5,ys[i]*12);
+            p.setAlpha(Math.round(75*weight*light*gleam*gleam));
+            c.drawOval(x-w,y-h,x+w,y+h,p);
+        }
+    }
     float fogOffset(float phase,int index){
         return noise==null?0f:.035f*noise.sample(phase,2+index%3,index*.19);
     }

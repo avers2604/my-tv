@@ -332,14 +332,33 @@ public final class QuickSettingsActivity extends Activity {
             }).setNegativeButton(android.R.string.cancel,null).show();
     }
 
+    private String diagnosticMiB(long kib){
+        return kib<0?getString(R.string.ambient_benchmark_unknown):Long.toString(kib/1024L);
+    }
+
     private void showAmbientBenchmark(){
         AmbientBenchmark.Report report=AmbientBenchmark.last;
         String message=getString(R.string.ambient_benchmark_hint);
         if(report!=null){
-            message+="\n\n"+getString(R.string.ambient_benchmark_result,
-                getString(sceneLabel(LiveSceneOptions.scene(report.scene))),report.backend,report.weak?"Lite":"Full",
-                report.width,report.height,report.stats.frames,report.stats.drawsPerSecond,
-                report.stats.meanMs,report.stats.p95Ms,report.heapMiB,report.totalRamMiB);
+            AmbientDiagnostics.Result session=report.diagnostics;
+            String label=getString(sceneLabel(LiveSceneOptions.scene(report.scene)));
+            if(session!=null&&session.frames>0){
+                message+="\n\n"+getString(R.string.ambient_benchmark_long_result,
+                    label,report.backend,report.weak?"Lite":"Full",report.width,report.height,
+                    session.frames,session.drawsPerSecond(),session.targetDrawsPerSecond(),session.meanMs(),
+                    session.p95UpperMs()>1000?">1000":"≤"+session.p95UpperMs(),
+                    session.stallIntervals,session.stallMs,
+                    diagnosticMiB(session.firstJavaKiB)+"/"+diagnosticMiB(session.lastJavaKiB)+"/"+diagnosticMiB(session.peakJavaKiB),
+                    diagnosticMiB(session.firstNativeKiB)+"/"+diagnosticMiB(session.lastNativeKiB)+"/"+diagnosticMiB(session.peakNativeKiB),
+                    diagnosticMiB(session.minAvailableKiB),
+                    session.maxThermal<0?getString(R.string.ambient_benchmark_unknown):Integer.toString(session.maxThermal),
+                    java.util.Arrays.toString(session.tierFrames),session.changes,session.sceneChanges,session.samples,
+                    session.saverSamples,session.lowMemorySamples);
+            }else{
+                message+="\n\n"+getString(R.string.ambient_benchmark_result,label,report.backend,report.weak?"Lite":"Full",
+                    report.width,report.height,report.stats.frames,report.stats.drawsPerSecond,
+                    report.stats.meanMs,report.stats.p95Ms,report.heapMiB,report.totalRamMiB);
+            }
         }
         new AlertDialog.Builder(this).setTitle(R.string.ambient_benchmark).setMessage(message)
             .setPositiveButton(R.string.ambient_benchmark_run,(d,w)->{

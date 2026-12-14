@@ -183,11 +183,14 @@ final class LiveWeatherView extends View {
         benchmarkScheduledPeriod=0;
         boolean visible=running();
         rotation.visibility(visible,SystemClock.uptimeMillis());
-        photoLandscape.update(selectedScene,visible,season);
         if(visible){
-            sampleConditions();readWeather();invalidate();
+            sampleConditions();readWeather();
+            photoLandscape.update(selectedScene,true,season);invalidate();
             postDelayed(weatherTick,60_000L);postDelayed(qualityTick,5_000L);
-        }else if(isAttachedToWindow())postDelayed(idleTrim,15_000L);
+        }else{
+            photoLandscape.update(selectedScene,false,season);
+            if(isAttachedToWindow())postDelayed(idleTrim,15_000L);
+        }
     }
     @Override protected void onAttachedToWindow(){
         super.onAttachedToWindow();

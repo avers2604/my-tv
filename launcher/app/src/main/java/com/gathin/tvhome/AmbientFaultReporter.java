@@ -25,7 +25,7 @@ final class AmbientFaultReporter {
         AmbientFaultCodec.Event[] events=new AmbientFaultCodec.Event[entries.length];
         for(int i=0;i<entries.length;i++){
             AmbientFaultHistory.Entry e=entries[i];
-            events[i]=new AmbientFaultCodec.Event(e.uptimeMs,e.component,e.kind);
+            events[i]=new AmbientFaultCodec.Event(e.timestampMs,e.component,e.kind);
         }
         return events;
     }

@@ -14,9 +14,13 @@ final class HomeStartupGuard {
     private long started;
     HomeStartupGuard(Context context){
         this.context=context.getApplicationContext();
-        journal=this.context.getSharedPreferences(JOURNAL,Context.MODE_PRIVATE);
+        SharedPreferences opened=null;
+        try{opened=this.context.getSharedPreferences(JOURNAL,Context.MODE_PRIVATE);}
+        catch(RuntimeException unavailable){}
+        journal=opened;
     }
     boolean begin(){
+        if(journal==null)return true;
         try{
             int oldPid=journal.getInt("pid",0),pid=Process.myPid();
             long oldStart=journal.getLong("start",0),now=System.currentTimeMillis();

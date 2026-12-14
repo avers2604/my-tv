@@ -109,7 +109,8 @@ final class WaterAtmosphere {
                 length*=1f+.18f*gust;
                 gleam=AtmospherePolicy.unit(gleam*.78f+.22f*(.5f+.5f*gust));
             }
-            float sunlight=sun*Math.max(0,1-Math.abs(x-.76f)/(.09f+depth*.20f));
+            float sunlight=PhotoWaterMotion.reflectionWeight(sun,rough,fog)
+                *Math.max(0,1-Math.abs(x-.76f)/(.09f+depth*.20f));
             p.setColor(LandscapeLayers.mix(0xffc1d9e2,0xff536c83,night));
             p.setAlpha(Math.round((25+45*gleam+60*sunlight)*(1-fog*.55f)));
             c.drawOval(x-length*.5f,y,x+length*.5f,y+height,p);
@@ -136,7 +137,7 @@ final class WaterAtmosphere {
             float weight=PhotoWaterMotion.glintWeight(profile,x,y,w,h);
             if(weight<=0)continue;
             float gleam=.5f+.5f*AtmospherePolicy.wave(phase,13+i%5,ys[i]*12);
-            p.setAlpha(Math.round(75*weight*light*gleam*gleam));
+            p.setAlpha(Math.round(75*weight*PhotoWaterMotion.reflectionWeight(light,rough,fog)*gleam*gleam));
             c.drawOval(x-w,y-h,x+w,y+h,p);
         }
     }

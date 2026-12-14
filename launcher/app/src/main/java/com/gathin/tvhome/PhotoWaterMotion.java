@@ -34,6 +34,13 @@ final class PhotoWaterMotion {
             weight=Math.min(weight,envelope(profile,x+i*halfWidth,y+j*halfHeight));
         return weight;
     }
+    private static float unit(float value){
+        return Float.isFinite(value)?Math.max(0,Math.min(1,value)):0;
+    }
+    // Reduce reflected highlights as wind roughness or atmospheric extinction increases.
+    static float reflectionWeight(float light,float rough,float fog){
+        return unit(light)*(1-.55f*unit(rough))*(1-.65f*unit(fog));
+    }
     static void mesh(Profile profile,float[] vertices,int columns,int rows,float phase,float strength) {
         if(profile==null||columns<2||columns>32||rows<2||rows>24||vertices==null
                 ||vertices.length!=2*(columns+1)*(rows+1))throw new IllegalArgumentException("mesh size/profile");
@@ -45,7 +52,8 @@ final class PhotoWaterMotion {
         for(int j=0;j<=rows;j++)for(int i=0;i<=columns;i++){
             float x=i/(float)columns,y=j/(float)rows;
             float weight=strength*envelope(profile,x,y);
-            double wave=.68*Math.sin(66*y+13*x+time*96)+.32*Math.sin(109*y-9*x-time*137);
+            double wave=.58*Math.sin(66*y+13*x+time*96)+.28*Math.sin(109*y-9*x-time*137)
+                +.14*Math.sin(157*y+21*x+time*181);
             vertices[k++]=x+(profile==Profile.COAST?.016f:profile==Profile.CITY?.009f:.012f)*weight*(float)wave;
             vertices[k++]=profile==Profile.COAST?y+.004f*weight*(float)Math.sin(52*y+8*x-time*83):y;
         }

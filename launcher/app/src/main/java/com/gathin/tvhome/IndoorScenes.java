@@ -2,6 +2,8 @@ package com.gathin.tvhome;
 
 import android.graphics.Canvas;
 import android.graphics.Bitmap;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.LinearGradient;
@@ -14,7 +16,9 @@ import java.util.Random;
 final class IndoorScenes {
     private static final double TAU=2*Math.PI;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path flame=new Path(),frostBranch=new Path();
+    private final Path flame=new Path(),frostBranch=new Path(),dropLens=new Path();
+    private final Rect lensSource=new Rect();
+    private final RectF lensTarget=new RectF();
     private final Paint texturePaint=new Paint(Paint.FILTER_BITMAP_FLAG);
     private final float[] heatVertices=new float[17*11*2];
     private Bitmap fireboxTexture;
@@ -155,6 +159,9 @@ final class IndoorScenes {
         window(c,phase,rain,0,night,aspect);
     }
     void window(Canvas c,float phase,float rain,float snow,float night,float aspect){
+        window(c,phase,rain,snow,night,aspect,null);
+    }
+    void window(Canvas c,float phase,float rain,float snow,float night,float aspect,Bitmap view){
         // Fixed drop slots fade individually with rain intensity; no abrupt count changes.
         // Snow is an artistic frost cue, not measured glass temperature.
         float frost=DomesticMotion.frost(snow);
@@ -186,6 +193,22 @@ final class IndoorScenes {
             float xx=.035f+x[i]*.93f+.002f*wave(phase,13,x[i]*6),
                 yy=.03f+(bead?y[i]:travel)*.94f;
             float r=.002f*size[i]*(bead?.75f:1.35f),ry=r*aspect*(bead?1:1.15f+t*.65f);
+            // Local optical approximation: sample the photographic outdoor view under a curved drop.
+            // Full profile only, at most fourteen small lenses. No intermediate bitmap or readback.
+            if(view!=null&&!weak&&i<14&&opacity>.15f){
+                int bw=view.getWidth(),bh=view.getHeight();
+                int cx=Math.round(xx*bw),cy=Math.round((yy+.009f)*bh);
+                int hw=Math.max(2,Math.round(r*bw*3)),hh=Math.max(2,Math.round(ry*bh*3));
+                lensSource.set(Math.max(0,cx-hw),Math.max(0,cy-hh),Math.min(bw,cx+hw),Math.min(bh,cy+hh));
+                if(!lensSource.isEmpty()){
+                    lensTarget.set(xx-r,yy-ry,xx+r,yy+ry);
+                    dropLens.rewind();dropLens.addOval(lensTarget,Path.Direction.CW);
+                    int lens=c.save();c.clipPath(dropLens);
+                    texturePaint.setAlpha(Math.round(190*opacity));
+                    c.drawBitmap(view,lensSource,lensTarget,texturePaint);
+                    texturePaint.setAlpha(255);c.restoreToCount(lens);
+                }
+            }
             // Dark rim, transparent-looking body and narrow highlight approximate wet glass.
             p.setColor(0xff253b49);p.setAlpha(Math.round(100*opacity));
             c.drawOval(xx-r,yy-ry,xx+r,yy+ry,p);

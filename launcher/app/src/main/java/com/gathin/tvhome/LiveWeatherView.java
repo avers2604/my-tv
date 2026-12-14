@@ -7,6 +7,7 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Shader;
 import android.os.SystemClock;
+import android.os.PowerManager;
 import android.view.View;
 import android.view.Display;
 import android.hardware.display.DisplayManager;
@@ -21,6 +22,12 @@ import java.util.Random;
 final class LiveWeatherView extends View {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final boolean weak;
+    private final AmbientAdaptiveQuality quality;
+    private final ActivityManager activityManager;
+    private final ActivityManager.MemoryInfo memoryInfo;
+    private final PowerManager powerManager;
+    private int thermalStatus;
+    private boolean powerSave,lowMemory;
     private final LandscapeLayers landscape;
     private final ScenicBackdrops backdrops;
     private final WaterAtmosphere atmosphere;
@@ -70,6 +77,23 @@ final class LiveWeatherView extends View {
         if(display==null||display.getDisplayId()==id)sync();
     }
     private final Runnable frame=()->{if(running()&&motionEnabled)invalidate();};
+    private final Runnable idleTrim=()->{if(!running())trimInactiveScenes();};
+    private final Runnable qualityTick=new Runnable(){
+        @Override public void run(){
+            if(!running())return;
+            sampleConditions();postDelayed(this,5_000L);
+        }
+    };
+    private void sampleConditions(){
+        if(powerManager!=null){
+            try{thermalStatus=powerManager.getCurrentThermalStatus();}catch(RuntimeException ignored){}
+            try{powerSave=powerManager.isPowerSaveMode();}catch(RuntimeException ignored){}
+        }
+        if(activityManager!=null){
+            try{activityManager.getMemoryInfo(memoryInfo);lowMemory=memoryInfo.lowMemory;}catch(RuntimeException ignored){}
+        }
+        quality.conditions(thermalStatus,powerSave,lowMemory);
+    }
     private final Runnable weatherTick=new Runnable(){
         @Override public void run(){
             if(!running())return;
@@ -78,11 +102,13 @@ final class LiveWeatherView extends View {
     };
     LiveWeatherView(Context context){
         super(context);
-        ActivityManager manager=context.getSystemService(ActivityManager.class);
-        ActivityManager.MemoryInfo info=new ActivityManager.MemoryInfo();
-        if(manager!=null)manager.getMemoryInfo(info);
-        totalRamMiB=info.totalMem/(1024*1024L);
-        weak=manager!=null&&PerformancePolicy.lite(PerformancePolicy.AUTO,manager.isLowRamDevice(),info.totalMem);
+        activityManager=context.getSystemService(ActivityManager.class);
+        memoryInfo=new ActivityManager.MemoryInfo();
+        powerManager=context.getSystemService(PowerManager.class);
+        if(activityManager!=null)activityManager.getMemoryInfo(memoryInfo);
+        totalRamMiB=memoryInfo.totalMem/(1024*1024L);
+        weak=activityManager!=null&&PerformancePolicy.lite(PerformancePolicy.AUTO,activityManager.isLowRamDevice(),memoryInfo.totalMem);
+        quality=new AmbientAdaptiveQuality(weak);
         landscape=new LandscapeLayers(weak);
         backdrops=new ScenicBackdrops(weak);
         atmosphere=new WaterAtmosphere(weak);
@@ -130,11 +156,16 @@ final class LiveWeatherView extends View {
     }
     private void sync(){
         if(rotation==null||photoLandscape==null)return; // View constructor may dispatch a visibility callback.
-        removeCallbacks(frame);removeCallbacks(weatherTick);lastFrame=0;
+        removeCallbacks(frame);removeCallbacks(weatherTick);removeCallbacks(qualityTick);removeCallbacks(idleTrim);lastFrame=0;
+        quality.breakSequence();
         if(benchmark!=null)benchmark.breakSequence();
-        rotation.visibility(running(),SystemClock.uptimeMillis());
-        photoLandscape.update(selectedScene,running(),season);
-        if(running()){readWeather();invalidate();postDelayed(weatherTick,60_000L);}
+        boolean visible=running();
+        rotation.visibility(visible,SystemClock.uptimeMillis());
+        photoLandscape.update(selectedScene,visible,season);
+        if(visible){
+            sampleConditions();readWeather();invalidate();
+            postDelayed(weatherTick,60_000L);postDelayed(qualityTick,5_000L);
+        }else if(isAttachedToWindow())postDelayed(idleTrim,15_000L);
     }
     @Override protected void onAttachedToWindow(){
         super.onAttachedToWindow();
@@ -146,7 +177,8 @@ final class LiveWeatherView extends View {
         if(displayManager!=null){displayManager.unregisterDisplayListener(displayListener);displayManager=null;}
         rotation.visibility(false,SystemClock.uptimeMillis());
         photoLandscape.clear();
-        removeCallbacks(frame);removeCallbacks(weatherTick);lastFrame=0;super.onDetachedFromWindow();
+        removeCallbacks(frame);removeCallbacks(weatherTick);removeCallbacks(qualityTick);removeCallbacks(idleTrim);
+        lastFrame=0;quality.breakSequence();super.onDetachedFromWindow();
     }
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);sync();}
     @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);sync();}
@@ -210,7 +242,7 @@ final class LiveWeatherView extends View {
         if(sceneFade.current()==next)applyScene(requestedState);
     }
     private void applyScene(SceneState state){
-        if(state.scene!=selectedScene)initialized=false;
+        if(state.scene!=selectedScene){initialized=false;quality.breakSequence();}
         selectedScene=state.scene;season=state.season;target=state.target;
         photoLandscape.update(selectedScene,running(),season);
         if(!initialized||!motionEnabled){
@@ -263,9 +295,10 @@ final class LiveWeatherView extends View {
         }
     }
     private void drawPrecipitation(Canvas c,float aspect){
+        int count=quality.detailCount(px.length);
         if(rain>0){
             paint.setColor(0xffc7e4f6);
-            for(int i=0;i<px.length;i++){
+            for(int i=0;i<count;i++){
                 float depth=speed[i];
                 paint.setAlpha(Math.round(Math.min(235, (75+100*depth)*rain)));
                 paint.setStrokeWidth(.0007f+.00065f*depth);
@@ -276,7 +309,7 @@ final class LiveWeatherView extends View {
             // Far flakes first, nearby flakes last. Same bounded particle array in both renderers.
             paint.setColor(0xffffffff);
             for(int layer=0;layer<3;layer++){
-                for(int i=layer;i<px.length;i+=3){
+                for(int i=layer;i<count;i+=3){
                     float radius=NaturalMotion.snowRadius(layer)*(.75f+.35f*speed[i]);
                     float ry=radius*aspect,x=snowX[i],y=snowY[i];
                     paint.setAlpha(NaturalMotion.snowAlpha(layer,snow));
@@ -291,16 +324,19 @@ final class LiveWeatherView extends View {
         long now=SystemClock.uptimeMillis();
         boolean visible=running();
         boolean measure=visible&&benchmark!=null&&!benchmark.full();
-        long drawStart=measure?System.nanoTime():0;
+        boolean adaptive=visible&&motionEnabled;
+        long drawStart=measure||adaptive?System.nanoTime():0;
+        long interval=adaptive&&lastFrame>0?now-lastFrame:0;
         gpuUsed=false;
-        float dt=visible&&motionEnabled&&lastFrame>0?Math.min(0.1f,Math.max(0,(now-lastFrame)/1000f)):0;
-        lastFrame=visible&&motionEnabled?now:0;if(dt>0)step(dt);
+        float dt=adaptive&&interval>0?Math.min(.25f,interval/1000f):0;
+        lastFrame=adaptive?now:0;if(dt>0)step(dt);
+        atmosphere.setReducedDetail(quality.reduced());
         int saved=canvas.save();canvas.scale(w,h);
         boolean fire=selectedScene==LiveSceneOptions.Scene.FIREPLACE;
         boolean tank=selectedScene==LiveSceneOptions.Scene.AQUARIUM;
         boolean window=selectedScene==LiveSceneOptions.Scene.WINDOW;
         boolean photo=photoLandscape.draw(selectedScene,canvas,w/h,landscapePhase,
-                motionEnabled?(selectedScene.artistic()||fire||tank?1:Math.min(1,.35f+Math.abs(wind)*.4f+rain*.25f)):0);
+                motionEnabled&&quality.expensive()?(selectedScene.artistic()||fire||tank?1:Math.min(1,.35f+Math.abs(wind)*.4f+rain*.25f)):0);
         if(photo&&fire){
             if(indoor!=null)indoor.fireOverlay(canvas,landscapePhase,true);
         }else if(photo&&tank){
@@ -320,25 +356,25 @@ final class LiveWeatherView extends View {
                     selectedScene==LiveSceneOptions.Scene.COAST?PhotoWaterMotion.Profile.COAST:null;
                 if(water!=null){
                     atmosphere.photoGlints(canvas,water,landscapePhase,cloud,fog,night,wind,rain);
-                    atmosphere.photoWaterDetails(canvas,water,landscapePhase,rain,wind,night);
+                    if(quality.expensive())atmosphere.photoWaterDetails(canvas,water,landscapePhase,rain,wind,night);
                 }
             }
-            photoLandscape.drawNature(canvas,w/h,landscapePhase,cloud,night,wind,season);
+            if(quality.expensive())photoLandscape.drawNature(canvas,w/h,landscapePhase,cloud,night,wind,season);
             atmosphere.fog(canvas,fog,night,landscapePhase);
             drawPrecipitation(canvas,w/h);
-            if(window&&indoor!=null)indoor.window(canvas,landscapePhase,rain,snow,night,w/h,photoLandscape.windowBase());
+            if(window&&indoor!=null)indoor.window(canvas,landscapePhase,rain,snow,night,w/h,quality.expensive()?photoLandscape.windowBase():null);
         }else if(photo){
             // Artistic photo profiles have their own light animation; no terrestrial weather overlays.
         }else if(selectedScene==LiveSceneOptions.Scene.FIREPLACE&&indoor!=null){
-            indoor.fireplace(canvas,landscapePhase,motionEnabled);
+            indoor.fireplace(canvas,landscapePhase,motionEnabled&&quality.expensive());
         }else if(selectedScene==LiveSceneOptions.Scene.AQUARIUM&&aquarium!=null){
             aquarium.draw(canvas,landscapePhase,w/h);
         }else if(selectedScene.artistic()&&artistic!=null){
             switch(selectedScene){
-                case AURORA:gpuUsed=artistic.aurora(canvas,landscapePhase,w/h,gpuAurora);break;
+                case AURORA:gpuUsed=artistic.aurora(canvas,landscapePhase,w/h,quality.expensive()?gpuAurora:null);break;
                 case SPACE:artistic.space(canvas,landscapePhase,w/h);break;
                 default:
-                    gpuUsed=gpuAbstract!=null&&gpuAbstract.draw(canvas,landscapePhase,w/h);
+                    gpuUsed=quality.expensive()&&gpuAbstract!=null&&gpuAbstract.draw(canvas,landscapePhase,w/h);
                     if(!gpuUsed)
                         artistic.abstractScene(canvas,landscapePhase);
             }
@@ -348,10 +384,10 @@ final class LiveWeatherView extends View {
         atmosphere.sun(canvas,cloud,fog,night,w/h);
         if(night>0&&cloud<1){
             paint.setColor(0x99ffffff);paint.setAlpha(Math.round(153*night*(1-cloud)*(1-fog)));
-            for(int i=0;i<px.length/2;i++)canvas.drawOval(px[i],py[i]*0.64f,px[i]+0.0015f,py[i]*0.64f+0.0027f,paint);
+            for(int i=0;i<quality.detailCount(px.length/2);i++)canvas.drawOval(px[i],py[i]*0.64f,px[i]+0.0015f,py[i]*0.64f+0.0027f,paint);
         }
         if(cloud>0){
-            for(int i=0;i<(weak?3:7);i++){
+            for(int i=0;i<quality.detailCount(weak?3:7);i++){
                 float x=cloudX[i]*1.5f-.25f,y=.1f+py[i]*.38f;
                 atmosphere.cloud(canvas,x,y,cloud,night,landscapePhase,i);
             }
@@ -359,7 +395,7 @@ final class LiveWeatherView extends View {
         atmosphere.waterBase(canvas,night);
         // Reuse the same landscape paths as a mirrored, vertically compressed reflection.
         // Weak devices avoid the second geometry pass entirely.
-        if(!weak){
+        if(!weak&&!quality.reduced()){
             int reflection=canvas.save();
             canvas.clipRect(0,WaterAtmosphere.HORIZON,1,1);
             canvas.translate(0,WaterAtmosphere.HORIZON*(1+.58f));
@@ -376,7 +412,11 @@ final class LiveWeatherView extends View {
         int shade=SceneFade.combinedAlpha(homeShade,sceneFade.opacity());
         if(shade>0){paint.setColor(shade<<24);canvas.drawRect(0,0,1,1,paint);}
         canvas.restoreToCount(saved);removeCallbacks(frame);
-        if(measure){benchmark.record(drawStart,System.nanoTime()-drawStart);benchmarkGpuUsed=gpuUsed;benchmarkPhotoUsed|=photo;}
-        if(running()&&motionEnabled)postDelayed(frame,AmbientFrameStats.delay(LiveWeatherPolicy.frameMs(weak),SystemClock.uptimeMillis()-now));
+        if(measure||adaptive){
+            long duration=System.nanoTime()-drawStart;
+            if(measure){benchmark.record(drawStart,duration);benchmarkGpuUsed=gpuUsed;benchmarkPhotoUsed|=photo;}
+            if(adaptive)quality.record(now,duration,interval);
+        }
+        if(running()&&motionEnabled)postDelayed(frame,AmbientFrameStats.delay(quality.periodMs(),SystemClock.uptimeMillis()-now));
     }
 }

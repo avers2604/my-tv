@@ -10,9 +10,13 @@ final class AmbientBenchmark {
         final int width,height;
         final long heapMiB,totalRamMiB;
         final AmbientFrameStats.Result stats;
+        final AmbientDiagnostics.Result diagnostics;
         Report(String scene,String backend,boolean weak,int width,int height,long heapMiB,long totalRamMiB,AmbientFrameStats.Result stats){
+            this(scene,backend,weak,width,height,heapMiB,totalRamMiB,stats,null);
+        }
+        Report(String scene,String backend,boolean weak,int width,int height,long heapMiB,long totalRamMiB,AmbientFrameStats.Result stats,AmbientDiagnostics.Result diagnostics){
             this.scene=scene;this.backend=backend;this.weak=weak;this.width=width;this.height=height;
-            this.heapMiB=heapMiB;this.totalRamMiB=totalRamMiB;this.stats=stats;
+            this.heapMiB=heapMiB;this.totalRamMiB=totalRamMiB;this.stats=stats;this.diagnostics=diagnostics;
         }
     }
 }

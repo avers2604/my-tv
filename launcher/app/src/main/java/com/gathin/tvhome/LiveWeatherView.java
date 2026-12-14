@@ -286,9 +286,16 @@ final class LiveWeatherView extends View {
         float dt=visible&&motionEnabled&&lastFrame>0?Math.min(0.1f,Math.max(0,(now-lastFrame)/1000f)):0;
         lastFrame=visible&&motionEnabled?now:0;if(dt>0)step(dt);
         int saved=canvas.save();canvas.scale(w,h);
+        boolean fire=selectedScene==LiveSceneOptions.Scene.FIREPLACE;
+        boolean tank=selectedScene==LiveSceneOptions.Scene.AQUARIUM;
+        boolean window=selectedScene==LiveSceneOptions.Scene.WINDOW;
         boolean photo=photoLandscape.draw(selectedScene,canvas,w/h,landscapePhase,
-                motionEnabled?(selectedScene.artistic()?1:Math.min(1,.35f+Math.abs(wind)*.4f+rain*.25f)):0);
-        if(photo&&!selectedScene.artistic()){
+                motionEnabled?(selectedScene.artistic()||fire||tank?1:Math.min(1,.35f+Math.abs(wind)*.4f+rain*.25f)):0);
+        if(photo&&fire){
+            if(indoor!=null)indoor.fireOverlay(canvas,landscapePhase,true);
+        }else if(photo&&tank){
+            if(aquarium!=null)aquarium.drawPhotoOverlay(canvas,landscapePhase,w/h,photoLandscape.aquariumSprites());
+        }else if(photo&&!selectedScene.artistic()){
             // Masters contain fixed evening light and atmospheric features; only add live overlays.
             if(cloud>0||rain>0||snow>0){
                 // Subtle cool overcast tint; do not pretend to reconstruct sunlight or seasonal ground cover.
@@ -298,6 +305,7 @@ final class LiveWeatherView extends View {
             }
             atmosphere.fog(canvas,fog,night,landscapePhase);
             drawPhotoPrecipitation(canvas);
+            if(window&&indoor!=null)indoor.window(canvas,landscapePhase,rain,snow,night,w/h);
         }else if(photo){
             // Artistic photo profiles have their own light animation; no terrestrial weather overlays.
         }else if(selectedScene==LiveSceneOptions.Scene.FIREPLACE&&indoor!=null){

@@ -243,7 +243,13 @@ final class LiveWeatherView extends View {
         for(int i=0;i<(weak?3:6);i++)fogX[i]=wrap(fogX[i]+dt*(0.004f+wind*0.013f)*speed[i]);
         for(int i=0;i<px.length;i++){
             if(rain>0){rainX[i]=wrap(rainX[i]+dt*wind*0.18f*speed[i]);rainY[i]=wrap(rainY[i]+dt*0.55f*speed[i]);}
-            if(snow>0){snowX[i]=wrap(snowX[i]+dt*(0.008f+wind*0.08f)*speed[i]);snowY[i]=wrap(snowY[i]+dt*0.045f*speed[i]);}
+            if(snow>0){
+                int layer=i%3;
+                float depth=NaturalMotion.snowSpeed(layer);
+                float drift=.012f*AtmospherePolicy.wave(landscapePhase,6+i%5,px[i]*6);
+                snowX[i]=wrap(snowX[i]+dt*(drift+wind*.055f*depth)*speed[i]);
+                snowY[i]=wrap(snowY[i]+dt*.045f*depth*speed[i]);
+            }
         }
     }
     private void skyLayer(Canvas canvas,Shader shader,float opacity){
@@ -256,7 +262,7 @@ final class LiveWeatherView extends View {
             default:landscape.draw(canvas,season,night,fog,wind,landscapePhase);
         }
     }
-    private void drawPhotoPrecipitation(Canvas c){
+    private void drawPrecipitation(Canvas c,float aspect){
         if(rain>0){
             paint.setColor(0xffc7e4f6);
             for(int i=0;i<px.length;i++){
@@ -267,11 +273,15 @@ final class LiveWeatherView extends View {
             }
         }
         if(snow>0){
+            // Far flakes first, nearby flakes last. Same bounded particle array in both renderers.
             paint.setColor(0xffffffff);
-            for(int i=0;i<px.length;i++){
-                float depth=speed[i];
-                paint.setAlpha(Math.round(Math.min(245,(100+95*depth)*snow)));
-                c.drawOval(snowX[i],snowY[i],snowX[i]+.0035f*depth,snowY[i]+.0062f*depth,paint);
+            for(int layer=0;layer<3;layer++){
+                for(int i=layer;i<px.length;i+=3){
+                    float radius=NaturalMotion.snowRadius(layer)*(.75f+.35f*speed[i]);
+                    float ry=radius*aspect,x=snowX[i],y=snowY[i];
+                    paint.setAlpha(NaturalMotion.snowAlpha(layer,snow));
+                    c.drawOval(x-radius,y-ry,x+radius,y+ry,paint);
+                }
             }
         }
     }
@@ -311,7 +321,7 @@ final class LiveWeatherView extends View {
                 if(water!=null)atmosphere.photoGlints(canvas,water,landscapePhase,cloud,fog,night,wind,rain);
             }
             atmosphere.fog(canvas,fog,night,landscapePhase);
-            drawPhotoPrecipitation(canvas);
+            drawPrecipitation(canvas,w/h);
             if(window&&indoor!=null)indoor.window(canvas,landscapePhase,rain,snow,night,w/h,photoLandscape.windowBase());
         }else if(photo){
             // Artistic photo profiles have their own light animation; no terrestrial weather overlays.
@@ -356,14 +366,7 @@ final class LiveWeatherView extends View {
         atmosphere.waterSurface(canvas,landscapePhase,night,fog,cloud,wind,rain);
         drawLandscape(canvas);
         atmosphere.fog(canvas,fog,night,landscapePhase);
-        if(rain>0){
-            paint.setColor(0xffc3dcec);paint.setAlpha(Math.round(153*rain));paint.setStrokeWidth(0.001f);
-            for(int i=0;i<px.length;i++)canvas.drawLine(rainX[i],rainY[i],rainX[i]-wind*0.018f,rainY[i]-0.035f,paint);
-        }
-        if(snow>0){
-            paint.setColor(0xffffffff);paint.setAlpha(Math.round(187*snow));
-            for(int i=0;i<px.length;i++)canvas.drawOval(snowX[i],snowY[i],snowX[i]+0.003f*speed[i],snowY[i]+0.005f*speed[i],paint);
-        }
+        drawPrecipitation(canvas,w/h);
         if(selectedScene==LiveSceneOptions.Scene.WINDOW&&indoor!=null)indoor.window(canvas,landscapePhase,rain,snow,night,w/h);
         }
         int shade=SceneFade.combinedAlpha(homeShade,sceneFade.opacity());

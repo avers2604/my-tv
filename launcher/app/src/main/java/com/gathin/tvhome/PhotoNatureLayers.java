@@ -33,10 +33,7 @@ final class PhotoNatureLayers {
         Bitmap[] sky=hasSky?new Bitmap[PhotoNatureMotion.SKY_FRAMES]:null;
         try{
             if(sky!=null)for(int f=0;f<sky.length;f++){
-                for(int y=0;y<h;y++)for(int x=0;x<w;x++){
-                    int k=y*w+x;
-                    out[k]=PhotoNatureMotion.skyPixel(pixels[k],(x+.5f)/w,(y+.5f)/h,f);
-                }
+                PhotoNatureMotion.fillSkyFrame(pixels,out,w,h,f);
                 sky[f]=Bitmap.createBitmap(out,w,h,Bitmap.Config.ARGB_8888);
             }
             int n=valid==0?0:Math.min(valid,weak?5:12);

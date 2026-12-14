@@ -3,7 +3,11 @@ package com.gathin.tvhome;
 /** Bounded weather update; no per-frame allocations, separate mutable position arrays. */
 final class WeatherParticleMotion {
     private WeatherParticleMotion(){}
-    private static float wrap(float x){return Float.isFinite(x)?x-(float)Math.floor(x):0;}
+    private static float wrap(float x){
+        if(!Float.isFinite(x))return 0;
+        float wrapped=x-(float)Math.floor(x);
+        return wrapped>=1?0:wrapped;
+    }
     static void advance(float[] seed,float[] speed,float[] rx,float[] ry,float[] sx,float[] sy,
                         float dt,float phase,float wind,boolean rain,boolean snow){
         int n=seed.length;

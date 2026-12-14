@@ -91,6 +91,9 @@ final class IndoorScenes {
             DomesticMotion.heatMesh(heatVertices,16,10,phase,1);
             c.drawBitmapMesh(fireboxTexture,16,10,heatVertices,0,null,0,texturePaint);
         }else fireboxWall(c);
+        fireOverlay(c,phase,false);
+    }
+    void fireOverlay(Canvas c,float phase,boolean photographic){
         transform.reset();transform.setScale(.70f,.83f);transform.postTranslate(.5f,.82f);
         glow.setLocalMatrix(transform);p.setShader(glow);p.setAlpha(215);
         c.drawRect(0,0,1,1,p);p.setShader(null);
@@ -127,7 +130,7 @@ final class IndoorScenes {
             c.drawOval(xx,yy,xx+.002f,yy+.004f,p);
         }
         // Overlapping charred logs and glowing ember bed within the firebox only.
-        rect(c,0xff30120b,0,.94f,1,1);
+        if(!photographic)rect(c,0xff30120b,0,.94f,1,1);
         for(int i=0;i<emberX.length;i++){
             float r=emberR[i];
             float pulse=.5f+.5f*wave(phase,29+i%7,emberX[i]*9);
@@ -136,7 +139,7 @@ final class IndoorScenes {
             p.setColor(0xffffc15a);p.setAlpha(Math.round(40+165*pulse*pulse));
             c.drawOval(emberX[i]-r*.45f,emberY[i]-r*.30f,emberX[i]+r*.45f,emberY[i]+r*.30f,p);
         }
-        for(int i=0;i<4;i++){
+        if(!photographic)for(int i=0;i<4;i++){
             int saved=c.save();float xx=.10f+i*.21f;
             c.rotate(i%2==0?7f:-8f,xx+.14f,.88f);
             p.setShader(log);p.setAlpha(255);c.drawRoundRect(xx,.84f,xx+.34f,.95f,.025f,.03f,p);p.setShader(null);

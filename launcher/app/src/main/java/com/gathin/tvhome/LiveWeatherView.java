@@ -26,7 +26,8 @@ final class LiveWeatherView extends View {
     private final ActivityManager activityManager;
     private final ActivityManager.MemoryInfo memoryInfo;
     private final PowerManager powerManager;
-    private int thermalStatus;
+    private int thermalStatus=-1;
+    private long availableKiB=-1;
     private boolean powerSave,lowMemory;
     private final LandscapeLayers landscape;
     private final ScenicBackdrops backdrops;
@@ -37,6 +38,8 @@ final class LiveWeatherView extends View {
     private boolean gpuAbstractAttempted,gpuAuroraAttempted,gpuUsed,benchmarkGpuUsed;
     private boolean gpuAllowed=true;
     private AmbientFrameStats benchmark;
+    private AmbientDiagnostics diagnostics;
+    private int benchmarkScheduledPeriod;
     private boolean benchmarkPhotoUsed;
     private final long totalRamMiB;
     private IndoorScenes indoor;
@@ -86,13 +89,23 @@ final class LiveWeatherView extends View {
     };
     private void sampleConditions(){
         if(powerManager!=null){
-            try{thermalStatus=powerManager.getCurrentThermalStatus();}catch(RuntimeException ignored){}
+            try{thermalStatus=powerManager.getCurrentThermalStatus();}catch(RuntimeException ignored){thermalStatus=-1;}
             try{powerSave=powerManager.isPowerSaveMode();}catch(RuntimeException ignored){}
         }
         if(activityManager!=null){
-            try{activityManager.getMemoryInfo(memoryInfo);lowMemory=memoryInfo.lowMemory;}catch(RuntimeException ignored){}
+            try{activityManager.getMemoryInfo(memoryInfo);lowMemory=memoryInfo.lowMemory;availableKiB=memoryInfo.availMem/1024L;}
+            catch(RuntimeException ignored){availableKiB=-1;}
         }
         quality.conditions(thermalStatus,powerSave,lowMemory);
+        sampleBenchmarkMemory();
+    }
+    private void sampleBenchmarkMemory(){
+        if(diagnostics==null)return;
+        Runtime runtime=Runtime.getRuntime();
+        long nativeKiB=-1;
+        try{nativeKiB=android.os.Debug.getNativeHeapAllocatedSize()/1024L;}catch(RuntimeException ignored){}
+        diagnostics.memory((runtime.totalMemory()-runtime.freeMemory())/1024L,nativeKiB,
+            availableKiB,thermalStatus,powerSave,lowMemory);
     }
     private final Runnable weatherTick=new Runnable(){
         @Override public void run(){
@@ -132,16 +145,23 @@ final class LiveWeatherView extends View {
         if(!AmbientResources.keep(AmbientResources.ABSTRACT_GPU,selectedScene,pending)&&gpuAbstract!=null){gpuAbstract=null;gpuAbstractAttempted=false;}
         if(!AmbientResources.keep(AmbientResources.AURORA_GPU,selectedScene,pending)&&gpuAurora!=null){gpuAurora=null;gpuAuroraAttempted=false;}
     }
-    void enableBenchmark(){benchmark=new AmbientFrameStats();benchmarkGpuUsed=false;benchmarkPhotoUsed=false;}
+    void enableBenchmark(){
+        benchmark=new AmbientFrameStats();diagnostics=new AmbientDiagnostics();
+        benchmarkGpuUsed=false;benchmarkPhotoUsed=false;benchmarkScheduledPeriod=0;
+        sampleConditions();
+    }
     void finishBenchmark(){
         if(benchmark==null)return;
+        sampleConditions();
+        AmbientDiagnostics.Result session=diagnostics==null?null:diagnostics.result();
         AmbientFrameStats.Result stats=benchmark.result();
         if(stats.frames>0){
             Runtime runtime=Runtime.getRuntime();
             AmbientBenchmark.last=new AmbientBenchmark.Report(selectedScene.id,benchmarkPhotoUsed?"Photo+Canvas":benchmarkGpuUsed?"AGSL":"Canvas",weak,getWidth(),getHeight(),
-                (runtime.totalMemory()-runtime.freeMemory())/(1024*1024L),totalRamMiB,stats);
+                (runtime.totalMemory()-runtime.freeMemory())/(1024*1024L),totalRamMiB,stats,session);
+            if(session!=null)android.util.Log.i("MyTvAmbientBench",session.summary());
         }
-        benchmark=null;
+        benchmark=null;diagnostics=null;benchmarkScheduledPeriod=0;
     }
     void setScene(String id){explicitScene=LiveSceneOptions.scene(id);sync();}
     /** Detached, non-animated thumbnail; never schedules callbacks or network I/O. */
@@ -159,6 +179,8 @@ final class LiveWeatherView extends View {
         removeCallbacks(frame);removeCallbacks(weatherTick);removeCallbacks(qualityTick);removeCallbacks(idleTrim);lastFrame=0;
         quality.breakSequence();
         if(benchmark!=null)benchmark.breakSequence();
+        if(diagnostics!=null)diagnostics.breakSequence();
+        benchmarkScheduledPeriod=0;
         boolean visible=running();
         rotation.visibility(visible,SystemClock.uptimeMillis());
         photoLandscape.update(selectedScene,visible,season);
@@ -178,7 +200,10 @@ final class LiveWeatherView extends View {
         rotation.visibility(false,SystemClock.uptimeMillis());
         photoLandscape.clear();
         removeCallbacks(frame);removeCallbacks(weatherTick);removeCallbacks(qualityTick);removeCallbacks(idleTrim);
-        lastFrame=0;quality.breakSequence();super.onDetachedFromWindow();
+        lastFrame=0;quality.breakSequence();
+        if(benchmark!=null)benchmark.breakSequence();
+        if(diagnostics!=null)diagnostics.breakSequence();
+        benchmarkScheduledPeriod=0;super.onDetachedFromWindow();
     }
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);sync();}
     @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);sync();}
@@ -324,8 +349,9 @@ final class LiveWeatherView extends View {
         long now=SystemClock.uptimeMillis();
         boolean visible=running();
         boolean measure=visible&&benchmark!=null&&!benchmark.full();
+        boolean sessionMeasure=visible&&motionEnabled&&diagnostics!=null;
         boolean adaptive=visible&&motionEnabled;
-        long drawStart=measure||adaptive?System.nanoTime():0;
+        long drawStart=measure||adaptive||sessionMeasure?System.nanoTime():0;
         long interval=adaptive&&lastFrame>0?now-lastFrame:0;
         gpuUsed=false;
         float dt=adaptive&&interval>0?Math.min(.25f,interval/1000f):0;
@@ -412,11 +438,20 @@ final class LiveWeatherView extends View {
         int shade=SceneFade.combinedAlpha(homeShade,sceneFade.opacity());
         if(shade>0){paint.setColor(shade<<24);canvas.drawRect(0,0,1,1,paint);}
         canvas.restoreToCount(saved);removeCallbacks(frame);
-        if(measure||adaptive){
+        if(measure||adaptive||sessionMeasure){
             long duration=System.nanoTime()-drawStart;
             if(measure){benchmark.record(drawStart,duration);benchmarkGpuUsed=gpuUsed;benchmarkPhotoUsed|=photo;}
+            if(sessionMeasure){
+                diagnostics.frame(now,interval,duration,quality.tier(),
+                    benchmarkScheduledPeriod>0?benchmarkScheduledPeriod:quality.periodMs(),selectedScene.id);
+                benchmarkGpuUsed|=gpuUsed;benchmarkPhotoUsed|=photo;
+            }
             if(adaptive)quality.record(now,duration,interval);
         }
-        if(running()&&motionEnabled)postDelayed(frame,AmbientFrameStats.delay(quality.periodMs(),SystemClock.uptimeMillis()-now));
+        if(running()&&motionEnabled){
+            int period=quality.periodMs();
+            if(diagnostics!=null)benchmarkScheduledPeriod=period;
+            postDelayed(frame,AmbientFrameStats.delay(period,SystemClock.uptimeMillis()-now));
+        }
     }
 }

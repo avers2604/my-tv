@@ -64,7 +64,19 @@ android {
         }
     }
 
-    sourceSets { main.java.srcDir '../connect-common/src/main/java' }
+    sourceSets {
+        main.java.srcDir '../connect-common/src/main/java'
+        // Explicit local build option. Prepare a dedicated directory with tools/stage_photo_pack.py.
+        def photoDir = providers.gradleProperty('photoAssetsDir').orNull
+        if (photoDir != null) {
+            def staged = file(photoDir)
+            if (!new File(staged, 'mytv-photo/photo-domestic-test/full/window.webp').isFile()
+                || !new File(staged, 'mytv-photo/photo-domestic-test/lite/window.webp').isFile()) {
+                throw new GradleException('photoAssetsDir must point to staged PHOTO assets')
+            }
+            main.assets.srcDir staged
+        }
+    }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

@@ -312,7 +312,10 @@ final class PhotoLandscapePilot {
         try{loaded.nature.draw(c,phase,aspect,cloud,night,wind,season);}
         catch(RuntimeException|OutOfMemoryError failure){
             c.restoreToCount(depth);
-            if(faults.failNature())android.util.Log.w("MyTvAmbientSafe","Photo nature disabled: "+failure.getClass().getSimpleName());
+            if(faults.failNature()){
+                AmbientFaultReporter.report(AmbientFaultHistory.Component.PHOTO_NATURE,failure);
+                android.util.Log.w("MyTvAmbientSafe","Photo nature disabled: "+failure.getClass().getSimpleName());
+            }
         }
     }
     Bitmap[] aquariumSprites(){
@@ -351,6 +354,7 @@ final class PhotoLandscapePilot {
         catch(RuntimeException|OutOfMemoryError failure){
             c.restoreToCount(depth);
             if(faults.failBase()){
+                AmbientFaultReporter.report(AmbientFaultHistory.Component.PHOTO_BASE,failure);
                 clear(); // invalidate worker generation, drop references, never recycle displayed bitmaps.
                 android.util.Log.w("MyTvAmbientSafe","Photo renderer disabled: "+failure.getClass().getSimpleName());
             }

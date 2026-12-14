@@ -24,6 +24,16 @@ final class PhotoWaterMotion {
                     *smooth((y-.60f)/.13f)*smooth((1-y)/.10f);
         }
     }
+    // Entire glint footprint must be inside the calibrated water region.
+    static float glintWeight(Profile profile,float x,float y,float halfWidth,float halfHeight){
+        if(profile==null||!Float.isFinite(x)||!Float.isFinite(y)
+                ||!Float.isFinite(halfWidth)||!Float.isFinite(halfHeight)
+                ||halfWidth<0||halfHeight<0)return 0;
+        float weight=1;
+        for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
+            weight=Math.min(weight,envelope(profile,x+i*halfWidth,y+j*halfHeight));
+        return weight;
+    }
     static void mesh(Profile profile,float[] vertices,int columns,int rows,float phase,float strength) {
         if(profile==null||columns<2||columns>32||rows<2||rows>24||vertices==null
                 ||vertices.length!=2*(columns+1)*(rows+1))throw new IllegalArgumentException("mesh size/profile");

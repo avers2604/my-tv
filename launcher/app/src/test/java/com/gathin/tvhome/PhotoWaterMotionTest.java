@@ -36,6 +36,22 @@ public class PhotoWaterMotionTest {
                 }
             }
     }
+    @Test public void fineRipplesStayWithinExistingDisplacementBudget(){
+        for(PhotoWaterMotion.Profile p:PhotoWaterMotion.Profile.values()){
+            float[] a=new float[2*25*17],b=a.clone();
+            PhotoWaterMotion.mesh(p,a,24,16,19,1);
+            PhotoWaterMotion.mesh(p,b,24,16,619,1);
+            assertArrayEquals(a,b,0);
+            for(int j=0;j<=16;j++)for(int i=0;i<=24;i++){
+                int k=2*(j*25+i);
+                assertTrue(Math.abs(a[k]-i/24f)<=.0161f);
+                assertTrue(Math.abs(a[k+1]-j/16f)<=.0041f);
+            }
+        }
+        assertEquals(0f,PhotoWaterMotion.reflectionWeight(0,1,1),0);
+        assertTrue(PhotoWaterMotion.reflectionWeight(.7f,.2f,.2f)>PhotoWaterMotion.reflectionWeight(.7f,.9f,.2f));
+        assertTrue(PhotoWaterMotion.reflectionWeight(.7f,.2f,.2f)>PhotoWaterMotion.reflectionWeight(.7f,.2f,.9f));
+    }
     @Test public void glintsNeverCrossProtectedWaterEdges(){
         assertTrue(PhotoWaterMotion.glintWeight(PhotoWaterMotion.Profile.LAKE,.65f,.82f,.01f,.001f)>0);
         assertTrue(PhotoWaterMotion.glintWeight(PhotoWaterMotion.Profile.CITY,.5f,.85f,.01f,.001f)>0);

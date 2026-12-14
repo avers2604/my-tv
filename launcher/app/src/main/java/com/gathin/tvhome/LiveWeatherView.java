@@ -305,7 +305,7 @@ final class LiveWeatherView extends View {
             }
             atmosphere.fog(canvas,fog,night,landscapePhase);
             drawPhotoPrecipitation(canvas);
-            if(window&&indoor!=null)indoor.window(canvas,landscapePhase,rain,snow,night,w/h);
+            if(window&&indoor!=null)indoor.window(canvas,landscapePhase,rain,snow,night,w/h,photoLandscape.windowBase());
         }else if(photo){
             // Artistic photo profiles have their own light animation; no terrestrial weather overlays.
         }else if(selectedScene==LiveSceneOptions.Scene.FIREPLACE&&indoor!=null){

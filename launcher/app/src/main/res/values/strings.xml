@@ -234,4 +234,6 @@
     <string name="hdmi_status_unavailable">Input did not become available</string>
     <string name="hdmi_status_cancelled">Cancelled</string>
     <string name="hdmi_status_no_boot">TV did not report a reboot counter</string>
+    <string name="backup_restore_previous">Restore settings before import</string>
+    <string name="backup_restore_previous_hint">Restore the portable screen and scene settings saved before the last import? Later changes to these settings will be replaced. HDMI, pairing and safe mode are unaffected.</string>
 </resources>

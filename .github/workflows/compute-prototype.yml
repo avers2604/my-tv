@@ -5,12 +5,20 @@ on:
       - 'experiments/compute/**'
       - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoSeasonPixels.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoNatureMotion.java'
+      - 'launcher/app/src/main/java/com/gathin/tvhome/WeatherParticleMotion.java'
+      - 'launcher/app/src/main/java/com/gathin/tvhome/AtmospherePolicy.java'
+      - 'launcher/app/src/main/java/com/gathin/tvhome/NaturalMotion.java'
+      - 'launcher/app/src/main/java/com/gathin/tvhome/ArtisticScenePolicy.java'
       - '.github/workflows/compute-prototype.yml'
   pull_request:
     paths:
       - 'experiments/compute/**'
       - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoSeasonPixels.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoNatureMotion.java'
+      - 'launcher/app/src/main/java/com/gathin/tvhome/WeatherParticleMotion.java'
+      - 'launcher/app/src/main/java/com/gathin/tvhome/AtmospherePolicy.java'
+      - 'launcher/app/src/main/java/com/gathin/tvhome/NaturalMotion.java'
+      - 'launcher/app/src/main/java/com/gathin/tvhome/ArtisticScenePolicy.java'
       - '.github/workflows/compute-prototype.yml'
   workflow_dispatch:
 permissions:
@@ -74,6 +82,28 @@ jobs:
               max_delta = max(max_delta, delta)
               changed += delta != 0
           print(f"{expected} ARGB pixels: max alpha difference {max_delta}, differing pixels {changed}")
+          PY
+      - name: Compare weather particle motion with the production Java kernel
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/mytv-compute"
+          src=launcher/app/src/main/java/com/gathin/tvhome
+          javac -d "$out" "$src/WeatherParticleMotion.java" "$src/AtmospherePolicy.java" "$src/NaturalMotion.java" "$src/ArtisticScenePolicy.java" experiments/compute/season-reference/WeatherParticleParity.java
+          java -cp "$out" com.gathin.tvhome.WeatherParticleParity > "$out/weather-java.bin"
+          (cd experiments/compute && cargo run --release --example weather_parity --locked --offline) > "$out/weather-rust.bin"
+          python3 - "$out/weather-java.bin" "$out/weather-rust.bin" <<'PY'
+          import math, pathlib, struct, sys
+          a, b = [pathlib.Path(p).read_bytes() for p in sys.argv[1:]]
+          expected = 32 * (1 + 48 + 160 + 256) * 4
+          assert len(a) == len(b) == expected * 4
+          maximum = 0.0
+          for i, ((j,), (r,)) in enumerate(zip(struct.iter_unpack(">f", a), struct.iter_unpack(">f", b))):
+              assert math.isfinite(j) and math.isfinite(r) and 0 <= j < 1 and 0 <= r < 1, (i,j,r)
+              delta = abs(j-r)
+              delta = min(delta, 1-delta)
+              assert delta <= 1e-6, (i,j,r)
+              maximum = max(maximum, delta)
+          print(f"{expected} coordinates: maximum circular difference {maximum:.9g}")
           PY
       - name: Host timing report (informational, not a release gate for speed)
         working-directory: experiments/compute

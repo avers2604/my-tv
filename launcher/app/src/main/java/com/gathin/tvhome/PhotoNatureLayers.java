@@ -19,7 +19,7 @@ final class PhotoNatureLayers {
         leaf.moveTo(-1,0);leaf.quadTo(-.25f,-.9f,1,0);
         leaf.quadTo(.2f,.9f,-1,0);leaf.close();
     }
-    static PhotoNatureLayers create(Bitmap mask,boolean weak){
+    static PhotoNatureLayers create(Bitmap mask,boolean weak,boolean experimental){
         int w=mask.getWidth(),h=mask.getHeight();
         int[] pixels=new int[w*h],out=new int[w*h];
         mask.getPixels(pixels,0,w,0,0,w,h);
@@ -32,9 +32,16 @@ final class PhotoNatureLayers {
         }
         Bitmap[] sky=hasSky?new Bitmap[PhotoNatureMotion.SKY_FRAMES]:null;
         try{
-            if(sky!=null)for(int f=0;f<sky.length;f++){
-                PhotoNatureMotion.fillSkyFrame(pixels,out,w,h,f);
-                sky[f]=Bitmap.createBitmap(out,w,h,Bitmap.Config.ARGB_8888);
+            if(sky!=null){
+                SkyNative.Session session=new SkyNative.Session(pixels,w,h,experimental&&!weak);
+                long started=experimental?android.os.SystemClock.elapsedRealtimeNanos():0;
+                int nativeFrames=0;
+                for(int f=0;f<sky.length;f++){
+                    if(session.fill(out,f))nativeFrames++;
+                    sky[f]=Bitmap.createBitmap(out,w,h,Bitmap.Config.ARGB_8888);
+                }
+                if(experimental)android.util.Log.i("MyTvSkyNative","frames="+nativeFrames+"/"+sky.length+
+                    " elapsedMs="+(android.os.SystemClock.elapsedRealtimeNanos()-started)/1_000_000L);
             }
             int n=valid==0?0:Math.min(valid,weak?5:12);
             float[] xx=new float[n],yy=new float[n];

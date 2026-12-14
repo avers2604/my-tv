@@ -214,6 +214,9 @@ final class PhotoLandscapePilot {
     Bitmap[] aquariumSprites(){
         return wanted==Profile.AQUARIUM&&loaded!=null?loaded.sprites:null;
     }
+    Bitmap windowBase(){
+        return wanted==Profile.WINDOW&&loaded!=null?loaded.base:null;
+    }
     // Build small color-selective light overlays once, on the same decode worker.
     private Bitmap[] lightLayers(Bitmap source,PhotoLightMotion.Kind kind){
         int w=weak?160:320,h=weak?90:180;

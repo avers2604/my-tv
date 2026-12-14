@@ -147,6 +147,7 @@ final class LiveWeatherView extends View {
         if(!AmbientResources.keep(AmbientResources.AURORA_GPU,selectedScene,pending)&&gpuAurora!=null){gpuAurora=null;gpuAuroraAttempted=false;}
     }
     void enableBenchmark(){
+        AmbientBenchmark.last=null; // Do not display a stale result after an aborted test.
         benchmark=new AmbientFrameStats();diagnostics=new AmbientDiagnostics();
         benchmarkGpuUsed=false;benchmarkPhotoUsed=false;benchmarkScheduledPeriod=0;
         sampleConditions();

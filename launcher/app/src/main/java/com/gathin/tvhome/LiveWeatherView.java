@@ -235,7 +235,7 @@ final class LiveWeatherView extends View {
     private void failEffects(Throwable failure){
         if(!safety.fail())return;
         stopEffects();
-        AmbientFaultReporter.report(AmbientFaultHistory.Component.SCENE,failure);
+        AmbientFaultReporter.report(getContext(),AmbientFaultHistory.Component.SCENE,failure);
         // One local line only: no user paths, credentials, or stack dump.
         android.util.Log.w("MyTvAmbientSafe","Scene renderer stopped: "+failure.getClass().getSimpleName());
     }

@@ -14,6 +14,7 @@ final class WaterAtmosphere {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Matrix matrix=new Matrix();
     private final boolean weak;
+    private boolean reducedDetail;
     private final PeriodicNoise noise;
     private final Shader light=new RadialGradient(0,0,1,
         new int[]{0xbfffe5ab,0x55ffd9a1,0x00ffd9a1},new float[]{0,.35f,1},Shader.TileMode.CLAMP);
@@ -40,6 +41,8 @@ final class WaterAtmosphere {
         Random rng=new Random(928);
         for(int i=0;i<n;i++){xs[i]=rng.nextFloat();ys[i]=rng.nextFloat();sizes[i]=.6f+rng.nextFloat()*.8f;}
     }
+    void setReducedDetail(boolean reduced){reducedDetail=reduced;}
+    private int detailCount(int count){return reducedDetail&&!weak?Math.max(1,count/2):count;}
     private void radial(Canvas c,Shader shader,float x,float y,float rx,float ry,int alpha){
         if(alpha<=0)return;
         matrix.reset();matrix.setScale(rx,ry);matrix.postTranslate(x,y);
@@ -51,7 +54,7 @@ final class WaterAtmosphere {
         if(strength<=0)return;
         // Artistic fixed light position, not calculated astronomical coordinates.
         radial(c,light,.76f,.20f,.22f,.22f*aspect,Math.round(155*strength));
-        if(!weak){
+        if(!weak&&!reducedDetail){
             for(int i=0;i<3;i++){
                 float xx=.64f+i*.095f,yy=.37f+i*.035f;
                 radial(c,sunRay,xx,yy,.045f+i*.018f,.26f,Math.round(100*strength));
@@ -61,7 +64,7 @@ final class WaterAtmosphere {
         c.drawOval(.739f,.20f-.021f*aspect,.781f,.20f+.021f*aspect,p);
     }
     void cloud(Canvas c,float x,float y,float cloud,float night,float phase,int index){
-        int count=AtmospherePolicy.cloudPuffs(weak);
+        int count=AtmospherePolicy.cloudPuffs(weak||reducedDetail);
         for(int i=0;i<count;i++){
             float xx=x+(i-1)*.075f,yy=y+(i%2)*.025f;
             float radius=i==1?.17f:.12f,vertical=.085f,density=1f;
@@ -74,7 +77,7 @@ final class WaterAtmosphere {
             }
             radial(c,whiteCloud,xx,yy,radius,vertical,Math.round(180*cloud*(1-night)*density));
             radial(c,darkCloud,xx,yy,radius,vertical,Math.round(175*cloud*night*density));
-            if(!weak){
+            if(!weak&&!reducedDetail){
                 radial(c,darkCloud,xx,yy+vertical*.26f,radius*.92f,vertical*.67f,
                     Math.round(88*cloud*(1-night)*density));
                 radial(c,cloudRim,xx-radius*.12f,yy-vertical*.32f,radius*.72f,vertical*.63f,
@@ -94,7 +97,7 @@ final class WaterAtmosphere {
         p.setShader(waterFade);p.setAlpha(Math.round(155*(1-night*.55f)));
         c.drawRect(0,HORIZON,1,1,p);p.setShader(null);
         float sun=AtmospherePolicy.sunlight(cloud,fog,night);
-        for(int i=0;i<xs.length;i++){
+        for(int i=0;i<detailCount(xs.length);i++){
             float depth=ys[i]*ys[i],y=HORIZON+.012f+depth*.248f;
             float x=xs[i]+.028f*AtmospherePolicy.wave(phase,9+i%7,xs[i]*8);
             float length=(.018f+depth*.12f)*sizes[i];
@@ -110,7 +113,7 @@ final class WaterAtmosphere {
             p.setColor(LandscapeLayers.mix(0xffc1d9e2,0xff536c83,night));
             p.setAlpha(Math.round((25+45*gleam+60*sunlight)*(1-fog*.55f)));
             c.drawOval(x-length*.5f,y,x+length*.5f,y+height,p);
-            if(!weak&&rain>0&&i%3==0){
+            if(!weak&&!reducedDetail&&rain>0&&i%3==0){
                 p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.00065f);
                 p.setAlpha(Math.round(65*rain*(1-gleam)));
                 float r=.012f*gleam*(.35f+depth);
@@ -123,7 +126,7 @@ final class WaterAtmosphere {
         if(light<=0)return;
         float rough=AtmospherePolicy.roughness(wind,rain);
         p.setColor(0xffe6edf0);
-        for(int i=0;i<xs.length;i++){
+        for(int i=0;i<detailCount(xs.length);i++){
             float x=profile==PhotoWaterMotion.Profile.COAST?.48f+xs[i]*.32f:
                 profile==PhotoWaterMotion.Profile.CITY?.12f+xs[i]*.76f:.32f+xs[i]*.62f;
             float y=profile==PhotoWaterMotion.Profile.COAST?.54f+ys[i]*.14f:
@@ -142,7 +145,7 @@ final class WaterAtmosphere {
         boolean coast=profile==PhotoWaterMotion.Profile.COAST;
         if(!coast&&wet<=0)return;
         float rough=AtmospherePolicy.roughness(wind,rain);
-        int n=weak?8:24;
+        int n=weak||reducedDetail?8:24;
         p.setStyle(Paint.Style.STROKE);
         for(int i=0;i<Math.min(n,xs.length);i++){
             float x=coast?.48f+xs[i]*.32f:
@@ -180,7 +183,7 @@ final class WaterAtmosphere {
         p.setShader(haze);p.setAlpha(Math.round(190*fog*(1-night*.4f)*density));
         c.drawRect(0,.35f,1,.8f,p);p.setShader(null);
         // Wide, overlapping soft banks at different depths. The image itself does not move.
-        int layers=weak?2:4;
+        int layers=weak||reducedDetail?2:4;
         for(int i=0;i<layers;i++){
             float drift=AtmospherePolicy.wave(phase,1+i%3,i*1.7f);
             float xx=.18f+i*.64f/Math.max(1,layers-1)+.14f*drift;

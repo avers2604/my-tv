@@ -307,7 +307,7 @@ final class PhotoLandscapePilot {
             String relative="photo-nature-test/"+(weak?"lite":"full");
             mask=decodeMask(directory,relative,profile.file+"-"+digest+"-nature.webp",
                 weak?160:320,weak?90:180,256*1024);
-            return mask==null?null:PhotoNatureLayers.create(mask,weak);
+            return mask==null?null:PhotoNatureLayers.create(mask,weak,!weak&&context.getResources().getBoolean(R.bool.season_native_experiment));
         }catch(Exception|OutOfMemoryError unavailable){return null;}
         finally{if(mask!=null)mask.recycle();}
     }

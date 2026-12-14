@@ -5,6 +5,7 @@ on:
       - 'experiments/compute/**'
       - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoSeasonPixels.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/SeasonNative.java'
+      - 'launcher/app/src/main/java/com/gathin/tvhome/SkyNative.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoNatureMotion.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/WeatherParticleMotion.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoWaterMotion.java'
@@ -20,6 +21,7 @@ on:
       - 'experiments/compute/**'
       - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoSeasonPixels.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/SeasonNative.java'
+      - 'launcher/app/src/main/java/com/gathin/tvhome/SkyNative.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoNatureMotion.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/WeatherParticleMotion.java'
       - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoWaterMotion.java'
@@ -227,8 +229,12 @@ jobs:
             -ldl -lpthread -lm -lrt -lutil -o "$output/native/libmytv_compute_jni.so"
           javac -cp "$output" -d "$output" jni/java/*.java \
             ../../launcher/app/src/main/java/com/gathin/tvhome/SeasonNative.java \
-            ../../launcher/app/src/main/java/com/gathin/tvhome/PhotoSeasonPixels.java
+            ../../launcher/app/src/main/java/com/gathin/tvhome/PhotoSeasonPixels.java \
+            ../../launcher/app/src/main/java/com/gathin/tvhome/SkyNative.java \
+            ../../launcher/app/src/main/java/com/gathin/tvhome/PhotoNatureMotion.java
           java -Xcheck:jni -Djava.library.path="$output/empty" -cp "$output" NativeHalfBoxTest fallback
           java -Xcheck:jni -Djava.library.path="$output/native" -cp "$output" NativeHalfBoxTest native
           java -Xcheck:jni -Djava.library.path="$output/empty" -cp "$output" com.gathin.tvhome.SeasonNativeHostCheck fallback
           java -Xcheck:jni -Djava.library.path="$output/native" -cp "$output" com.gathin.tvhome.SeasonNativeHostCheck native
+          java -Xcheck:jni -Djava.library.path="$output/empty" -cp "$output" com.gathin.tvhome.SkyNativeHostCheck fallback
+          java -Xcheck:jni -Djava.library.path="$output/native" -cp "$output" com.gathin.tvhome.SkyNativeHostCheck native

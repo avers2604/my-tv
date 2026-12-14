@@ -28,6 +28,7 @@ final class IndoorScenes {
     private final boolean weak;
     private final FlameNoise flameNoise;
     private final float[] emberX,emberY,emberR;
+    private final float[] sparkFrame;
     private final Path[] bark=new Path[4];
     private final float[] x,y,size;
     private final Shader firebox=new LinearGradient(0,0,0,1,0xff090708,0xff2b1510,Shader.TileMode.CLAMP);
@@ -45,6 +46,7 @@ final class IndoorScenes {
         this.weak=weak;
         flameNoise=weak?null:new FlameNoise(129);
         flames=IndoorScenePolicy.flames(weak);
+        sparkFrame=new float[flames*2*4];
         int n=IndoorScenePolicy.drops(weak);x=new float[n];y=new float[n];size=new float[n];
         Random rng=new Random(129);
         for(int i=0;i<n;i++){x[i]=rng.nextFloat();y[i]=rng.nextFloat();size[i]=.6f+rng.nextFloat();}
@@ -85,13 +87,16 @@ final class IndoorScenes {
     void fireplace(Canvas c,float phase){fireplace(c,phase,true);}
     void fireplace(Canvas c,float phase,boolean motion){
         // Entire frame is the firebox. Warp only the wall behind the flame, never logs or frame.
-        if(!weak&&!textureAttempted){
+        if(!weak&&motion&&!textureAttempted){
             textureAttempted=true;
+            Bitmap candidate=null;
             try{
-                fireboxTexture=Bitmap.createBitmap(480,270,Bitmap.Config.ARGB_8888);
-                Canvas wall=new Canvas(fireboxTexture);
+                candidate=Bitmap.createBitmap(480,270,Bitmap.Config.ARGB_8888);
+                Canvas wall=new Canvas(candidate);
                 wall.scale(480,270);fireboxWall(wall);
+                fireboxTexture=candidate;candidate=null;
             }catch(RuntimeException|OutOfMemoryError unavailable){fireboxTexture=null;}
+            finally{if(candidate!=null)candidate.recycle();}
         }
         if(fireboxTexture!=null&&motion){
             DomesticMotion.heatMesh(heatVertices,16,10,phase,1);
@@ -137,21 +142,20 @@ final class IndoorScenes {
             }
             c.restoreToCount(saved);
         }
+        FireParticleMotion.sparks(x,y,size,flames*2,phase,sparkFrame);
         for(int i=0;i<flames*2;i++){
-            float t=IndoorScenePolicy.progress(phase,67+i%5,y[i]);
-            float xx=.12f+x[i]*.76f+(.008f+.045f*t)*wave(phase,29+i%7,x[i]*6);
-            float yy=.88f-t*(.42f+.23f*size[i]/1.6f);
-            float alpha=Math.min(1,t*18)*(1-t)*(1-t);
-            p.setColor(0xffff963b);p.setAlpha(Math.round(85*alpha));
-            c.drawOval(xx-.003f,yy-.005f,xx+.006f,yy+.010f,p);
-            p.setColor(0xffffdf93);p.setAlpha(Math.round(240*alpha));
-            c.drawOval(xx,yy,xx+.002f,yy+.004f,p);
+            int k=4*i;float xx=sparkFrame[k],yy=sparkFrame[k+1],alpha=sparkFrame[k+2],radius=sparkFrame[k+3];
+            if(alpha<=0)continue;
+            p.setColor(0xffff7830);p.setAlpha(Math.round(75*alpha));
+            c.drawOval(xx-radius*1.6f,yy-radius*1.8f,xx+radius*1.6f,yy+radius*2.7f,p);
+            p.setColor(0xffffd78d);p.setAlpha(Math.round(240*alpha));
+            c.drawOval(xx-radius*.45f,yy-radius*.75f,xx+radius*.45f,yy+radius*.75f,p);
         }
         // Overlapping charred logs and glowing ember bed within the firebox only.
         if(!photographic)rect(c,0xff30120b,0,.94f,1,1);
         for(int i=0;i<emberX.length;i++){
             float r=emberR[i];
-            float pulse=.5f+.5f*wave(phase,29+i%7,emberX[i]*9);
+            float pulse=FireParticleMotion.ember(phase,i,emberX[i]);
             p.setColor(0xffd34d16);p.setAlpha(Math.round(45+100*pulse));
             c.drawOval(emberX[i]-r,emberY[i]-r*.7f,emberX[i]+r,emberY[i]+r*.7f,p);
             p.setColor(0xffffc15a);p.setAlpha(Math.round(40+165*pulse*pulse));

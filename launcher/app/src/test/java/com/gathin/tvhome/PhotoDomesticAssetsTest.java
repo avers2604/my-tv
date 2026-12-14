@@ -10,6 +10,17 @@ import static org.junit.Assert.*;
 
 public class PhotoDomesticAssetsTest {
     @Rule public TemporaryFolder temp=new TemporaryFolder();
+    @Test public void packagedStreamsUseSameBoundAndDigestChecks() throws Exception {
+        byte[] data={1,2,3};
+        String hash=java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
+        PhotoDomesticAssets.Opener source=n->new java.io.ByteArrayInputStream(
+            n.endsWith(".sha256")?(hash+"\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII):data);
+        assertArrayEquals(data,PhotoDomesticAssets.readSource(source,"window.webp",3));
+        assertNull(PhotoDomesticAssets.readSource(source,"window.webp",2));
+        assertNull(PhotoDomesticAssets.readSource(source,"../window.webp",3));
+        assertNull(PhotoDomesticAssets.readSource(source,"window.webp",1024*1024+1));
+        assertNull(PhotoDomesticAssets.readSource(n->{throw new java.io.IOException();},"window.webp",3));
+    }
     @Test public void acceptsOnlyMatchingLocalFilesWithinBudget() throws Exception {
         File root=temp.newFolder();
         byte[] data={1,2,3};

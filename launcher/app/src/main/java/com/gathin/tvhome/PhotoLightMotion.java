@@ -1,0 +1,37 @@
+package com.gathin.tvhome;
+
+/** Color-selective light modulation; geometry and base image never move. */
+final class PhotoLightMotion {
+    enum Kind { AURORA, SPACE, ABSTRACT }
+    private PhotoLightMotion() {}
+    private static float unit(float x){return Float.isFinite(x)?Math.max(0,Math.min(1,x)):0;}
+    private static float smooth(float x){x=unit(x);return x*x*(3-2*x);}
+    static int pixel(Kind kind,int rgb,float x,float y,int band){
+        int r=(rgb>>>16)&255,g=(rgb>>>8)&255,b=rgb&255;
+        int high=Math.max(r,Math.max(g,b)),low=Math.min(r,Math.min(g,b));
+        float weight;
+        switch(kind){
+            case AURORA:
+                float sky=1-smooth((y-.27f)/.08f);
+                float reflection=smooth((y-.65f)/.08f)*(1-smooth((y-.83f)/.08f));
+                weight=smooth((g-Math.max(r,b)-8)/65f)*smooth((g-45)/100f)*Math.max(sky,.55f*reflection);
+                break;
+            case SPACE:
+                weight=smooth((high-low-20)/80f)*smooth((high-45)/120f)*(1-smooth((high-220)/35f));
+                break;
+            default:
+                weight=smooth((high-100)/120f)*(.3f+.7f*smooth((high-low)/100f));
+        }
+        float split=smooth((x-.25f)/.5f);
+        int a=Math.round(110*weight*(band==0?1-split:split));
+        if(a==0)return 0;
+        return (a<<24)|(Math.min(255,r+65)<<16)|(Math.min(255,g+65)<<8)|Math.min(255,b+65);
+    }
+    static int alpha(Kind kind,int band,float phase,float strength){
+        if(!Float.isFinite(phase))phase=0;
+        double t=2*Math.PI*(phase%600)/600;
+        int cycles=kind==Kind.AURORA?45:kind==Kind.SPACE?12:30;
+        double wave=.5+.5*Math.sin(t*cycles+band*2.1);
+        return Math.round((float)(255*unit(strength)*(.18+.82*wave)));
+    }
+}

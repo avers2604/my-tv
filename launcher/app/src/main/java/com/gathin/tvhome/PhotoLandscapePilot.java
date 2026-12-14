@@ -5,6 +5,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.os.Handler;
 import android.os.Looper;
 import java.io.ByteArrayOutputStream;
@@ -22,8 +23,9 @@ final class PhotoLandscapePilot {
     private final Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
     private final int columns,rows;
     private final float[] vertices;
-    private Bitmap bitmap;
-    private PhotoWaterMotion.Profile wanted;
+    private Loaded loaded;
+    private Profile wanted;
+    private final RectF unitRect=new RectF(0,0,1,1);
     private boolean visible,busy,attempted;
     private int generation;
 
@@ -32,15 +34,41 @@ final class PhotoLandscapePilot {
         columns=weak?12:24;rows=weak?8:16;
         vertices=new float[(columns+1)*(rows+1)*2];
     }
+    private enum Profile {
+        LAKE("lake",PhotoWaterMotion.Profile.LAKE,null),
+        CITY("city",PhotoWaterMotion.Profile.CITY,null),
+        COAST("coast",PhotoWaterMotion.Profile.COAST,null),
+        AURORA("aurora",null,PhotoLightMotion.Kind.AURORA),
+        SPACE("space",null,PhotoLightMotion.Kind.SPACE),
+        ABSTRACT("abstract",null,PhotoLightMotion.Kind.ABSTRACT);
+        final String file;
+        final PhotoWaterMotion.Profile water;
+        final PhotoLightMotion.Kind light;
+        Profile(String file,PhotoWaterMotion.Profile water,PhotoLightMotion.Kind light){
+            this.file=file;this.water=water;this.light=light;
+        }
+    }
+    private static final class Loaded {
+        final Bitmap base;
+        final Bitmap[] lights;
+        Loaded(Bitmap base,Bitmap[] lights){this.base=base;this.lights=lights;}
+        // Only called on a worker result that has never been displayed.
+        void discard(){base.recycle();if(lights!=null)for(Bitmap layer:lights)layer.recycle();}
+    }
     // Main-thread only. Keep the current asset across short focus losses, but start no hidden decode.
-    private static PhotoWaterMotion.Profile profile(LiveSceneOptions.Scene scene){
-        if(scene==LiveSceneOptions.Scene.LAKE)return PhotoWaterMotion.Profile.LAKE;
-        if(scene==LiveSceneOptions.Scene.CITY)return PhotoWaterMotion.Profile.CITY;
-        if(scene==LiveSceneOptions.Scene.COAST)return PhotoWaterMotion.Profile.COAST;
-        return null;
+    private static Profile profile(LiveSceneOptions.Scene scene){
+        switch(scene){
+            case LAKE:return Profile.LAKE;
+            case CITY:return Profile.CITY;
+            case COAST:return Profile.COAST;
+            case AURORA:return Profile.AURORA;
+            case SPACE:return Profile.SPACE;
+            case ABSTRACT:return Profile.ABSTRACT;
+            default:return null;
+        }
     }
     void update(LiveSceneOptions.Scene scene,boolean active){
-        PhotoWaterMotion.Profile next=profile(scene);
+        Profile next=profile(scene);
         if(next!=wanted){
             clear();
             wanted=next;
@@ -48,28 +76,34 @@ final class PhotoLandscapePilot {
         visible=active&&wanted!=null;request();
     }
     void clear(){
-        if(wanted!=null||bitmap!=null||attempted)generation++;
-        wanted=null;visible=false;attempted=false;bitmap=null;
+        if(wanted!=null||loaded!=null||attempted)generation++;
+        wanted=null;visible=false;attempted=false;loaded=null;
     }
     private void request(){
-        if(wanted==null||!visible||busy||attempted||bitmap!=null)return;
+        if(wanted==null||!visible||busy||attempted||loaded!=null)return;
         attempted=true;busy=true;int token=generation;
-        PhotoWaterMotion.Profile requested=wanted;
+        Profile requested=wanted;
         new Thread(()->{
-            Bitmap result=load(requested);
+            Loaded result=load(requested);
             main.post(()->{
                 busy=false;
                 if(token==generation&&wanted==requested){
-                    bitmap=result;
+                    loaded=result;
                     if(visible)redraw.run();
-                }else if(result!=null)result.recycle();
+                }else if(result!=null)result.discard();
                 request();
             });
         },"mytv-photo-landscape").start();
     }
     // The deformation masks are calibrated to these exact masters, not arbitrary photographs.
-    private String expectedDigest(PhotoWaterMotion.Profile profile){
+    private String expectedDigest(Profile profile){
         switch(profile){
+            case AURORA:return weak?"72b1e7be6912d4180ab00669848ab161df2dbaab7855804e047b3d0d42e6c735":
+                "d42fe8b7a996fde8d31fcf763468c7439bb675005f6a16bd7f2dc84fbe4b638e";
+            case SPACE:return weak?"8fb0c5e187edd738ad92440b026debf6c93516bd1c1f5aa526b5d12843d9d23f":
+                "221be38acc6b781c439b62aff6a1835b3d1440884deb5d2bfb3686455f4d102f";
+            case ABSTRACT:return weak?"655fd693004d35d2c010d377bf1c3b0c095a193ba3b796287ee3302f98f2a295":
+                "8233e42e9020c2eb338cd75a0847cd30e3d3cce82d4070ca6e426c2a91d68d36";
             case CITY:return weak?"ccd93b757e22737faa76a234793f8fe3f45ebbe73d9141ae46670747fcad1a1b":
                 "a800a0bfd85cc02dd4daafbb67d57b4555fd6b301a1b9ad14de7c8497106924d";
             case COAST:return weak?"b17501ec8ca56ca0de031e2ebe470fba735bbefac4e9ef3384165adf1ff63cfa":
@@ -87,7 +121,7 @@ final class PhotoLandscapePilot {
         }
         return new String(result);
     }
-    private Bitmap load(PhotoWaterMotion.Profile profile){
+    private Loaded load(Profile profile){
         try{
             File directory=Config.dir(context);
             if(directory==null)return null;
@@ -114,18 +148,50 @@ final class PhotoLandscapePilot {
             options.inJustDecodeBounds=false;
             options.inPreferredConfig=Bitmap.Config.ARGB_8888;
             options.inPreferredColorSpace=android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB);
-            return BitmapFactory.decodeByteArray(data,0,data.length,options);
+            Bitmap decoded=BitmapFactory.decodeByteArray(data,0,data.length,options);
+            if(decoded==null)return null;
+            if(profile.light==null)return new Loaded(decoded,null);
+            return new Loaded(decoded,lightLayers(decoded,profile.light));
         }catch(Exception|OutOfMemoryError unavailable){return null;}
     }
+    // Build small color-selective light overlays once, on the same decode worker.
+    private Bitmap[] lightLayers(Bitmap source,PhotoLightMotion.Kind kind){
+        int w=weak?160:320,h=weak?90:180;
+        Bitmap sample=Bitmap.createScaledBitmap(source,w,h,true);
+        int[] pixels=new int[w*h],layer=new int[w*h];
+        sample.getPixels(pixels,0,w,0,0,w,h);
+        if(sample!=source)sample.recycle();
+        Bitmap[] result=new Bitmap[2];
+        for(int band=0;band<2;band++){
+            for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+                int k=y*w+x;
+                layer[k]=PhotoLightMotion.pixel(kind,pixels[k],(x+.5f)/w,(y+.5f)/h,band);
+            }
+            result[band]=Bitmap.createBitmap(layer,w,h,Bitmap.Config.ARGB_8888);
+        }
+        return result;
+    }
     boolean draw(LiveSceneOptions.Scene scene,Canvas c,float aspect,float phase,float strength){
-        if(bitmap==null||wanted==null||profile(scene)!=wanted)return false;
+        if(loaded==null||wanted==null||profile(scene)!=wanted)return false;
         int save=c.save();
         // Keep the 16:9 master geometry; center crop only to cover a non-16:9 display.
         float sx=Math.max(1,ASPECT/aspect),sy=Math.max(1,aspect/ASPECT);
         c.clipRect(0,0,1,1);
         c.translate((1-sx)/2,(1-sy)/2);c.scale(sx,sy);
-        PhotoWaterMotion.mesh(wanted,vertices,columns,rows,phase,strength);
-        c.drawBitmapMesh(bitmap,columns,rows,vertices,0,null,0,paint);
+        paint.setAlpha(255);
+        if(wanted.water!=null){
+            PhotoWaterMotion.mesh(wanted.water,vertices,columns,rows,phase,strength);
+            c.drawBitmapMesh(loaded.base,columns,rows,vertices,0,null,0,paint);
+        }else{
+            c.drawBitmap(loaded.base,null,unitRect,paint);
+            for(int band=0;band<2;band++){
+                int alpha=PhotoLightMotion.alpha(wanted.light,band,phase,strength);
+                if(alpha==0)continue;
+                paint.setAlpha(alpha);
+                c.drawBitmap(loaded.lights[band],null,unitRect,paint);
+            }
+            paint.setAlpha(255);
+        }
         c.restoreToCount(save);
         return true;
     }

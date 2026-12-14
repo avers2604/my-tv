@@ -3,10 +3,12 @@ on:
   push:
     paths:
       - 'experiments/compute/**'
+      - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoSeasonPixels.java'
       - '.github/workflows/compute-prototype.yml'
   pull_request:
     paths:
       - 'experiments/compute/**'
+      - 'launcher/app/src/main/java/com/gathin/tvhome/PhotoSeasonPixels.java'
       - '.github/workflows/compute-prototype.yml'
   workflow_dispatch:
 permissions:
@@ -40,6 +42,16 @@ jobs:
           cargo run --release --example parity --locked --offline > "$RUNNER_TEMP/mytv-compute/rust.txt"
           diff -u "$RUNNER_TEMP/mytv-compute/java.txt" "$RUNNER_TEMP/mytv-compute/rust.txt"
           echo "32 RGBA fixtures and 24 field/mesh fixtures match"
+      - name: Compare seasonal grading with the production Java kernel
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/mytv-compute"
+          javac -d "$out" launcher/app/src/main/java/com/gathin/tvhome/PhotoSeasonPixels.java experiments/compute/season-reference/PhotoSeasonParity.java
+          java -cp "$out" com.gathin.tvhome.PhotoSeasonParity > "$out/season-java.txt"
+          cd experiments/compute
+          cargo run --release --example season_parity --locked --offline > "$out/season-rust.txt"
+          diff -u "$out/season-java.txt" "$out/season-rust.txt"
+          echo "100 seasonal fixture digests match"
       - name: Host timing report (informational, not a release gate for speed)
         working-directory: experiments/compute
         run: |

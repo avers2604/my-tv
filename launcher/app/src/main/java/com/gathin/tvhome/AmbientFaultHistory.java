@@ -6,18 +6,18 @@ final class AmbientFaultHistory {
     enum Kind {RUNTIME,MEMORY,RECOVERY}
     static final AmbientFaultHistory LOCAL=new AmbientFaultHistory();
     static final class Entry {
-        final long uptimeMs;
+        final long timestampMs;
         final Component component;
         final Kind kind;
-        Entry(long uptimeMs,Component component,Kind kind){
-            this.uptimeMs=uptimeMs;this.component=component;this.kind=kind;
+        Entry(long timestampMs,Component component,Kind kind){
+            this.timestampMs=timestampMs;this.component=component;this.kind=kind;
         }
     }
     private final Entry[] ring=new Entry[16];
     private int next,count;
-    synchronized void record(long uptimeMs,Component component,Kind kind){
+    synchronized void record(long timestampMs,Component component,Kind kind){
         if(component==null||kind==null)return;
-        ring[next]=new Entry(Math.max(0,uptimeMs),component,kind);
+        ring[next]=new Entry(Math.max(0,timestampMs),component,kind);
         next=(next+1)%ring.length;count=Math.min(ring.length,count+1);
     }
     synchronized Entry[] entries(){

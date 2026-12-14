@@ -71,3 +71,7 @@ Host-only allocation-free fill_frame in experiments/compute/src/sky.rs, max 320�
 
 ## RUST-01c — precipitation batch
 Safe Rust weather prototype, max 256 particles, exact caller slice lengths, no external crate or allocation in the kernel. Same bounded rain and three-layer snow motion as Java WeatherParticleMotion, including a second periodic snow sway and strict normalized coordinate wrap. 128 independent seeded fixtures, 59,520 coordinate comparisons, circular tolerance 1e-6, plus three Rust tests. Host CI must confirm parity; actual device performance is unmeasured. At only 48/160 particles in the current renderer, per-frame JNI can easily cost more than Java; keep this experimental unless full copy-inclusive device measurements show benefit. No native APK or Kotlin changes.
+
+
+## RUST-01e — fire particle batch
+Host-only fire.rs: bounded caller-owned spark buffer (max 32, four f32 fields per spark) and ember pulse. Actual Java FireParticleMotion reference, 256 seeded fixtures and 18,880 numeric comparisons. Compute CI 49401311072 passed with max difference 0, all 21 Rust core tests in debug/release and existing JNI host checks. Heat mesh improvements are Java-only at this stage. No native launcher integration, no per-particle JNI, and no claimed speedup. At current spark counts the cost of crossing JNI may dominate, so retain Java unless real-TV measurements justify adoption.

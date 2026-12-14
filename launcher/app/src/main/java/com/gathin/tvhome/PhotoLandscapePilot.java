@@ -40,7 +40,11 @@ final class PhotoLandscapePilot {
         COAST("coast",PhotoWaterMotion.Profile.COAST,null),
         AURORA("aurora",null,PhotoLightMotion.Kind.AURORA),
         SPACE("space",null,PhotoLightMotion.Kind.SPACE),
-        ABSTRACT("abstract",null,PhotoLightMotion.Kind.ABSTRACT);
+        ABSTRACT("abstract",null,PhotoLightMotion.Kind.ABSTRACT),
+        FIREPLACE("fireplace",null,null),
+        AQUARIUM("aquarium",null,null),
+        WINDOW("window",null,null);
+        boolean domestic(){return this==FIREPLACE||this==AQUARIUM||this==WINDOW;}
         final String file;
         final PhotoWaterMotion.Profile water;
         final PhotoLightMotion.Kind light;
@@ -50,10 +54,15 @@ final class PhotoLandscapePilot {
     }
     private static final class Loaded {
         final Bitmap base;
-        final Bitmap[] lights;
-        Loaded(Bitmap base,Bitmap[] lights){this.base=base;this.lights=lights;}
+        final Bitmap[] lights,sprites;
+        Loaded(Bitmap base,Bitmap[] lights){this(base,lights,null);}
+        Loaded(Bitmap base,Bitmap[] lights,Bitmap[] sprites){this.base=base;this.lights=lights;this.sprites=sprites;}
         // Only called on a worker result that has never been displayed.
-        void discard(){base.recycle();if(lights!=null)for(Bitmap layer:lights)layer.recycle();}
+        void discard(){
+            base.recycle();
+            if(lights!=null)for(Bitmap layer:lights)if(layer!=null)layer.recycle();
+            if(sprites!=null)for(Bitmap layer:sprites)if(layer!=null)layer.recycle();
+        }
     }
     // Main-thread only. Keep the current asset across short focus losses, but start no hidden decode.
     private static Profile profile(LiveSceneOptions.Scene scene){
@@ -64,6 +73,9 @@ final class PhotoLandscapePilot {
             case AURORA:return Profile.AURORA;
             case SPACE:return Profile.SPACE;
             case ABSTRACT:return Profile.ABSTRACT;
+            case FIREPLACE:return Profile.FIREPLACE;
+            case AQUARIUM:return Profile.AQUARIUM;
+            case WINDOW:return Profile.WINDOW;
             default:return null;
         }
     }
@@ -125,6 +137,7 @@ final class PhotoLandscapePilot {
         try{
             File directory=Config.dir(context);
             if(directory==null)return null;
+            if(profile.domestic())return loadDomestic(directory,profile);
             String relative="photo-pilot/"+(weak?"lite/":"full/")+profile.file+".webp";
             File file=new File(directory,relative);
             File expected=new File(directory.getCanonicalFile(),relative);
@@ -154,6 +167,53 @@ final class PhotoLandscapePilot {
             return new Loaded(decoded,lightLayers(decoded,profile.light));
         }catch(Exception|OutOfMemoryError unavailable){return null;}
     }
+    // Explicit, local-only test pack. Not enabled by the existing reference-only photo ZIP.
+    private Loaded loadDomestic(File directory,Profile profile)throws Exception{
+        String relative="photo-domestic-test/"+(weak?"lite":"full");
+        File root=new File(directory,relative);
+        if(!root.getCanonicalFile().equals(new File(directory.getCanonicalFile(),relative)))return null;
+        Bitmap base=null;
+        Bitmap[] sprites=null;
+        boolean complete=false;
+        try{
+            base=decodeDomestic(root,profile.file+".webp",weak?960:1600,weak?540:900,LIMIT,false);
+            if(base==null)return null;
+            if(profile==Profile.AQUARIUM){
+                sprites=new Bitmap[4];
+                for(int i=0;i<3;i++){
+                    sprites[i]=decodeDomestic(root,"fish-"+(i+1)+".webp",weak?128:256,weak?64:128,256*1024,true);
+                    if(sprites[i]==null)return null;
+                }
+                sprites[3]=decodeDomestic(root,"plant.webp",weak?64:128,weak?128:256,256*1024,true);
+                if(sprites[3]==null)return null;
+            }
+            Loaded result=new Loaded(base,null,sprites);
+            complete=true;return result;
+        }finally{
+            if(!complete){
+                if(base!=null)base.recycle();
+                if(sprites!=null)for(Bitmap sprite:sprites)if(sprite!=null)sprite.recycle();
+            }
+        }
+    }
+    private Bitmap decodeDomestic(File root,String name,int w,int h,int limit,boolean sprite){
+        byte[] data=PhotoDomesticAssets.read(root,name,limit);
+        if(data==null)return null;
+        BitmapFactory.Options options=new BitmapFactory.Options();
+        options.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(data,0,data.length,options);
+        if(options.outWidth!=w||options.outHeight!=h||!"image/webp".equals(options.outMimeType))return null;
+        options.inJustDecodeBounds=false;options.inPreferredConfig=Bitmap.Config.ARGB_8888;
+        options.inPreferredColorSpace=android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB);
+        Bitmap bitmap=BitmapFactory.decodeByteArray(data,0,data.length,options);
+        if(bitmap!=null&&sprite&&(!bitmap.hasAlpha()||(bitmap.getPixel(0,0)>>>24)>16
+                ||(bitmap.getPixel(w-1,0)>>>24)>16)){
+            bitmap.recycle();return null;
+        }
+        return bitmap;
+    }
+    Bitmap[] aquariumSprites(){
+        return wanted==Profile.AQUARIUM&&loaded!=null?loaded.sprites:null;
+    }
     // Build small color-selective light overlays once, on the same decode worker.
     private Bitmap[] lightLayers(Bitmap source,PhotoLightMotion.Kind kind){
         int w=weak?160:320,h=weak?90:180;
@@ -173,13 +233,23 @@ final class PhotoLandscapePilot {
     }
     boolean draw(LiveSceneOptions.Scene scene,Canvas c,float aspect,float phase,float strength){
         if(loaded==null||wanted==null||profile(scene)!=wanted)return false;
+        // The domestic overlays share the master coordinates; do not misregister them by cropping.
+        if(wanted.domestic()&&Math.abs(aspect-ASPECT)>.015f)return false;
         int save=c.save();
         // Keep the 16:9 master geometry; center crop only to cover a non-16:9 display.
         float sx=Math.max(1,ASPECT/aspect),sy=Math.max(1,aspect/ASPECT);
         c.clipRect(0,0,1,1);
         c.translate((1-sx)/2,(1-sy)/2);c.scale(sx,sy);
         paint.setAlpha(255);
-        if(wanted.water!=null){
+        if(wanted.domestic()){
+            c.drawBitmap(loaded.base,null,unitRect,paint);
+            if(wanted==Profile.FIREPLACE&&!weak&&strength>0){
+                int heat=c.save();c.clipRect(0,0,1,.75f);
+                DomesticMotion.heatMesh(vertices,columns,rows,phase,strength);
+                c.drawBitmapMesh(loaded.base,columns,rows,vertices,0,null,0,paint);
+                c.restoreToCount(heat);
+            }
+        }else if(wanted.water!=null){
             PhotoWaterMotion.mesh(wanted.water,vertices,columns,rows,phase,strength);
             c.drawBitmapMesh(loaded.base,columns,rows,vertices,0,null,0,paint);
         }else{

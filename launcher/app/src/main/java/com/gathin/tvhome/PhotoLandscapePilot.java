@@ -279,15 +279,20 @@ final class PhotoLandscapePilot {
             if(mask==null)return base;
             graded=base.copy(Bitmap.Config.ARGB_8888,true);
             if(graded==null)return base;
-            int[] row=new int[w],weights=new int[w];
-            for(int y=0;y<h;y++){
-                base.getPixels(row,0,w,0,y,w,1);mask.getPixels(weights,0,w,0,y,w,1);
-                for(int x=0;x<w;x++){
-                    row[x]=PhotoSeasonPixels.apply(profile.file,season.ordinal(),row[x],weights[x],
-                        (x+.5f)/w,(y+.5f)/h);
-                }
-                graded.setPixels(row,0,w,0,y,w,1);
+            boolean experimental=!weak&&context.getResources().getBoolean(R.bool.season_native_experiment);
+            SeasonNative.Session session=new SeasonNative.Session(profile.file,season.ordinal(),w,h,experimental);
+            int[] row=new int[session.capacity()],weights=new int[row.length];
+            long started=experimental?android.os.SystemClock.elapsedRealtimeNanos():0;
+            int nativeBands=0,totalBands=0;
+            for(int y=0;y<h;y+=SeasonNative.BAND){
+                int rows=Math.min(SeasonNative.BAND,h-y);
+                base.getPixels(row,0,w,0,y,w,rows);mask.getPixels(weights,0,w,0,y,w,rows);
+                if(session.grade(row,weights,y,rows))nativeBands++;
+                totalBands++;
+                graded.setPixels(row,0,w,0,y,w,rows);
             }
+            if(experimental)android.util.Log.i("MyTvSeasonNative","bands="+nativeBands+"/"+totalBands+
+                " elapsedMs="+(android.os.SystemClock.elapsedRealtimeNanos()-started)/1_000_000L);
             Bitmap result=graded;graded=null;base.recycle();return result;
         }catch(Exception|OutOfMemoryError unavailable){return base;}
         finally{

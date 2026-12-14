@@ -3,7 +3,6 @@ package com.gathin.tvhome;
 import android.graphics.Canvas;
 import android.graphics.Bitmap;
 import android.graphics.LightingColorFilter;
-import android.graphics.RectF;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.LinearGradient;
@@ -16,7 +15,7 @@ import java.util.Random;
 final class AquariumScene {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint spritePaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
-    private final RectF spriteRect=new RectF();
+    private final float[] plantMesh=new float[2*5*9];
     private final float[] spriteMesh=new float[9*5*2];
     private final LightingColorFilter[] fishLights=new LightingColorFilter[8];
     private final Matrix matrix=new Matrix();
@@ -160,10 +159,10 @@ final class AquariumScene {
         for(int i=0;i<(weak?3:6);i++){
             int index=front?i:i+6;
             float x=.08f+xs[index]*.84f,h=(front?.20f:.14f)*sizes[index],base=front?.99f:.87f;
-            int saved=c.save();c.translate(x,base);
-            c.rotate(5*AtmospherePolicy.wave(phase,12+i%3,x*6),0,0);
-            spriteRect.set(-h*.25f,-h,h*.25f,0);
-            c.drawBitmap(sprite,null,spriteRect,spritePaint);
+            int saved=c.save();c.translate(x,base);c.scale(h*.5f,h);
+            // Deform the upper leaves progressively, keeping the entire root row fixed.
+            NaturalMotion.plantMesh(plantMesh,4,8,phase,index,x,weak?.65f:1f);
+            c.drawBitmapMesh(sprite,4,8,plantMesh,0,null,0,spritePaint);
             c.restoreToCount(saved);
         }
     }

@@ -307,7 +307,7 @@ final class LiveWeatherView extends View {
         nextTarget=LiveSceneOptions.effects(nextTarget,weather,
             prefs.getBoolean(LiveSceneOptions.DAYLIGHT,true),prefs.getBoolean(LiveSceneOptions.WIND,true));
         requestedState=new SceneState(next,nextSeason,nextTarget);
-        sceneFade.request(next,running()&&motionEnabled&&explicitScene==null);
+        sceneFade.request(next,AmbientResources.animateTransition(initialized,running(),motionEnabled,explicitScene!=null));
         if(sceneFade.current()==next)applyScene(requestedState);
         trimRendererCache(false);
     }

@@ -478,8 +478,8 @@ final class LiveWeatherView extends View {
                     selectedScene==LiveSceneOptions.Scene.CITY?PhotoWaterMotion.Profile.CITY:
                     selectedScene==LiveSceneOptions.Scene.COAST?PhotoWaterMotion.Profile.COAST:null;
                 if(water!=null){
-                    atmosphere.photoGlints(canvas,water,landscapePhase,cloud,fog,night,wind,rain);
-                    if(quality.expensive())atmosphere.photoWaterDetails(canvas,water,landscapePhase,rain,wind,night);
+                    atmosphere.photoGlints(canvas,water,landscapePhase,cloud,fog,night,wind,rain,photoLandscape.registeredLake());
+                    if(quality.expensive())atmosphere.photoWaterDetails(canvas,water,landscapePhase,rain,wind,night,photoLandscape.registeredLake());
                 }
             }
             if(quality.expensive())photoLandscape.drawNature(canvas,w/h,landscapePhase,cloud,night,wind,season);

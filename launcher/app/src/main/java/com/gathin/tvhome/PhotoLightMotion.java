@@ -11,6 +11,7 @@ final class PhotoLightMotion {
     }
     static int pixel(Kind kind,int rgb,float x,float y,int band,boolean registeredV2){
         int r=(rgb>>>16)&255,g=(rgb>>>8)&255,b=rgb&255;
+        if(registeredV2&&kind==Kind.SPACE)return spacePixel(r,g,b,x,y,band);
         int high=Math.max(r,Math.max(g,b)),low=Math.min(r,Math.min(g,b));
         float weight;
         switch(kind){
@@ -37,6 +38,27 @@ final class PhotoLightMotion {
         int a=Math.round(110*weight*(band==0?1-split:split));
         if(a==0)return 0;
         return (a<<24)|(Math.min(255,r+65)<<16)|(Math.min(255,g+65)<<8)|Math.min(255,b+65);
+    }
+    // Calibrated to the registered orbital master, not the legacy SPACE artwork.
+    private static int spacePixel(int r,int g,int b,float x,float y,int band){
+        if(!Float.isFinite(x)||!Float.isFinite(y)||x<0||x>1||y<0||y>1||band<0||band>1)return 0;
+        if(x>.57f&&x<.74f&&y<.62f)return 0; // keep the baked sunrise stable
+        float horizon=.394f+.73f*(x-.30f)*(x-.30f);
+        float weight;
+        int cap;
+        if(band==0){
+            // Warm city lights only, safely inside the planetary disc.
+            weight=smooth((r-g-12)/55f)*smooth((g-b-12)/55f)*smooth((r-90)/120f)
+                *smooth((y-Math.max(.53f,horizon+.08f))/.06f);
+            cap=48;
+        }else{
+            // Blue atmosphere only, not the star field, station or moon.
+            weight=smooth((b-g-18)/65f)*smooth((g-r-12)/60f)*smooth((b-65)/130f)
+                *(1-smooth(Math.abs(y-horizon)/.038f));
+            cap=60;
+        }
+        int a=Math.round(cap*weight);
+        return a==0?0:(a<<24)|(Math.min(255,r+48)<<16)|(Math.min(255,g+48)<<8)|Math.min(255,b+48);
     }
     static int alpha(Kind kind,int band,float phase,float strength){
         if(!Float.isFinite(phase))phase=0;

@@ -18,7 +18,7 @@ final class PhotoNatureLayers {
         leaf.moveTo(-1,0);leaf.quadTo(-.25f,-.9f,1,0);
         leaf.quadTo(.2f,.9f,-1,0);leaf.close();
     }
-    static PhotoNatureLayers create(Bitmap mask,boolean weak,boolean experimental){
+    static PhotoNatureLayers create(Bitmap mask,boolean weak,boolean experimental,PhotoLoadTicket ticket){
         int w=mask.getWidth(),h=mask.getHeight();
         int[] pixels=new int[w*h];
         mask.getPixels(pixels,0,w,0,0,w,h);
@@ -35,12 +35,14 @@ final class PhotoNatureLayers {
                 long started=experimental?android.os.SystemClock.elapsedRealtimeNanos():0;
                 int nativeFrames=0;
                 for(int f=0;f<sky.length;f++){
+                    ticket.check();
                     if(session.fill(out,f))nativeFrames++;
                     sky[f]=Bitmap.createBitmap(out,w,h,Bitmap.Config.ARGB_8888);
                 }
                 if(experimental)android.util.Log.i("MyTvSkyNative","frames="+nativeFrames+"/"+sky.length+
                     " elapsedMs="+(android.os.SystemClock.elapsedRealtimeNanos()-started)/1_000_000L);
             }
+            ticket.check();
             int[] selected=PhotoLeafSelection.select(pixels,weak?5:12);
             float[] xx=new float[selected.length],yy=new float[selected.length];
             for(int i=0;i<selected.length;i++){

@@ -11,7 +11,9 @@ final class PhotoWaterMotion {
     private static float smooth(float v) {
         v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);
     }
-    private static float envelope(Profile profile,float x,float y){
+    private static float envelope(Profile profile,float x,float y,boolean registeredLake){
+        if(registeredLake&&profile==Profile.LAKE)return smooth((x-.50f)/.08f)*smooth((.94f-x)/.08f)
+            *smooth((y-.61f)/.06f)*smooth((.80f-y)/.05f);
         switch(profile){
             case CITY:
                 return smooth(x/.12f)*smooth((1-x)/.12f)
@@ -26,12 +28,15 @@ final class PhotoWaterMotion {
     }
     // Entire glint footprint must be inside the calibrated water region.
     static float glintWeight(Profile profile,float x,float y,float halfWidth,float halfHeight){
+        return glintWeight(profile,x,y,halfWidth,halfHeight,false);
+    }
+    static float glintWeight(Profile profile,float x,float y,float halfWidth,float halfHeight,boolean registeredLake){
         if(profile==null||!Float.isFinite(x)||!Float.isFinite(y)
                 ||!Float.isFinite(halfWidth)||!Float.isFinite(halfHeight)
                 ||halfWidth<0||halfHeight<0)return 0;
         float weight=1;
         for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
-            weight=Math.min(weight,envelope(profile,x+i*halfWidth,y+j*halfHeight));
+            weight=Math.min(weight,envelope(profile,x+i*halfWidth,y+j*halfHeight,registeredLake));
         return weight;
     }
     private static float unit(float value){
@@ -42,6 +47,9 @@ final class PhotoWaterMotion {
         return unit(light)*(1-.55f*unit(rough))*(1-.65f*unit(fog));
     }
     static void mesh(Profile profile,float[] vertices,int columns,int rows,float phase,float strength) {
+        mesh(profile,vertices,columns,rows,phase,strength,false);
+    }
+    static void mesh(Profile profile,float[] vertices,int columns,int rows,float phase,float strength,boolean registeredLake) {
         if(profile==null||columns<2||columns>32||rows<2||rows>24||vertices==null
                 ||vertices.length!=2*(columns+1)*(rows+1))throw new IllegalArgumentException("mesh size/profile");
         if(!Float.isFinite(phase))phase=0;
@@ -51,7 +59,7 @@ final class PhotoWaterMotion {
         int k=0;
         for(int j=0;j<=rows;j++)for(int i=0;i<=columns;i++){
             float x=i/(float)columns,y=j/(float)rows;
-            float weight=strength*envelope(profile,x,y);
+            float weight=strength*envelope(profile,x,y,registeredLake);
             double wave=.58*Math.sin(66*y+13*x+time*96)+.28*Math.sin(109*y-9*x-time*137)
                 +.14*Math.sin(157*y+21*x+time*181);
             vertices[k++]=x+(profile==Profile.COAST?.016f:profile==Profile.CITY?.009f:.012f)*weight*(float)wave;

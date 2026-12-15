@@ -5,7 +5,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
-import java.util.Random;
 
 /** Small, master-bound atmospheric overlays. Created off the UI thread, no per-frame images. */
 final class PhotoNatureLayers {
@@ -21,18 +20,17 @@ final class PhotoNatureLayers {
     }
     static PhotoNatureLayers create(Bitmap mask,boolean weak,boolean experimental){
         int w=mask.getWidth(),h=mask.getHeight();
-        int[] pixels=new int[w*h],out=new int[w*h];
+        int[] pixels=new int[w*h];
         mask.getPixels(pixels,0,w,0,0,w,h);
         boolean hasSky=false;
-        int valid=0;
         for(int pixel:pixels){
             int a=pixel>>>24;
             hasSky|=a>0&&((pixel>>>16)&255)>0;
-            if(a>200&&((pixel>>>8)&255)>200)valid++;
         }
         Bitmap[] sky=hasSky?new Bitmap[PhotoNatureMotion.SKY_FRAMES]:null;
         try{
             if(sky!=null){
+                int[] out=new int[w*h];
                 SkyNative.Session session=new SkyNative.Session(pixels,w,h,experimental&&!weak);
                 long started=experimental?android.os.SystemClock.elapsedRealtimeNanos():0;
                 int nativeFrames=0;
@@ -43,20 +41,11 @@ final class PhotoNatureLayers {
                 if(experimental)android.util.Log.i("MyTvSkyNative","frames="+nativeFrames+"/"+sky.length+
                     " elapsedMs="+(android.os.SystemClock.elapsedRealtimeNanos()-started)/1_000_000L);
             }
-            int n=valid==0?0:Math.min(valid,weak?5:12);
-            float[] xx=new float[n],yy=new float[n];
-            if(n>0){
-                Random random=new Random(1909);
-                int[] eligible=new int[valid];int k=0;
-                for(int i=0;i<pixels.length;i++){
-                    int pixel=pixels[i];
-                    if((pixel>>>24)>200&&((pixel>>>8)&255)>200)eligible[k++]=i;
-                }
-                for(int i=0;i<n;i++){
-                    int pick=i+random.nextInt(valid-i),v=eligible[pick];
-                    eligible[pick]=eligible[i];eligible[i]=v;
-                    xx[i]=(v%w+.5f)/w;yy[i]=(v/w+.5f)/h;
-                }
+            int[] selected=PhotoLeafSelection.select(pixels,weak?5:12);
+            float[] xx=new float[selected.length],yy=new float[selected.length];
+            for(int i=0;i<selected.length;i++){
+                int v=selected[i];
+                xx[i]=(v%w+.5f)/w;yy[i]=(v/w+.5f)/h;
             }
             return new PhotoNatureLayers(sky,xx,yy);
         }catch(RuntimeException|OutOfMemoryError ex){

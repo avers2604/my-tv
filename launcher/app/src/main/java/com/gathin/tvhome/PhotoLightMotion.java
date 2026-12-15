@@ -12,6 +12,7 @@ final class PhotoLightMotion {
     static int pixel(Kind kind,int rgb,float x,float y,int band,boolean registeredV2){
         int r=(rgb>>>16)&255,g=(rgb>>>8)&255,b=rgb&255;
         if(registeredV2&&kind==Kind.SPACE)return spacePixel(r,g,b,x,y,band);
+        if(registeredV2&&kind==Kind.ABSTRACT)return abstractPixel(r,g,b,x,y,band);
         int high=Math.max(r,Math.max(g,b)),low=Math.min(r,Math.min(g,b));
         float weight;
         switch(kind){
@@ -58,6 +59,16 @@ final class PhotoLightMotion {
             cap=60;
         }
         int a=Math.round(cap*weight);
+        return a==0?0:(a<<24)|(Math.min(255,r+48)<<16)|(Math.min(255,g+48)<<8)|Math.min(255,b+48);
+    }
+    // Hue-separated lighting, with subdued reflection and preserved bright neutral cores.
+    private static int abstractPixel(int r,int g,int b,float x,float y,int band){
+        if(!Float.isFinite(x)||!Float.isFinite(y)||x<0||x>1||y<0||y>1||band<0||band>1)return 0;
+        int high=Math.max(r,Math.max(g,b)),low=Math.min(r,Math.min(g,b));
+        float hue=band==0?smooth((b-r-8)/55f):smooth((r-b-8)/55f);
+        float weight=hue*smooth((high-50)/100f)*smooth((high-low-20)/80f)
+            *(1-smooth((low-170)/60f))*(1-.45f*smooth((y-.64f)/.12f));
+        int a=Math.round(80*weight);
         return a==0?0:(a<<24)|(Math.min(255,r+48)<<16)|(Math.min(255,g+48)<<8)|Math.min(255,b+48);
     }
     static int alpha(Kind kind,int band,float phase,float strength){

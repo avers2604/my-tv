@@ -104,7 +104,8 @@ final class IndoorScenes {
         }else fireboxWall(c);
         fireOverlay(c,phase,false);
     }
-    void fireOverlay(Canvas c,float phase,boolean photographic){
+    void fireOverlay(Canvas c,float phase,boolean photographic){fireOverlay(c,phase,photographic,false);}
+    void fireOverlay(Canvas c,float phase,boolean photographic,boolean registeredFire){
         transform.reset();transform.setScale(.70f,.83f);transform.postTranslate(.5f,.82f);
         glow.setLocalMatrix(transform);p.setShader(glow);
         p.setAlpha(Math.round(130+100*AmbientLightMotion.fire(phase,0)));
@@ -118,7 +119,8 @@ final class IndoorScenes {
             p.setAlpha(Math.round(75+135*power));
             c.drawRect(cx-rx,.86f-ry,cx+rx,Math.min(1,.86f+ry),p);p.setShader(null);
         }
-        for(int i=0;i<flames;i++){
+        // The registered photo already contains flame shapes; avoid a second opaque cartoon flame.
+        if(!registeredFire)for(int i=0;i<flames;i++){
             float center=.12f+i*.76f/Math.max(1,flames-1);
             float h=FireGlassMotion.flameHeight(phase,i,size[i],x[i]*6);
             float bend=FireGlassMotion.flameBend(phase,i,y[i]*6);

@@ -21,6 +21,9 @@ final class AquariumScene {
     private final Matrix matrix=new Matrix();
     private final Path body=new Path(),tail=new Path(),fin=new Path(),leaf=new Path(),ripple=new Path();
     private final boolean weak;
+    private int pressureTier;
+    void setPressureTier(int tier){pressureTier=tier;}
+    private int optional(int count){return AmbientWorkloadPolicy.optionalCount(count,pressureTier);}
     private final PeriodicNoise noise;
     private final float[] xs,ys,sizes;
     private final float[] fishFrame,bubbleFrame;
@@ -51,10 +54,10 @@ final class AquariumScene {
         p.setShader(shader);p.setAlpha(255);c.drawRect(left,top,right,bottom,p);p.setShader(null);
     }
     private void light(Canvas c,float phase){
-        for(int i=0;i<(weak?2:4);i++){
+        for(int i=0;i<optional(weak?2:4);i++){
             float x=.12f+i*.25f+.04f*AtmospherePolicy.wave(phase,4,i);
             float width=.22f;int alpha=155;
-            if(noise!=null){
+            if(noise!=null&&pressureTier<3){
                 float drift=noise.sample(phase,4,i*.23);
                 x+=.026f*drift;width*=1f+.12f*drift;alpha=155+Math.round(20*drift);
             }
@@ -73,12 +76,12 @@ final class AquariumScene {
         }
     }
     private void caustics(Canvas c,float phase){
-        for(int i=0;i<AquariumMotion.caustics(weak);i++){
+        for(int i=0;i<optional(AquariumMotion.caustics(weak));i++){
             float x=xs[i]+.025f*AtmospherePolicy.wave(phase,8+i%4,ys[i]*7);
             float y=.825f+ys[i]*.17f,w=.025f+ys[i]*.06f;
             float arch=.009f;
             int alpha=12+Math.round(65*AmbientLightMotion.caustic(phase,x,.45f));
-            if(noise!=null){
+            if(noise!=null&&pressureTier<3){
                 float bend=noise.sample(phase,11+i%5,xs[i]+ys[i]*.53);
                 w*=1f+.16f*bend;arch*=1f+.30f*bend;
                 alpha=Math.max(16,Math.min(72,alpha+Math.round(8*bend)));
@@ -186,13 +189,16 @@ final class AquariumScene {
     private void bubbles(Canvas c,float phase,float aspect){
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.0011f);
         AquariumBatch.bubbles(xs,ys,sizes,bubbleFrame.length/4,phase,bubbleFrame);
-        for(int i=0;i<bubbleFrame.length;i+=4){
+        int end=4*optional(bubbleFrame.length/4);
+        for(int i=0;i<end;i+=4){
             float x=bubbleFrame[i],y=bubbleFrame[i+1],r=bubbleFrame[i+2],alpha=bubbleFrame[i+3];
             if(alpha<=0)continue;
             p.setColor(0xffc7edf0);p.setAlpha(Math.round(100*alpha));
             c.drawOval(x-r,y-r*aspect,x+r,y+r*aspect,p);
-            p.setColor(0xffedfafa);p.setAlpha(Math.round(145*alpha));
-            c.drawArc(x-r*.72f,y-r*aspect*.72f,x+r*.72f,y+r*aspect*.72f,195,65,false,p);
+            if(pressureTier<3){
+                p.setColor(0xffedfafa);p.setAlpha(Math.round(145*alpha));
+                c.drawArc(x-r*.72f,y-r*aspect*.72f,x+r*.72f,y+r*aspect*.72f,195,65,false,p);
+            }
         }
         p.setStyle(Paint.Style.FILL);
     }

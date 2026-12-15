@@ -62,6 +62,7 @@ final class LiveWeatherView extends View {
     private final float[] px,py,speed,rainX,rainY,snowX,snowY,cloudX,fogX;
     private Shader daySky,greySky,nightSky;
     private boolean active,initialized,motionEnabled=true;
+    private boolean lifecycleKnown,lastLifecycleRunning;
     private final ScenePlayback.Session rotation=new ScenePlayback.Session(new Random());
     private String previousPlayback=ScenePlayback.FIXED;
     private int homeShade;
@@ -114,7 +115,8 @@ final class LiveWeatherView extends View {
     private final Runnable weatherTick=new Runnable(){
         @Override public void run(){
             if(!running()||safety.staticOnly())return;
-            readWeather();invalidate();if(!safety.staticOnly())postDelayed(this,60_000L);
+            if(pollWeather())invalidate();
+            if(!safety.staticOnly()&&running())postDelayed(this,60_000L);
         }
     };
     LiveWeatherView(Context context){
@@ -199,9 +201,10 @@ final class LiveWeatherView extends View {
         if(benchmark!=null)benchmark.breakSequence();
         if(diagnostics!=null)diagnostics.breakSequence();
         benchmarkScheduledPeriod=0;
+        boolean visible=running();
+        lifecycleKnown=true;lastLifecycleRunning=visible;
         refreshSafetyPreference();
         if(safety.staticOnly()){stopEffects();invalidate();return;}
-        boolean visible=running();
         rotation.visibility(visible,SystemClock.uptimeMillis());
         if(visible){
             sampleConditions();readWeather();
@@ -227,11 +230,15 @@ final class LiveWeatherView extends View {
         lastFrame=0;quality.breakSequence();
         if(benchmark!=null)benchmark.breakSequence();
         if(diagnostics!=null)diagnostics.breakSequence();
-        benchmarkScheduledPeriod=0;super.onDetachedFromWindow();
+        benchmarkScheduledPeriod=0;lifecycleKnown=false;super.onDetachedFromWindow();
     }
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);sync();}
-    @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);sync();}
-    @Override protected void onVisibilityChanged(View changed,int visibility){super.onVisibilityChanged(changed,visibility);sync();}
+    private void syncVisibility(){
+        if(rotation==null||photoLandscape==null)return;
+        if(AmbientRefreshPolicy.visibilityChanged(lifecycleKnown,lastLifecycleRunning,running()))sync();
+    }
+    @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);syncVisibility();}
+    @Override protected void onVisibilityChanged(View changed,int visibility){super.onVisibilityChanged(changed,visibility);syncVisibility();}
     private void refreshSafetyPreference(){
         try{
             safety.manual(getContext().getSharedPreferences(Config.SETTINGS_NAME,Context.MODE_PRIVATE)
@@ -255,6 +262,18 @@ final class LiveWeatherView extends View {
         AmbientFaultReporter.report(getContext(),AmbientFaultHistory.Component.SCENE,failure);
         // One local line only: no user paths, credentials, or stack dump.
         android.util.Log.w("MyTvAmbientSafe","Scene renderer stopped: "+failure.getClass().getSimpleName());
+    }
+    private boolean pollWeather(){
+        boolean ready=initialized;
+        LiveSceneOptions.Scene oldScene=selectedScene;
+        LandscapeSeason oldSeason=season;
+        WeatherMotion.Target oldTarget=target;
+        GpuAbstractEffect.Backend oldAbstract=gpuAbstract,oldAurora=gpuAurora;
+        float oldFade=sceneFade.opacity();
+        readWeather();
+        return AmbientRefreshPolicy.redraw(motionEnabled,ready,initialized,oldScene!=selectedScene,
+            oldSeason!=season,oldAbstract!=gpuAbstract||oldAurora!=gpuAurora,
+            oldFade!=sceneFade.opacity(),oldTarget,target);
     }
     private void readWeather(){
         refreshSafetyPreference();

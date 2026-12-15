@@ -30,9 +30,9 @@ final class LiveWeatherView extends View {
     private int thermalStatus=-1;
     private long availableKiB=-1;
     private boolean powerSave,lowMemory;
-    private final LandscapeLayers landscape;
-    private final ScenicBackdrops backdrops;
-    private final WaterAtmosphere atmosphere;
+    private LandscapeLayers landscape;
+    private ScenicBackdrops backdrops;
+    private WaterAtmosphere atmosphere;
     private final PhotoLandscapePilot photoLandscape;
     private ArtisticScenes artistic;
     private GpuAbstractEffect.Backend gpuAbstract,gpuAurora;
@@ -60,8 +60,7 @@ final class LiveWeatherView extends View {
     private LandscapeSeason season=LandscapeSeason.NEUTRAL;
     private float landscapePhase;
     private final float[] px,py,speed,rainX,rainY,snowX,snowY,cloudX,fogX;
-    private final Shader daySky=gradient(0xff185b94,0xff9ec8da),
-        greySky=gradient(0xff45566a,0xff98a8b4),nightSky=gradient(0xff06101f,0xff233547);
+    private Shader daySky,greySky,nightSky;
     private boolean active,initialized,motionEnabled=true;
     private final ScenePlayback.Session rotation=new ScenePlayback.Session(new Random());
     private String previousPlayback=ScenePlayback.FIXED;
@@ -124,9 +123,6 @@ final class LiveWeatherView extends View {
         totalRamMiB=memoryInfo.totalMem/(1024*1024L);
         weak=activityManager!=null&&PerformancePolicy.lite(PerformancePolicy.AUTO,activityManager.isLowRamDevice(),memoryInfo.totalMem);
         quality=new AmbientAdaptiveQuality(weak);
-        landscape=new LandscapeLayers(weak);
-        backdrops=new ScenicBackdrops(weak);
-        atmosphere=new WaterAtmosphere(weak);
         photoLandscape=new PhotoLandscapePilot(context,weak,this::invalidate);
         int n=LiveWeatherPolicy.particles(weak);
         px=new float[n];py=new float[n];speed=new float[n];
@@ -147,6 +143,11 @@ final class LiveWeatherView extends View {
         if(AmbientCachePolicy.evict(weak,lowMemory,hidden,AmbientResources.ART,selectedScene,pending))artistic=null;
         if(AmbientCachePolicy.evict(weak,lowMemory,hidden,AmbientResources.INDOOR,selectedScene,pending))indoor=null;
         if(AmbientCachePolicy.evict(weak,lowMemory,hidden,AmbientResources.AQUARIUM,selectedScene,pending))aquarium=null;
+        if(AmbientCachePolicy.evict(weak,lowMemory,hidden,AmbientResources.LANDSCAPE,selectedScene,pending))landscape=null;
+        if(AmbientCachePolicy.evict(weak,lowMemory,hidden,AmbientResources.BACKDROPS,selectedScene,pending))backdrops=null;
+        if(AmbientCachePolicy.evict(weak,lowMemory,hidden,AmbientResources.ATMOSPHERE,selectedScene,pending)){
+            atmosphere=null;daySky=null;greySky=null;nightSky=null;
+        }
         if(AmbientCachePolicy.evict(weak,lowMemory,hidden,AmbientResources.ABSTRACT_GPU,selectedScene,pending)&&gpuAbstract!=null){gpuAbstract=null;gpuAbstractAttempted=false;}
         if(AmbientCachePolicy.evict(weak,lowMemory,hidden,AmbientResources.AURORA_GPU,selectedScene,pending)&&gpuAurora!=null){gpuAurora=null;gpuAuroraAttempted=false;}
     }
@@ -233,6 +234,7 @@ final class LiveWeatherView extends View {
         photoLandscape.clear();gpuAbstract=null;gpuAurora=null;
         gpuAbstractAttempted=false;gpuAuroraAttempted=false;
         artistic=null;indoor=null;aquarium=null;initialized=false;
+        landscape=null;backdrops=null;atmosphere=null;daySky=null;greySky=null;nightSky=null;
         if(benchmark!=null)benchmark.breakSequence();
         if(diagnostics!=null)diagnostics.breakSequence();
     }
@@ -276,7 +278,8 @@ final class LiveWeatherView extends View {
         }
         boolean fresh=r!=null&&LiveWeatherPolicy.fresh(r.timestamp,System.currentTimeMillis());
         LiveSceneOptions.Scene next=WeatherSceneSelection.choose(fallback,automatic,weather,fresh,fresh?r.weatherCode:-1);
-        // Allocate the next scene's reusable geometry outside onDraw, before fade starts.
+        // Allocate only the needed renderer families outside onDraw, before fade starts.
+        prepareWeatherResources(next);
         if(next==LiveSceneOptions.Scene.AQUARIUM){
             if(aquarium==null)aquarium=new AquariumScene(weak);
         }else if(next==LiveSceneOptions.Scene.FIREPLACE||next==LiveSceneOptions.Scene.WINDOW){
@@ -307,6 +310,16 @@ final class LiveWeatherView extends View {
         sceneFade.request(next,running()&&motionEnabled&&explicitScene==null);
         if(sceneFade.current()==next)applyScene(requestedState);
         trimRendererCache(false);
+    }
+    private void prepareWeatherResources(LiveSceneOptions.Scene next){
+        if(AmbientResources.keep(AmbientResources.ATMOSPHERE,next,null)&&atmosphere==null){
+            daySky=gradient(0xff185b94,0xff9ec8da);
+            greySky=gradient(0xff45566a,0xff98a8b4);
+            nightSky=gradient(0xff06101f,0xff233547);
+            atmosphere=new WaterAtmosphere(weak);
+        }
+        if(AmbientResources.keep(AmbientResources.LANDSCAPE,next,null)&&landscape==null)landscape=new LandscapeLayers(weak);
+        if(AmbientResources.keep(AmbientResources.BACKDROPS,next,null)&&backdrops==null)backdrops=new ScenicBackdrops(weak);
     }
     private void applyScene(SceneState state){
         if(state.scene!=selectedScene){initialized=false;quality.breakSequence();}
@@ -394,6 +407,8 @@ final class LiveWeatherView extends View {
     }
     private void drawScene(Canvas canvas){
         float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;
+        // Before the first visible scene selection, do not initialize optional graphics in onDraw.
+        if(!initialized){canvas.drawColor(0xff101923);return;}
         long now=SystemClock.uptimeMillis();
         boolean visible=running();
         boolean measure=visible&&benchmark!=null&&!benchmark.full();
@@ -404,7 +419,7 @@ final class LiveWeatherView extends View {
         gpuUsed=false;
         float dt=adaptive&&interval>0?Math.min(.25f,interval/1000f):0;
         lastFrame=adaptive?now:0;if(dt>0)step(dt);
-        atmosphere.setReducedDetail(quality.reduced());
+        if(atmosphere!=null)atmosphere.setReducedDetail(quality.reduced());
         int saved=canvas.save();canvas.scale(w,h);
         boolean fire=selectedScene==LiveSceneOptions.Scene.FIREPLACE;
         boolean tank=selectedScene==LiveSceneOptions.Scene.AQUARIUM;

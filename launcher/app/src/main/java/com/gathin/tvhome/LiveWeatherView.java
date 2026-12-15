@@ -463,7 +463,7 @@ final class LiveWeatherView extends View {
         if(photo&&fire){
             if(indoor!=null)indoor.fireOverlay(canvas,landscapePhase,true,photoLandscape.registeredFirebox());
         }else if(photo&&tank){
-            if(aquarium!=null)aquarium.drawPhotoOverlay(canvas,landscapePhase,w/h,photoLandscape.aquariumSprites());
+            if(aquarium!=null)aquarium.drawPhotoOverlay(canvas,landscapePhase,w/h,photoLandscape.aquariumSprites(),photoLandscape.registeredAquarium());
         }else if(photo&&!selectedScene.artistic()){
             // A bounded blue-black grade, not physical relighting of a baked photograph.
             int photoShade=AmbientLightMotion.photoShade(cloud,rain,snow,night);

@@ -84,7 +84,10 @@ final class LiveWeatherView extends View {
     private final Runnable qualityTick=new Runnable(){
         @Override public void run(){
             if(!running()||safety.staticOnly())return;
-            sampleConditions();postDelayed(this,5_000L);
+            int before=quality.tier();
+            sampleConditions();
+            if(!motionEnabled&&before!=quality.tier())invalidate();
+            postDelayed(this,AmbientWorkloadPolicy.pollMs(motionEnabled,benchmark!=null));
         }
     };
     private void sampleConditions(){
@@ -121,7 +124,9 @@ final class LiveWeatherView extends View {
         powerManager=context.getSystemService(PowerManager.class);
         if(activityManager!=null)activityManager.getMemoryInfo(memoryInfo);
         totalRamMiB=memoryInfo.totalMem/(1024*1024L);
-        weak=activityManager!=null&&PerformancePolicy.lite(PerformancePolicy.AUTO,activityManager.isLowRamDevice(),memoryInfo.totalMem);
+        String mode=PerformancePolicy.AUTO;
+        try{mode=PerformanceMode.selection(context);}catch(RuntimeException malformed){}
+        weak=PerformancePolicy.lite(mode,activityManager!=null&&activityManager.isLowRamDevice(),memoryInfo.totalMem);
         quality=new AmbientAdaptiveQuality(weak);
         photoLandscape=new PhotoLandscapePilot(context,weak,this::invalidate);
         int n=LiveWeatherPolicy.particles(weak);
@@ -156,6 +161,7 @@ final class LiveWeatherView extends View {
         benchmark=new AmbientFrameStats();diagnostics=new AmbientDiagnostics();
         benchmarkGpuUsed=false;benchmarkPhotoUsed=false;benchmarkScheduledPeriod=0;
         sampleConditions();
+        scheduleQualityTick();
     }
     void finishBenchmark(){
         if(benchmark==null)return;
@@ -169,6 +175,7 @@ final class LiveWeatherView extends View {
             if(session!=null)android.util.Log.i("MyTvAmbientBench",session.summary());
         }
         benchmark=null;diagnostics=null;benchmarkScheduledPeriod=0;
+        scheduleQualityTick();
     }
     void setScene(String id){explicitScene=LiveSceneOptions.scene(id);sync();}
     /** Detached, non-animated thumbnail; never schedules callbacks or network I/O. */
@@ -180,6 +187,10 @@ final class LiveWeatherView extends View {
         Display display=getDisplay();
         return AmbientLifecycle.running(active,isAttachedToWindow(),getWindowVisibility()==VISIBLE,
             hasWindowFocus(),isShown(),display!=null&&display.getState()==Display.STATE_ON);
+    }
+    private void scheduleQualityTick(){
+        removeCallbacks(qualityTick);
+        if(running()&&!safety.staticOnly())postDelayed(qualityTick,AmbientWorkloadPolicy.pollMs(motionEnabled,benchmark!=null));
     }
     private void sync(){
         if(rotation==null||photoLandscape==null)return; // View constructor may dispatch a visibility callback.
@@ -196,7 +207,7 @@ final class LiveWeatherView extends View {
             sampleConditions();readWeather();
             if(safety.staticOnly()){invalidate();return;}
             photoLandscape.update(selectedScene,true,season);invalidate();
-            postDelayed(weatherTick,60_000L);postDelayed(qualityTick,5_000L);
+            postDelayed(weatherTick,60_000L);scheduleQualityTick();
         }else{
             photoLandscape.update(selectedScene,false,season);
             if(isAttachedToWindow())postDelayed(idleTrim,15_000L);
@@ -420,6 +431,7 @@ final class LiveWeatherView extends View {
         float dt=adaptive&&interval>0?Math.min(.25f,interval/1000f):0;
         lastFrame=adaptive?now:0;if(dt>0)step(dt);
         if(atmosphere!=null)atmosphere.setReducedDetail(quality.reduced());
+        if(aquarium!=null)aquarium.setPressureTier(quality.tier());
         int saved=canvas.save();canvas.scale(w,h);
         boolean fire=selectedScene==LiveSceneOptions.Scene.FIREPLACE;
         boolean tank=selectedScene==LiveSceneOptions.Scene.AQUARIUM;

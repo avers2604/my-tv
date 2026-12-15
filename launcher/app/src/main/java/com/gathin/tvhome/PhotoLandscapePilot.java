@@ -175,6 +175,8 @@ final class PhotoLandscapePilot {
             "3fdc7182a3f7694a226d2564fb958d2813c2a8128647420e31609ba1b311b3a4";
         else if(profile==Profile.COAST)expected=weak?"dc23e34a728c6715cd21d07141c92ed3d1b380a5ac46e0f908e9451115788c3b":
             "4dfed7680512efc9ad2d261070d554690bfae07dcf50d85e9573b4f70c4a3cde";
+        else if(profile==Profile.AURORA)expected=weak?"aece6a59e49721120cc6bb76f47cf9091867e10ed602fcce442a21be15c2eb85":
+            "ee22a7bb24ee1e0243f8519ccc845b7ad8b1a12ac0150c0b51fae43e43cbb912";
         else return null;
         byte[] data=readPhoto(directory,relative,profile.file+".webp",LIMIT,bundled);
         return data!=null&&expected.equals(sha256(data))?data:null;
@@ -191,7 +193,7 @@ final class PhotoLandscapePilot {
                 return loadDomestic(directory,profile,season,true,ticket);
             }
             byte[] data=null;
-            if(profile==Profile.LAKE||profile==Profile.CITY||profile==Profile.COAST){
+            if(profile==Profile.LAKE||profile==Profile.CITY||profile==Profile.COAST||profile==Profile.AURORA){
                 data=registeredV2Bytes(directory,profile,false);
                 ticket.check();
                 if(data==null)data=registeredV2Bytes(directory,profile,true);
@@ -239,7 +241,7 @@ final class PhotoLandscapePilot {
                     if(decoded==null)return null;
                     ticket.check();
                     nature=loadNature(directory,profile,digest,ticket);
-                }else lights=lightLayers(decoded,profile.light,ticket);
+                }else lights=lightLayers(decoded,profile.light,ticket,registeredV2);
                 ticket.check();
                 Loaded result=new Loaded(decoded,lights,null,nature,registeredV2);
                 complete=true;return result;
@@ -426,7 +428,7 @@ final class PhotoLandscapePilot {
         return wanted==Profile.WINDOW&&loaded!=null?loaded.base:null;
     }
     // Build small color-selective light overlays once, on the same decode worker.
-    private Bitmap[] lightLayers(Bitmap source,PhotoLightMotion.Kind kind,PhotoLoadTicket ticket){
+    private Bitmap[] lightLayers(Bitmap source,PhotoLightMotion.Kind kind,PhotoLoadTicket ticket,boolean registeredV2){
         int w=weak?160:320,h=weak?90:180;
         Bitmap sample=null;
         Bitmap[] result=new Bitmap[2];
@@ -439,7 +441,7 @@ final class PhotoLandscapePilot {
                 ticket.check();
                 for(int y=0;y<h;y++)for(int x=0;x<w;x++){
                     int k=y*w+x;
-                    layer[k]=PhotoLightMotion.pixel(kind,pixels[k],(x+.5f)/w,(y+.5f)/h,band);
+                    layer[k]=PhotoLightMotion.pixel(kind,pixels[k],(x+.5f)/w,(y+.5f)/h,band,registeredV2);
                 }
                 result[band]=Bitmap.createBitmap(layer,w,h,Bitmap.Config.ARGB_8888);
             }

@@ -59,13 +59,13 @@ final class PhotoLandscapePilot {
         final Bitmap base;
         final Bitmap[] lights,sprites;
         final PhotoNatureLayers nature;
-        final boolean registeredLake;
+        final boolean registeredV2;
         Loaded(Bitmap base,Bitmap[] lights){this(base,lights,null,null);}
         Loaded(Bitmap base,Bitmap[] lights,Bitmap[] sprites,PhotoNatureLayers nature){
             this(base,lights,sprites,nature,false);
         }
-        Loaded(Bitmap base,Bitmap[] lights,Bitmap[] sprites,PhotoNatureLayers nature,boolean registeredLake){
-            this.base=base;this.lights=lights;this.sprites=sprites;this.nature=nature;this.registeredLake=registeredLake;
+        Loaded(Bitmap base,Bitmap[] lights,Bitmap[] sprites,PhotoNatureLayers nature,boolean registeredV2){
+            this.base=base;this.lights=lights;this.sprites=sprites;this.nature=nature;this.registeredV2=registeredV2;
         }
         // Only called on a worker result that has never been displayed.
         void discard(){
@@ -166,11 +166,15 @@ final class PhotoLandscapePilot {
         }
         return new String(result);
     }
-    private byte[] registeredLakeBytes(File directory,boolean bundled)throws java.security.NoSuchAlgorithmException{
+    private byte[] registeredV2Bytes(File directory,Profile profile,boolean bundled)throws java.security.NoSuchAlgorithmException{
         String relative="photo-registered-v2/"+(weak?"lite":"full");
-        byte[] data=readPhoto(directory,relative,"lake.webp",LIMIT,bundled);
-        String expected=weak?"bb5fe3d8d7ceddd063cfb19e2ca9c36624569d17da5be76070c184d06dcd5f24":
+        String expected;
+        if(profile==Profile.LAKE)expected=weak?"bb5fe3d8d7ceddd063cfb19e2ca9c36624569d17da5be76070c184d06dcd5f24":
             "f03c804ccb6f3f4da423825e3ac9d8ca270e8cb9a11c0fbced6819a9f06f472a";
+        else if(profile==Profile.CITY)expected=weak?"0cbdc22a35990a943d851987b5a34f21a6c7c5c8cce4dcba567e8b8cf57ca834":
+            "3fdc7182a3f7694a226d2564fb958d2813c2a8128647420e31609ba1b311b3a4";
+        else return null;
+        byte[] data=readPhoto(directory,relative,profile.file+".webp",LIMIT,bundled);
         return data!=null&&expected.equals(sha256(data))?data:null;
     }
     private Loaded load(Profile profile,LandscapeSeason season,PhotoLoadTicket ticket){
@@ -185,14 +189,14 @@ final class PhotoLandscapePilot {
                 return loadDomestic(directory,profile,season,true,ticket);
             }
             byte[] data=null;
-            if(profile==Profile.LAKE){
-                data=registeredLakeBytes(directory,false);
+            if(profile==Profile.LAKE||profile==Profile.CITY){
+                data=registeredV2Bytes(directory,profile,false);
                 ticket.check();
-                if(data==null)data=registeredLakeBytes(directory,true);
+                if(data==null)data=registeredV2Bytes(directory,profile,true);
                 ticket.check();
             }
-            boolean registeredLake=data!=null;
-            if(!registeredLake){
+            boolean registeredV2=data!=null;
+            if(!registeredV2){
             if(directory==null)return null;
             String relative="photo-pilot/"+(weak?"lite/":"full/")+profile.file+".webp";
             File file=new File(directory,relative);
@@ -211,7 +215,7 @@ final class PhotoLandscapePilot {
             }
             ticket.check();
             String digest=sha256(data);
-            if(!registeredLake&&!expectedDigest(profile).equals(digest))return null;
+            if(!registeredV2&&!expectedDigest(profile).equals(digest))return null;
             BitmapFactory.Options options=new BitmapFactory.Options();
             options.inJustDecodeBounds=true;
             BitmapFactory.decodeByteArray(data,0,data.length,options);
@@ -235,7 +239,7 @@ final class PhotoLandscapePilot {
                     nature=loadNature(directory,profile,digest,ticket);
                 }else lights=lightLayers(decoded,profile.light,ticket);
                 ticket.check();
-                Loaded result=new Loaded(decoded,lights,null,nature,registeredLake);
+                Loaded result=new Loaded(decoded,lights,null,nature,registeredV2);
                 complete=true;return result;
             }finally{
                 if(!complete){
@@ -412,7 +416,7 @@ final class PhotoLandscapePilot {
             }
         }
     }
-    boolean registeredLake(){return wanted==Profile.LAKE&&loaded!=null&&loaded.registeredLake;}
+    boolean registeredV2(){return (wanted==Profile.LAKE||wanted==Profile.CITY)&&loaded!=null&&loaded.registeredV2;}
     Bitmap[] aquariumSprites(){
         return wanted==Profile.AQUARIUM&&loaded!=null?loaded.sprites:null;
     }
@@ -476,7 +480,7 @@ final class PhotoLandscapePilot {
             }
         }else if(wanted.water!=null){
             if(strength>0){
-                PhotoWaterMotion.mesh(wanted.water,vertices,columns,rows,phase,strength,loaded.registeredLake);
+                PhotoWaterMotion.mesh(wanted.water,vertices,columns,rows,phase,strength,loaded.registeredV2);
                 c.drawBitmapMesh(loaded.base,columns,rows,vertices,0,null,0,paint);
             }else c.drawBitmap(loaded.base,null,unitRect,paint);
         }else{

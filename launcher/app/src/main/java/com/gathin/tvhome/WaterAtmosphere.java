@@ -122,7 +122,7 @@ final class WaterAtmosphere {
             }
         }
     }
-    void photoGlints(Canvas c,PhotoWaterMotion.Profile profile,float phase,float cloud,float fog,float night,float wind,float rain){
+    void photoGlints(Canvas c,PhotoWaterMotion.Profile profile,float phase,float cloud,float fog,float night,float wind,float rain,boolean registeredLake){
         float light=AtmospherePolicy.sunlight(cloud,fog,night);
         if(light<=0)return;
         float rough=AtmospherePolicy.roughness(wind,rain);
@@ -134,14 +134,14 @@ final class WaterAtmosphere {
                 profile==PhotoWaterMotion.Profile.CITY?.66f+ys[i]*.31f:.60f+ys[i]*.37f;
             x+=.012f*AtmospherePolicy.wave(phase,9+i%7,xs[i]*8);
             float w=(.008f+.023f*ys[i])*sizes[i],h=.0007f+.0014f*rough;
-            float weight=PhotoWaterMotion.glintWeight(profile,x,y,w,h);
+            float weight=PhotoWaterMotion.glintWeight(profile,x,y,w,h,registeredLake);
             if(weight<=0)continue;
             float gleam=.5f+.5f*AtmospherePolicy.wave(phase,13+i%5,ys[i]*12);
             p.setAlpha(Math.round(75*weight*PhotoWaterMotion.reflectionWeight(light,rough,fog)*gleam*gleam));
             c.drawOval(x-w,y-h,x+w,y+h,p);
         }
     }
-    void photoWaterDetails(Canvas c,PhotoWaterMotion.Profile profile,float phase,float rain,float wind,float night){
+    void photoWaterDetails(Canvas c,PhotoWaterMotion.Profile profile,float phase,float rain,float wind,float night,boolean registeredLake){
         float wet=PhotoNatureMotion.unit(rain),dark=PhotoNatureMotion.unit(night);
         boolean coast=profile==PhotoWaterMotion.Profile.COAST;
         if(!coast&&wet<=0)return;
@@ -157,7 +157,7 @@ final class WaterAtmosphere {
                 float pulse=PhotoNatureMotion.foamPulse(phase,i);
                 float w=.007f+.015f*sizes[i],h=.0015f+.002f*pulse;
                 x+=.004f*AtmospherePolicy.wave(phase,19+i%5,xs[i]*8);
-                float weight=PhotoWaterMotion.glintWeight(profile,x,y,w+.001f,h+.001f);
+                float weight=PhotoWaterMotion.glintWeight(profile,x,y,w+.001f,h+.001f,registeredLake);
                 if(weight>0){
                     p.setColor(0xffe7eff0);p.setAlpha(Math.round(100*weight*pulse*(.35f+.65f*rough)*(1-.65f*dark)));
                     p.setStrokeWidth(.0007f+.0005f*pulse);
@@ -167,7 +167,7 @@ final class WaterAtmosphere {
             if(wet>0&&i%2==0){
                 float t=IndoorScenePolicy.progress(phase,34+i%7,ys[i]);
                 float w=.003f+.014f*t,h=w*.25f;
-                float weight=PhotoWaterMotion.glintWeight(profile,x,y,w+.001f,h+.001f);
+                float weight=PhotoWaterMotion.glintWeight(profile,x,y,w+.001f,h+.001f,registeredLake);
                 p.setColor(0xffc7dae3);p.setAlpha(Math.round(105*wet*weight*PhotoNatureMotion.leafFade(t)*(1-.6f*dark)));
                 p.setStrokeWidth(.0006f);
                 c.drawOval(x-w,y-h,x+w,y+h,p);

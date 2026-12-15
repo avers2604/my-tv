@@ -161,10 +161,10 @@ final class AquariumScene {
         spritePaint.setColorFilter(null);
         c.restoreToCount(saved);
     }
-    private void photoPlants(Canvas c,float phase,float aspect,Bitmap sprite,boolean front){
+    private void photoPlants(Canvas c,float phase,float aspect,Bitmap sprite,boolean front,boolean registered){
         for(int i=0;i<(weak?3:6);i++){
             int index=front?i:i+6;
-            float x=.08f+xs[index]*.84f,h=(front?.20f:.14f)*sizes[index],base=front?.99f:.87f;
+            float x=registered?RegisteredAquariumMotion.plantX(i,front):.08f+xs[index]*.84f,h=(front?.20f:.14f)*sizes[index],base=front?.99f:.87f;
             int saved=c.save();c.translate(x,base);c.scale(AquariumBatch.plantWidth(h,aspect),h);
             // Deform the upper leaves progressively, keeping the entire root row fixed.
             NaturalMotion.plantMesh(plantMesh,4,8,phase,index,x,weak?.65f:1f);
@@ -178,17 +178,21 @@ final class AquariumScene {
         for(int i=0;i<AquariumMotion.fish(weak);i++)fish(c,phase,aspect,i);
         plants(c,phase,true);bubbles(c,phase,aspect);
     }
-    void drawPhotoOverlay(Canvas c,float phase,float aspect,Bitmap[] sprites){
+    void drawPhotoOverlay(Canvas c,float phase,float aspect,Bitmap[] sprites){drawPhotoOverlay(c,phase,aspect,sprites,false);}
+    void drawPhotoOverlay(Canvas c,float phase,float aspect,Bitmap[] sprites,boolean registered){
         AquariumBatch.fish(xs,ys,fishFrame.length/5,phase,fishFrame);
+        if(registered)RegisteredAquariumMotion.fish(fishFrame);
         light(c,phase);caustics(c,phase);
-        photoPlants(c,phase,aspect,sprites[3],false);
+        photoPlants(c,phase,aspect,sprites[3],false,registered);
         for(int i=0;i<AquariumMotion.fish(weak);i++)photoFish(c,phase,aspect,i,sprites[i%3]);
-        photoPlants(c,phase,aspect,sprites[3],true);
-        bubbles(c,phase,aspect);
+        photoPlants(c,phase,aspect,sprites[3],true,registered);
+        bubbles(c,phase,aspect,registered);
     }
-    private void bubbles(Canvas c,float phase,float aspect){
+    private void bubbles(Canvas c,float phase,float aspect){bubbles(c,phase,aspect,false);}
+    private void bubbles(Canvas c,float phase,float aspect,boolean registered){
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.0011f);
         AquariumBatch.bubbles(xs,ys,sizes,bubbleFrame.length/4,phase,bubbleFrame);
+        if(registered)RegisteredAquariumMotion.bubbles(bubbleFrame);
         int end=4*optional(bubbleFrame.length/4);
         for(int i=0;i<end;i+=4){
             float x=bubbleFrame[i],y=bubbleFrame[i+1],r=bubbleFrame[i+2],alpha=bubbleFrame[i+3];

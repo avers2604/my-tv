@@ -121,8 +121,7 @@ final class PhotoLandscapePilot {
                 busy=false;inFlight=null;
                 if(!ticket.cancelled()&&token==generation&&wanted==requested&&visible){
                     // Preserve the last good frame after a failed same-scene seasonal reload.
-                    if(result!=null)loaded=result;
-                    redraw.run();
+                    if(result!=null){loaded=result;redraw.run();}
                 }else{
                     // A hidden window keeps only its already-displayed frame, not a fresh decode.
                     if(result!=null)result.discard();

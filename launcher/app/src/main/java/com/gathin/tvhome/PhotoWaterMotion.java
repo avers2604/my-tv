@@ -16,6 +16,8 @@ final class PhotoWaterMotion {
             *smooth((y-.61f)/.06f)*smooth((.80f-y)/.05f);
         if(registeredV2&&profile==Profile.CITY)return smooth(x/.12f)*smooth((1-x)/.12f)
             *smooth((y-.85f)/.06f)*smooth((1-y)/.05f);
+        if(registeredV2&&profile==Profile.COAST)return smooth((x-.57f)/.08f)*smooth((.87f-x)/.08f)
+            *smooth((y-.54f)/.05f)*smooth((.68f-y)/.04f);
         switch(profile){
             case CITY:
                 return smooth(x/.12f)*smooth((1-x)/.12f)
@@ -63,6 +65,8 @@ final class PhotoWaterMotion {
             float x=i/(float)columns,y=j/(float)rows;
             float weight=strength*envelope(profile,x,y,registeredV2);
             if(registeredV2&&profile==Profile.CITY&&y-1f/rows<.75f)weight=0;
+            if(registeredV2&&profile==Profile.COAST&&(x-1f/columns<.51f||x+1f/columns>.94f
+                    ||y-1f/rows<.49f||y+1f/rows>.77f))weight=0;
             double wave=.58*Math.sin(66*y+13*x+time*96)+.28*Math.sin(109*y-9*x-time*137)
                 +.14*Math.sin(157*y+21*x+time*181);
             vertices[k++]=x+(profile==Profile.COAST?.016f:profile==Profile.CITY?.009f:.012f)*weight*(float)wave;

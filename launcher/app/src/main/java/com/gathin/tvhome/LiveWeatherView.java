@@ -461,7 +461,7 @@ final class LiveWeatherView extends View {
         photo=photoLandscape.draw(selectedScene,canvas,w/h,landscapePhase,
                 motionEnabled&&quality.expensive()?(selectedScene.artistic()||fire||tank?1:Math.min(1,.35f+Math.abs(wind)*.4f+rain*.25f)):0);
         if(photo&&fire){
-            if(indoor!=null)indoor.fireOverlay(canvas,landscapePhase,true);
+            if(indoor!=null)indoor.fireOverlay(canvas,landscapePhase,true,photoLandscape.registeredFirebox());
         }else if(photo&&tank){
             if(aquarium!=null)aquarium.drawPhotoOverlay(canvas,landscapePhase,w/h,photoLandscape.aquariumSprites());
         }else if(photo&&!selectedScene.artistic()){

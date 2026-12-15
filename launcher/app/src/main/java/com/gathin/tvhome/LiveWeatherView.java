@@ -98,6 +98,7 @@ final class LiveWeatherView extends View {
             catch(RuntimeException ignored){availableKiB=-1;}
         }
         quality.conditions(thermalStatus,powerSave,lowMemory);
+        if(lowMemory)trimRendererCache(false);
         sampleBenchmarkMemory();
     }
     private void sampleBenchmarkMemory(){
@@ -139,12 +140,15 @@ final class LiveWeatherView extends View {
     void trimInactiveScenes(){
         if(running())return;
         photoLandscape.clear();
+        trimRendererCache(true);
+    }
+    private void trimRendererCache(boolean hidden){
         LiveSceneOptions.Scene pending=requestedState==null?null:requestedState.scene;
-        if(!AmbientResources.keep(AmbientResources.ART,selectedScene,pending))artistic=null;
-        if(!AmbientResources.keep(AmbientResources.INDOOR,selectedScene,pending))indoor=null;
-        if(!AmbientResources.keep(AmbientResources.AQUARIUM,selectedScene,pending))aquarium=null;
-        if(!AmbientResources.keep(AmbientResources.ABSTRACT_GPU,selectedScene,pending)&&gpuAbstract!=null){gpuAbstract=null;gpuAbstractAttempted=false;}
-        if(!AmbientResources.keep(AmbientResources.AURORA_GPU,selectedScene,pending)&&gpuAurora!=null){gpuAurora=null;gpuAuroraAttempted=false;}
+        if(AmbientCachePolicy.evict(weak,lowMemory,hidden,AmbientResources.ART,selectedScene,pending))artistic=null;
+        if(AmbientCachePolicy.evict(weak,lowMemory,hidden,AmbientResources.INDOOR,selectedScene,pending))indoor=null;
+        if(AmbientCachePolicy.evict(weak,lowMemory,hidden,AmbientResources.AQUARIUM,selectedScene,pending))aquarium=null;
+        if(AmbientCachePolicy.evict(weak,lowMemory,hidden,AmbientResources.ABSTRACT_GPU,selectedScene,pending)&&gpuAbstract!=null){gpuAbstract=null;gpuAbstractAttempted=false;}
+        if(AmbientCachePolicy.evict(weak,lowMemory,hidden,AmbientResources.AURORA_GPU,selectedScene,pending)&&gpuAurora!=null){gpuAurora=null;gpuAuroraAttempted=false;}
     }
     void enableBenchmark(){
         AmbientBenchmark.last=null; // Do not display a stale result after an aborted test.
@@ -302,10 +306,12 @@ final class LiveWeatherView extends View {
         requestedState=new SceneState(next,nextSeason,nextTarget);
         sceneFade.request(next,running()&&motionEnabled&&explicitScene==null);
         if(sceneFade.current()==next)applyScene(requestedState);
+        trimRendererCache(false);
     }
     private void applyScene(SceneState state){
         if(state.scene!=selectedScene){initialized=false;quality.breakSequence();}
         selectedScene=state.scene;season=state.season;target=state.target;
+        trimRendererCache(false);
         photoLandscape.update(selectedScene,running(),season);
         if(!initialized||!motionEnabled){
             cloud=target.cloud;rain=target.rain;snow=target.snow;fog=target.fog;night=target.night;wind=target.wind;
@@ -338,6 +344,7 @@ final class LiveWeatherView extends View {
         WeatherParticleMotion.advance(px,speed,rainX,rainY,snowX,snowY,dt,landscapePhase,wind,rain>0,snow>0);
     }
     private void skyLayer(Canvas canvas,Shader shader,float opacity){
+        if(!AmbientCachePolicy.drawAlpha(opacity))return;
         paint.setShader(shader);paint.setAlpha(Math.round(255*opacity));canvas.drawRect(0,0,1,1,paint);paint.setShader(null);
     }
     private void drawLandscape(Canvas canvas){
@@ -402,7 +409,10 @@ final class LiveWeatherView extends View {
         boolean fire=selectedScene==LiveSceneOptions.Scene.FIREPLACE;
         boolean tank=selectedScene==LiveSceneOptions.Scene.AQUARIUM;
         boolean window=selectedScene==LiveSceneOptions.Scene.WINDOW;
-        boolean photo=photoLandscape.draw(selectedScene,canvas,w/h,landscapePhase,
+        int shade=SceneFade.combinedAlpha(homeShade,sceneFade.opacity());
+        boolean photo=false;
+        if(AmbientCachePolicy.drawScene(shade)){
+        photo=photoLandscape.draw(selectedScene,canvas,w/h,landscapePhase,
                 motionEnabled&&quality.expensive()?(selectedScene.artistic()||fire||tank?1:Math.min(1,.35f+Math.abs(wind)*.4f+rain*.25f)):0);
         if(photo&&fire){
             if(indoor!=null)indoor.fireOverlay(canvas,landscapePhase,true);
@@ -476,12 +486,12 @@ final class LiveWeatherView extends View {
         drawPrecipitation(canvas,w/h);
         if(selectedScene==LiveSceneOptions.Scene.WINDOW&&indoor!=null)indoor.window(canvas,landscapePhase,rain,snow,night,w/h);
         }
-        int shade=SceneFade.combinedAlpha(homeShade,sceneFade.opacity());
+        } // Fully opaque fade needs only the final black fill, not the underlying scene.
         if(shade>0){paint.setColor(shade<<24);canvas.drawRect(0,0,1,1,paint);}
         canvas.restoreToCount(saved);removeCallbacks(frame);
         if(measure||adaptive||sessionMeasure){
             long duration=System.nanoTime()-drawStart;
-            if(measure){benchmark.record(drawStart,duration);benchmarkGpuUsed=gpuUsed;benchmarkPhotoUsed|=photo;}
+            if(measure){benchmark.record(drawStart,duration);benchmarkGpuUsed|=gpuUsed;benchmarkPhotoUsed|=photo;}
             if(sessionMeasure){
                 diagnostics.frame(now,interval,duration,quality.tier(),
                     benchmarkScheduledPeriod>0?benchmarkScheduledPeriod:quality.periodMs(),selectedScene.id);

@@ -181,6 +181,8 @@ final class PhotoLandscapePilot {
             "a2fef387b5dc5547b1862c529bd93bd999309cdebbf54b15644ac002706886fa";
         else if(profile==Profile.ABSTRACT)expected=weak?"ad2d620c2a7f0ee63ee68c0b3431cc0eca07e32dc3b62576538f4568fff05efb":
             "e7c2fcf37f1be8173d34b7a42034ae86cd00d2ee769c99926225a003f6c7d25d";
+        else if(profile==Profile.FIREPLACE)expected=weak?"91f46be93eed23b20b62d8fd53c1feb96dd478ac347e29007590fbf1465cf57f":
+            "012f5ee2b9184b5543fb440ebb7ecd06eab9924225699c8647b7ea01256e0ab5";
         else return null;
         byte[] data=readPhoto(directory,relative,profile.file+".webp",LIMIT,bundled);
         return data!=null&&expected.equals(sha256(data))?data:null;
@@ -267,7 +269,9 @@ final class PhotoLandscapePilot {
         boolean complete=false;
         try{
             ticket.check();
-            byte[] master=readPhoto(directory,relative,profile.file+".webp",LIMIT,bundled);
+            byte[] master=profile==Profile.FIREPLACE?registeredV2Bytes(directory,profile,bundled):null;
+            boolean registeredFire=master!=null;
+            if(master==null)master=readPhoto(directory,relative,profile.file+".webp",LIMIT,bundled);
             ticket.check();
             base=decodeDomestic(master,weak?960:1600,weak?540:900,false,
                 profile==Profile.WINDOW&&season!=LandscapeSeason.NEUTRAL);
@@ -292,7 +296,7 @@ final class PhotoLandscapePilot {
             ticket.check();
             if(profile==Profile.WINDOW)nature=loadNature(directory,profile,sha256(master),ticket);
             ticket.check();
-            Loaded result=new Loaded(base,null,sprites,nature);
+            Loaded result=new Loaded(base,null,sprites,nature,registeredFire);
             complete=true;return result;
         }catch(Exception|OutOfMemoryError unavailable){return null;}
         finally{
@@ -425,6 +429,7 @@ final class PhotoLandscapePilot {
         }
     }
     boolean registeredV2(){return (wanted==Profile.LAKE||wanted==Profile.CITY||wanted==Profile.COAST)&&loaded!=null&&loaded.registeredV2;}
+    boolean registeredFirebox(){return wanted==Profile.FIREPLACE&&loaded!=null&&loaded.registeredV2;}
     Bitmap[] aquariumSprites(){
         return wanted==Profile.AQUARIUM&&loaded!=null?loaded.sprites:null;
     }
@@ -479,8 +484,11 @@ final class PhotoLandscapePilot {
         c.translate((1-sx)/2,(1-sy)/2);c.scale(sx,sy);
         paint.setAlpha(255);
         if(wanted.domestic()){
-            c.drawBitmap(loaded.base,null,unitRect,paint);
-            if(wanted==Profile.FIREPLACE&&!weak&&strength>0){
+            if(wanted==Profile.FIREPLACE&&loaded.registeredV2&&strength>0){
+                FirePhotoMotion.mesh(vertices,columns,rows,phase,strength);
+                c.drawBitmapMesh(loaded.base,columns,rows,vertices,0,null,0,paint);
+            }else c.drawBitmap(loaded.base,null,unitRect,paint);
+            if(wanted==Profile.FIREPLACE&&!loaded.registeredV2&&!weak&&strength>0){
                 int heat=c.save();c.clipRect(0,0,1,.75f);
                 DomesticMotion.heatMesh(vertices,columns,rows,phase,strength);
                 c.drawBitmapMesh(loaded.base,columns,rows,vertices,0,null,0,paint);

@@ -7,6 +7,9 @@ final class PhotoLightMotion {
     private static float unit(float x){return Float.isFinite(x)?Math.max(0,Math.min(1,x)):0;}
     private static float smooth(float x){x=unit(x);return x*x*(3-2*x);}
     static int pixel(Kind kind,int rgb,float x,float y,int band){
+        return pixel(kind,rgb,x,y,band,false);
+    }
+    static int pixel(Kind kind,int rgb,float x,float y,int band,boolean registeredV2){
         int r=(rgb>>>16)&255,g=(rgb>>>8)&255,b=rgb&255;
         int high=Math.max(r,Math.max(g,b)),low=Math.min(r,Math.min(g,b));
         float weight;
@@ -14,7 +17,15 @@ final class PhotoLightMotion {
             case AURORA:
                 float sky=1-smooth((y-.27f)/.08f);
                 float reflection=smooth((y-.65f)/.08f)*(1-smooth((y-.83f)/.08f));
-                weight=smooth((g-Math.max(r,b)-8)/65f)*smooth((g-45)/100f)*Math.max(sky,.55f*reflection);
+                float green=smooth((g-Math.max(r,b)-8)/65f)*smooth((g-45)/100f);
+                if(registeredV2){
+                    // Conservative interior sky and water, leaving a gap at the mountain/forest line.
+                    sky=smooth((x-.26f)/.08f)*(1-smooth((y-.45f)/.06f));
+                    reflection=smooth((x-.45f)/.08f)*smooth((.78f-x)/.08f)
+                        *smooth((y-.73f)/.04f)*smooth((.83f-y)/.04f);
+                    float purple=smooth((Math.min(r,b)-g-12)/65f)*smooth((b-45)/100f);
+                    weight=Math.max(green,purple)*sky+.55f*green*reflection;
+                }else weight=green*Math.max(sky,.55f*reflection);
                 break;
             case SPACE:
                 weight=smooth((high-low-20)/80f)*smooth((high-45)/120f)*(1-smooth((high-220)/35f));

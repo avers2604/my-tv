@@ -177,6 +177,8 @@ final class PhotoLandscapePilot {
             "4dfed7680512efc9ad2d261070d554690bfae07dcf50d85e9573b4f70c4a3cde";
         else if(profile==Profile.AURORA)expected=weak?"aece6a59e49721120cc6bb76f47cf9091867e10ed602fcce442a21be15c2eb85":
             "ee22a7bb24ee1e0243f8519ccc845b7ad8b1a12ac0150c0b51fae43e43cbb912";
+        else if(profile==Profile.SPACE)expected=weak?"c4bfb45cda4642ec6cc4732ca0c792a4a4229c59bd093eae61b31caa4f52a850":
+            "a2fef387b5dc5547b1862c529bd93bd999309cdebbf54b15644ac002706886fa";
         else return null;
         byte[] data=readPhoto(directory,relative,profile.file+".webp",LIMIT,bundled);
         return data!=null&&expected.equals(sha256(data))?data:null;
@@ -193,7 +195,7 @@ final class PhotoLandscapePilot {
                 return loadDomestic(directory,profile,season,true,ticket);
             }
             byte[] data=null;
-            if(profile==Profile.LAKE||profile==Profile.CITY||profile==Profile.COAST||profile==Profile.AURORA){
+            if(profile==Profile.LAKE||profile==Profile.CITY||profile==Profile.COAST||profile==Profile.AURORA||profile==Profile.SPACE){
                 data=registeredV2Bytes(directory,profile,false);
                 ticket.check();
                 if(data==null)data=registeredV2Bytes(directory,profile,true);

@@ -334,13 +334,40 @@ final class PhotoLandscapePilot {
             mask=decodeMask(directory,relative,profile.file+"-"+digest+"-mask.webp",w,h,LIMIT);
         }catch(RuntimeException|OutOfMemoryError unavailable){return base;}
         if(mask==null)return base;
+        Bitmap patch=null;
         try{
+            ticket.check();
+            // The authored layer is optional and tied to the exact encoded master and season.
+            try{
+                String relative="photo-season-layer/"+(weak?"lite":"full");
+                patch=decodeMask(directory,relative,profile.file+"-"+digest+"-"+season.name().toLowerCase(java.util.Locale.ROOT)+".webp",w,h,LIMIT);
+            }catch(RuntimeException|OutOfMemoryError unavailable){}
+            final Bitmap layer=patch;
             return PhotoGradeTransaction.apply(base,
-                frame->gradeSeason(frame,mask,profile,season,ticket),
-                partial->{partial.recycle();mask.recycle();},
+                frame->{
+                    if(layer==null)gradeSeason(frame,mask,profile,season,ticket);
+                    else blendSeasonLayer(frame,mask,layer,profile,season,ticket);
+                },
+                partial->{partial.recycle();mask.recycle();if(layer!=null)layer.recycle();},
                 ()->ticket.cancelled()?null:decodeDomestic(master,w,h,false));
+        }catch(java.util.concurrent.CancellationException cancelled){
+            base.recycle();return null;
         }finally{
+            if(patch!=null&&!patch.isRecycled())patch.recycle();
             if(!mask.isRecycled())mask.recycle();
+        }
+    }
+    private void blendSeasonLayer(Bitmap frame,Bitmap mask,Bitmap layer,Profile profile,LandscapeSeason season,PhotoLoadTicket ticket){
+        int w=frame.getWidth(),h=frame.getHeight(),capacity=w*Math.min(8,h);
+        int[] pixels=new int[capacity],weights=new int[capacity],overlay=new int[capacity];
+        for(int y=0;y<h;y+=8){
+            ticket.check();
+            int rows=Math.min(8,h-y);
+            frame.getPixels(pixels,0,w,0,y,w,rows);
+            mask.getPixels(weights,0,w,0,y,w,rows);
+            layer.getPixels(overlay,0,w,0,y,w,rows);
+            PhotoSeasonLayer.blendBand(profile.file,season.ordinal(),pixels,weights,overlay,w,h,y,rows);
+            frame.setPixels(pixels,0,w,0,y,w,rows);
         }
     }
     private void gradeSeason(Bitmap frame,Bitmap mask,Profile profile,LandscapeSeason season,PhotoLoadTicket ticket){

@@ -4,7 +4,7 @@ package com.gathin.tvhome;
 final class PhotoSeasonPixels {
     private PhotoSeasonPixels(){}
     static boolean supports(String scene){return "lake".equals(scene)||"city".equals(scene)||"coast".equals(scene)||"window".equals(scene);}
-    private static boolean protectedPixel(String scene,float x,float y){
+    static boolean protectedPixel(String scene,float x,float y){
         if(x<=.015f||x>=.985f||y<=.015f||y>=.985f)return true;
         if("lake".equals(scene))return x>=.27f&&y>=.53f;
         if("city".equals(scene))return y>=.59f;

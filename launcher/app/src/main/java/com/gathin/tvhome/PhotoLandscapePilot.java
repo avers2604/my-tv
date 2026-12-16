@@ -466,7 +466,7 @@ final class PhotoLandscapePilot {
                     if(layer==null)gradeSeason(frame,mask,profile,season,ticket);
                     else blendSeasonLayer(frame,mask,layer,profile,season,digest,ticket);
                 },
-                partial->{partial.recycle();mask.recycle();if(layer!=null)layer.recycle();},
+                partial->{ticket.recordGradeRecovery();partial.recycle();mask.recycle();if(layer!=null)layer.recycle();},
                 ()->ticket.cancelled()?null:decodeDomestic(master,w,h,false));}
             finally{ticket.finishStage(PhotoLoadTiming.Stage.GRADE,gradeStart);}
         }catch(java.util.concurrent.CancellationException cancelled){
@@ -489,10 +489,11 @@ final class PhotoLandscapePilot {
             compositor.blend(pixels,weights,overlay,y,rows);
             frame.setPixels(pixels,0,w,0,y,w,rows);
         }
+        ticket.recordBackend(PhotoBackendStats.Kind.AUTHORED,(h+7)/8,0,false);
     }
     private void gradeSeason(Bitmap frame,Bitmap mask,Profile profile,LandscapeSeason season,PhotoLoadTicket ticket){
         int w=frame.getWidth(),h=frame.getHeight();
-        boolean experimental=!weak&&context.getResources().getBoolean(R.bool.season_native_experiment);
+        boolean experimental=!weak&&!ticket.memoryReduced()&&context.getResources().getBoolean(R.bool.season_native_experiment);
         SeasonNative.Session session=new SeasonNative.Session(profile.file,season.ordinal(),w,h,experimental);
         int[] row=new int[session.capacity()],weights=new int[row.length];
         long started=experimental?android.os.SystemClock.elapsedRealtimeNanos():0;
@@ -505,6 +506,7 @@ final class PhotoLandscapePilot {
             totalBands++;
             frame.setPixels(row,0,w,0,y,w,rows);
         }
+        ticket.recordBackend(PhotoBackendStats.Kind.PROCEDURAL,totalBands,nativeBands,experimental);
         if(experimental)android.util.Log.i("MyTvSeasonNative","bands="+nativeBands+"/"+totalBands+
             " elapsedMs="+(android.os.SystemClock.elapsedRealtimeNanos()-started)/1_000_000L);
     }

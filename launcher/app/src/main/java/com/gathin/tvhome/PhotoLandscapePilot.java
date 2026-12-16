@@ -15,6 +15,8 @@ import java.io.FileInputStream;
 /** Optional local fixed-camera landscape pilot. Missing/invalid asset keeps the existing procedural scene. */
 final class PhotoLandscapePilot {
     private static final int LIMIT=1024*1024;
+    private static final PhotoDecodeGate DECODE_GATE=new PhotoDecodeGate();
+    private static final long DECODE_RETRY_MS=250;
     private static final float ASPECT=16f/9f;
     private final Context context;
     private final boolean weak;
@@ -32,6 +34,8 @@ final class PhotoLandscapePilot {
     void setLoadDiagnostics(boolean enabled){loadDiagnostics=enabled;}
     private int generation;
     private PhotoLoadTicket inFlight;
+    private PhotoDecodeGate.Lease inFlightLease;
+    private final Runnable decodeRetry=this::request;
 
     PhotoLandscapePilot(Context context,boolean weak,Runnable redraw){
         this.context=context.getApplicationContext();this.weak=weak;this.redraw=redraw;
@@ -122,46 +126,78 @@ final class PhotoLandscapePilot {
         if(!active)cancelPending();
         visible=active&&wanted!=null;request();
     }
-    private void cancelPending(){if(inFlight!=null)inFlight.cancel();}
+    private void cancelPending(){
+        main.removeCallbacks(decodeRetry);
+        if(inFlight!=null)inFlight.cancel();
+    }
     void clear(){
         cancelPending();
         if(wanted!=null||loaded!=null||attempted)generation++;
         wanted=null;wantedSeason=LandscapeSeason.NEUTRAL;visible=false;attempted=false;loaded=null;
     }
     private void request(){
+        // If publication could not be posted, the worker released its slot itself.
+        // Reconcile on the next main-thread update without retrying a failed generation.
+        if(busy&&inFlightLease!=null&&!inFlightLease.active()){
+            busy=false;inFlight=null;inFlightLease=null;
+        }
         if(!faults.baseAllowed()||wanted==null||!visible||busy||attempted)return;
+        final PhotoDecodeGate.Lease lease;
+        try{lease=DECODE_GATE.tryAcquire();}
+        catch(OutOfMemoryError unavailable){attempted=true;return;}
+        if(lease==null){
+            // No queued decode or captured old scene. One cancellable retry per visible view.
+            if(!main.hasCallbacks(decodeRetry))main.postDelayed(decodeRetry,DECODE_RETRY_MS);
+            return;
+        }
+        main.removeCallbacks(decodeRetry);
         attempted=true;busy=true;int token=generation;
         Profile requested=wanted;
         LandscapeSeason requestedSeason=wantedSeason;
-        PhotoLoadTicket ticket=new PhotoLoadTicket(loadDiagnostics);
-        if(memoryPressure)ticket.reduceMemory();
-        inFlight=ticket;
+        inFlightLease=lease;
         try{
-        new Thread(()->{
-            Loaded result=load(requested,requestedSeason,ticket);
-            try{
-                String timing=ticket.timingSummary(result!=null);
-                if(timing!=null)android.util.Log.i("MyTvPhotoLoad",requested.file+" "+requestedSeason.name()+" "+(weak?"Lite":"Full")+" "+timing);
-            }catch(RuntimeException|OutOfMemoryError ignored){}
-            boolean posted=main.post(()->{
-                busy=false;inFlight=null;
-                if(!ticket.cancelled()&&token==generation&&wanted==requested&&visible){
-                    // Preserve the last good frame after a failed same-scene seasonal reload.
-                    if(result!=null){
-                        if(memoryPressure||ticket.memoryReduced())result.dropNature(true);
-                        loaded=result;redraw.run();
+            PhotoLoadTicket ticket=new PhotoLoadTicket(loadDiagnostics);
+            if(memoryPressure)ticket.reduceMemory();
+            inFlight=ticket;
+            new Thread(()->{
+                Loaded result=null;
+                boolean posted=false;
+                try{
+                    result=load(requested,requestedSeason,ticket);
+                    final Loaded prepared=result;
+                    try{
+                        String timing=ticket.timingSummary(prepared!=null);
+                        if(timing!=null)android.util.Log.i("MyTvPhotoLoad",requested.file+" "+requestedSeason.name()+" "+(weak?"Lite":"Full")+" "+timing);
+                    }catch(RuntimeException|OutOfMemoryError ignored){}
+                    posted=main.post(()->{
+                        try{
+                            busy=false;inFlight=null;inFlightLease=null;
+                            if(!ticket.cancelled()&&token==generation&&wanted==requested&&visible){
+                                if(prepared!=null){
+                                    if(memoryPressure||ticket.memoryReduced())prepared.dropNature(true);
+                                    loaded=prepared;redraw.run();
+                                }
+                            }else{
+                                if(prepared!=null)prepared.discard();
+                                if(token==generation&&wanted==requested)attempted=false;
+                            }
+                        }finally{
+                            lease.close();
+                        }
+                        request();
+                    });
+                }catch(RuntimeException|OutOfMemoryError unavailable){
+                    // A rejected/failed post must not permanently occupy the process slot.
+                }finally{
+                    if(!posted){
+                        try{if(result!=null)result.discard();}
+                        catch(RuntimeException|OutOfMemoryError ignored){}
+                        finally{lease.close();}
                     }
-                }else{
-                    // A hidden window keeps only its already-displayed frame, not a fresh decode.
-                    if(result!=null)result.discard();
-                    if(token==generation&&wanted==requested)attempted=false;
                 }
-                request();
-            });
-            if(!posted&&result!=null)result.discard();
-        },"mytv-photo-landscape").start();
+            },"mytv-photo-landscape").start();
         }catch(RuntimeException|OutOfMemoryError unavailable){
-            inFlight=null;busy=false;
+            inFlight=null;inFlightLease=null;busy=false;lease.close();
             // Do not retry in a tight loop if a worker cannot start.
         }
     }

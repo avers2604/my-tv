@@ -35,6 +35,8 @@ final class PhotoNatureLayers {
         Bitmap sunlight=null;
         try{
             if(sky!=null){
+                long skyStart=ticket.startStage();
+                try{
                 int[] out=new int[w*h];
                 SkyNative.Session session=new SkyNative.Session(pixels,w,h,experimental&&!weak);
                 long started=experimental?android.os.SystemClock.elapsedRealtimeNanos():0;
@@ -44,8 +46,10 @@ final class PhotoNatureLayers {
                     if(session.fill(out,f))nativeFrames++;
                     sky[f]=Bitmap.createBitmap(out,w,h,Bitmap.Config.ARGB_8888);
                 }
+                ticket.recordBackend(PhotoBackendStats.Kind.SKY,sky.length,nativeFrames,experimental&&!weak);
                 if(experimental)android.util.Log.i("MyTvSkyNative","frames="+nativeFrames+"/"+sky.length+
                     " elapsedMs="+(android.os.SystemClock.elapsedRealtimeNanos()-started)/1_000_000L);
+                }finally{ticket.finishStage(PhotoLoadTiming.Stage.SKY,skyStart);}
             }
             int[] lightingScratch=null;
             if(!weak&&hasShadow){

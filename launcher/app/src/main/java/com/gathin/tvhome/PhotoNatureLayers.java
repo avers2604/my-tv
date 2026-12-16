@@ -46,10 +46,12 @@ final class PhotoNatureLayers {
                 if(experimental)android.util.Log.i("MyTvSkyNative","frames="+nativeFrames+"/"+sky.length+
                     " elapsedMs="+(android.os.SystemClock.elapsedRealtimeNanos()-started)/1_000_000L);
             }
+            int[] lightingScratch=null;
             if(!weak&&hasShadow){
                 try{
                     shadows=new Bitmap[2];
-                    int[] out=new int[w*h];
+                    lightingScratch=new int[w*h];
+                    int[] out=lightingScratch;
                     for(int f=0;f<shadows.length;f++){
                         ticket.check();
                         for(int y=0;y<h;y++)for(int x=0;x<w;x++){
@@ -65,7 +67,7 @@ final class PhotoNatureLayers {
             if(!weak&&hasShadow){
                 try{
                     ticket.check();
-                    int[] out=new int[w*h];
+                    int[] out=lightingScratch!=null?lightingScratch:new int[w*h];
                     for(int y=0;y<h;y++)for(int x=0;x<w;x++){
                         int k=y*w+x;
                         out[k]=PhotoSunlight.pixel(pixels[k],(x+.5f)/w,(y+.5f)/h);

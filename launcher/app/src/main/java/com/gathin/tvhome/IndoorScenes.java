@@ -202,7 +202,7 @@ final class IndoorScenes {
         if(frost>0){
             p.setStyle(Paint.Style.STROKE);
             int alpha=Math.round(150*frost*(1-.38f*DomesticMotion.frost(night)));
-            for(int i=0,count=AmbientPhotoDetail.secondary(weak?12:32,weak,pressureTier);i<count;i++){
+            for(int i=0,budget=AmbientPhotoDetail.secondary(weak?12:32,weak,pressureTier);i<budget;i++){
                 int count=GlassFrost.fill(frostSegments,i,x[i],y[i],frost,aspect,weak);
                 if(count==0)continue;
                 frostBranch.rewind();

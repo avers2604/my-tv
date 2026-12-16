@@ -90,6 +90,10 @@ final class PhotoNatureLayers {
         }
     }
     private static void recycle(Bitmap[] frames){if(frames!=null)for(Bitmap b:frames)if(b!=null)b.recycle();}
+    private void drawLayer(Canvas c,Bitmap bitmap,int alpha){
+        if(alpha<=0)return;
+        p.setAlpha(alpha);c.drawBitmap(bitmap,null,unit,p);
+    }
     void discard(){recycle(sky);recycle(shadows);if(sunlight!=null)sunlight.recycle();}
     void draw(Canvas c,float phase,float aspect,float cloud,float night,float wind,LandscapeSeason season){
         draw(c,phase,aspect,cloud,night,wind,season,0);
@@ -101,20 +105,20 @@ final class PhotoNatureLayers {
             float blend=frame-(int)frame;
             int alpha=PhotoNatureMotion.cloudAlpha(cloud,night);
             if(alpha>0){
-                p.setAlpha(Math.round(alpha*(1-blend)));c.drawBitmap(sky[i],null,unit,p);
-                p.setAlpha(Math.round(alpha*blend));c.drawBitmap(sky[j],null,unit,p);
+                drawLayer(c,sky[i],Math.round(alpha*(1-blend)));
+                drawLayer(c,sky[j],Math.round(alpha*blend));
             }
         }
         if(shadows!=null){
             int alpha=PhotoCloudShadow.opacity(cloud,night);
             if(alpha>0){
                 float blend=PhotoCloudShadow.blend(phase);
-                p.setAlpha(Math.round(alpha*(1-blend)));c.drawBitmap(shadows[0],null,unit,p);
-                p.setAlpha(Math.round(alpha*blend));c.drawBitmap(shadows[1],null,unit,p);
+                drawLayer(c,shadows[0],Math.round(alpha*(1-blend)));
+                drawLayer(c,shadows[1],Math.round(alpha*blend));
             }
         }
         if(sunlight!=null&&sunAlpha>0){
-            p.setAlpha(Math.min(255,sunAlpha));c.drawBitmap(sunlight,null,unit,p);
+            drawLayer(c,sunlight,Math.min(255,sunAlpha));
         }
         if(season!=LandscapeSeason.AUTUMN){p.setAlpha(255);return;}
         for(int i=0;i<leafX.length;i++){

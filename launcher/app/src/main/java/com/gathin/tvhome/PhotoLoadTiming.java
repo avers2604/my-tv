@@ -2,7 +2,7 @@ package com.gathin.tvhome;
 
 /** One opt-in worker request, fixed storage; no per-frame instrumentation. */
 final class PhotoLoadTiming {
-    enum Stage { MASTER, DECODE, MASK, PATCH, GRADE, NATURE, OTHER_DETAIL }
+    enum Stage { MASTER, DECODE, MASK, PATCH, GRADE, NATURE, OTHER_DETAIL, SKY }
     private final long started;
     private final long[] nanos=new long[Stage.values().length];
     private final int[] calls=new int[nanos.length];

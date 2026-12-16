@@ -18,6 +18,8 @@ final class IndoorScenes {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path flame=new Path(),frostBranch=new Path(),dropLens=new Path(),runoffTrail=new Path();
     private final Rect lensSource=new Rect();
+    private final int[] lensPixels=new int[4];
+    private final Path glassPanes=new Path();
     private final RectF lensTarget=new RectF();
     private final Paint texturePaint=new Paint(Paint.FILTER_BITMAP_FLAG);
     private final float[] heatVertices=new float[17*11*2];
@@ -44,6 +46,8 @@ final class IndoorScenes {
         new int[]{0x65ff9a42,0x25e26c20,0x00e26c20},new float[]{0,.48f,1},Shader.TileMode.CLAMP);
     IndoorScenes(boolean weak){
         this.weak=weak;
+        glassPanes.addRect(GlassPaneOptics.LEFT,GlassPaneOptics.TOP,GlassPaneOptics.MULLION_LEFT,GlassPaneOptics.BOTTOM,Path.Direction.CW);
+        glassPanes.addRect(GlassPaneOptics.MULLION_RIGHT,GlassPaneOptics.TOP,GlassPaneOptics.RIGHT,GlassPaneOptics.BOTTOM,Path.Direction.CW);
         flameNoise=weak?null:new FlameNoise(129);
         flames=IndoorScenePolicy.flames(weak);
         sparkFrame=new float[flames*2*4];
@@ -182,6 +186,9 @@ final class IndoorScenes {
         window(c,phase,rain,snow,night,aspect,null);
     }
     void window(Canvas c,float phase,float rain,float snow,float night,float aspect,Bitmap view){
+        int glassSave=c.save();
+        try{
+        c.clipPath(glassPanes);
         // Fixed drop slots fade individually with rain intensity; no abrupt count changes.
         // Snow is an artistic frost cue, not measured glass temperature.
         float frost=DomesticMotion.frost(snow);
@@ -221,27 +228,31 @@ final class IndoorScenes {
             float opacity=glassFrame[k+4];
             if(opacity<=0)continue;
             boolean bead=i%3==0;
-            float xx=glassFrame[k],yy=glassFrame[k+1],r=glassFrame[k+2],ry=glassFrame[k+3];
+            float yy=glassFrame[k+1],r=glassFrame[k+2],ry=glassFrame[k+3];
+            float xx=GlassPaneOptics.fitX(glassFrame[k],r);
+            boolean refracted=false;
             // Local optical approximation: sample the photographic outdoor view under a curved drop.
             // Full profile only, at most fourteen small lenses. No intermediate bitmap or readback.
             if(view!=null&&!weak&&i<14&&opacity>.15f){
-                int bw=view.getWidth(),bh=view.getHeight();
-                int cx=Math.round(xx*bw),cy=Math.round((yy+glassFrame[k+7])*bh);
-                int hw=Math.max(2,Math.round(r*bw*(bead?2.2f:3f))),hh=Math.max(2,Math.round(ry*bh*3));
-                lensSource.set(Math.max(0,cx-hw),Math.max(0,cy-hh),Math.min(bw,cx+hw),Math.min(bh,cy+hh));
-                if(!lensSource.isEmpty()){
+                if(GlassPaneOptics.source(view.getWidth(),view.getHeight(),xx,yy,r,ry,glassFrame[k+7],bead,lensPixels)){
+                    lensSource.set(lensPixels[0],lensPixels[1],lensPixels[2],lensPixels[3]);
                     lensTarget.set(xx-r,yy-ry,xx+r,yy+ry);
                     dropLens.rewind();dropLens.addOval(lensTarget,Path.Direction.CW);
-                    int lens=c.save();c.clipPath(dropLens);
-                    texturePaint.setAlpha(Math.round(190*opacity));
-                    c.drawBitmap(view,lensSource,lensTarget,texturePaint);
-                    texturePaint.setAlpha(255);c.restoreToCount(lens);
+                    int lens=c.save();
+                    try{
+                        c.clipPath(dropLens);
+                        texturePaint.setAlpha(Math.round(220*opacity));
+                        c.drawBitmap(view,lensSource,lensTarget,texturePaint);
+                        refracted=true;
+                    }finally{texturePaint.setAlpha(255);c.restoreToCount(lens);}
                 }
             }
             // Dark rim, transparent-looking body and narrow highlight approximate wet glass.
             p.setColor(0xff253b49);p.setAlpha(Math.round(100*opacity));
+            if(refracted){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.00065f);}
             c.drawOval(xx-r,yy-ry,xx+r,yy+ry,p);
-            p.setColor(0xffc7e2eb);p.setAlpha(Math.round(95*opacity*(1-night*.3f)));
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xffc7e2eb);p.setAlpha(Math.round((refracted?26:95)*opacity*(1-night*.3f)));
             c.drawOval(xx-r*.65f,yy-ry*.68f,xx+r*.65f,yy+ry*.75f,p);
             p.setColor(0xfff0f8ff);p.setAlpha(Math.round(165*opacity));
             c.drawOval(xx-r*.55f,yy-ry*.65f,xx-r*.08f,yy-ry*.12f,p);
@@ -262,10 +273,11 @@ final class IndoorScenes {
                 p.setStrokeWidth(.0007f);c.drawPath(runoffTrail,p);p.setStyle(Paint.Style.FILL);
             }
         }
+        }finally{p.setStyle(Paint.Style.FILL);c.restoreToCount(glassSave);}
         int frame=LandscapeLayers.mix(0xff504a43,0xff181e27,night);
         // Edge-to-edge window: only frame, panes, outdoor view and glass drops.
-        rect(c,frame,0,0,1,.025f);rect(c,frame,0,.975f,1,1);
-        rect(c,frame,0,0,.015f,1);rect(c,frame,.985f,0,1,1);
-        rect(c,frame,.494f,.025f,.506f,.975f);
+        rect(c,frame,0,0,1,GlassPaneOptics.TOP);rect(c,frame,0,GlassPaneOptics.BOTTOM,1,1);
+        rect(c,frame,0,0,GlassPaneOptics.LEFT,1);rect(c,frame,GlassPaneOptics.RIGHT,0,1,1);
+        rect(c,frame,GlassPaneOptics.MULLION_LEFT,GlassPaneOptics.TOP,GlassPaneOptics.MULLION_RIGHT,GlassPaneOptics.BOTTOM);
     }
 }

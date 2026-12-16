@@ -9,11 +9,14 @@ public class PhotoDecodeGateTest {
         PhotoDecodeGate gate=new PhotoDecodeGate();
         PhotoDecodeGate.Lease first=gate.tryAcquire();
         assertNotNull(first);
+        assertTrue(first.active());
         assertNull(gate.tryAcquire());
         first.close();
+        assertFalse(first.active());
         PhotoDecodeGate.Lease next=gate.tryAcquire();
         assertNotNull(next);
         first.close();
+        assertTrue(next.active());
         assertNull(gate.tryAcquire());
         next.close();
         assertNotNull(gate.tryAcquire());

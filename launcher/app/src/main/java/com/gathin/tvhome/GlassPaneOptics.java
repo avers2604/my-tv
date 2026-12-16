@@ -8,8 +8,11 @@ final class GlassPaneOptics {
     private static float clamp(float x,float lo,float hi){return Math.max(lo,Math.min(hi,x));}
     static float fitX(float x,float radius){
         x=Float.isFinite(x)?clamp(x,0,1):.25f;
+        return fitX(x,radius,x<.5f);
+    }
+    static float fitX(float x,float radius,boolean left){
+        x=Float.isFinite(x)?clamp(x,left?0:.5f,left?.5f:1):(left?.25f:.75f);
         float margin=.005f+(Float.isFinite(radius)?clamp(radius,0,.03f):0);
-        boolean left=x<.5f;
         float lo=(left?LEFT:MULLION_RIGHT)+margin,hi=(left?MULLION_LEFT:RIGHT)-margin;
         return lo+(hi-lo)*(left?x*2:(x-.5f)*2);
     }

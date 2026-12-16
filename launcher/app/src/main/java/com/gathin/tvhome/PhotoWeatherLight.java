@@ -13,9 +13,11 @@ final class PhotoWeatherLight {
         float overcast=Math.max(c,Math.max(r,s)),total=c+r+s;
         int alpha=Math.round(48*overcast+120*n*(1-.3f*overcast));
         if(alpha==0)return 0;
-        int red=channel(c,r,s,total,n,76,41,85,19);
-        int green=channel(c,r,s,total,n,80,54,94,35);
-        int blue=channel(c,r,s,total,n,84,66,108,55);
+        float dayWeight=48*overcast*(1-n),nightWeight=120*n*(1-.3f*overcast);
+        float mix=nightWeight/(dayWeight+nightWeight);
+        int red=channel(c,r,s,total,mix,76,41,85,19);
+        int green=channel(c,r,s,total,mix,80,54,94,35);
+        int blue=channel(c,r,s,total,mix,84,66,108,55);
         return (alpha<<24)|(red<<16)|(green<<8)|blue;
     }
 }

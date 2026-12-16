@@ -9,12 +9,13 @@ import android.graphics.RectF;
 /** Small, master-bound atmospheric overlays. Created off the UI thread, no per-frame images. */
 final class PhotoNatureLayers {
     private final Bitmap[] sky,shadows;
+    private final Bitmap sunlight;
     private final float[] leafX,leafY;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final RectF unit=new RectF(0,0,1,1);
     private final Path leaf=new Path();
-    private PhotoNatureLayers(Bitmap[] sky,Bitmap[] shadows,float[] leafX,float[] leafY){
-        this.sky=sky;this.shadows=shadows;this.leafX=leafX;this.leafY=leafY;
+    private PhotoNatureLayers(Bitmap[] sky,Bitmap[] shadows,Bitmap sunlight,float[] leafX,float[] leafY){
+        this.sky=sky;this.shadows=shadows;this.sunlight=sunlight;this.leafX=leafX;this.leafY=leafY;
         leaf.moveTo(-1,0);leaf.quadTo(-.25f,-.9f,1,0);
         leaf.quadTo(.2f,.9f,-1,0);leaf.close();
     }
@@ -30,6 +31,7 @@ final class PhotoNatureLayers {
         }
         Bitmap[] sky=hasSky?new Bitmap[PhotoNatureMotion.SKY_FRAMES]:null;
         Bitmap[] shadows=null;
+        Bitmap sunlight=null;
         try{
             if(sky!=null){
                 int[] out=new int[w*h];
@@ -60,6 +62,20 @@ final class PhotoNatureLayers {
                     recycle(shadows);shadows=null;
                 }
             }
+            if(!weak&&hasShadow){
+                try{
+                    ticket.check();
+                    int[] out=new int[w*h];
+                    for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+                        int k=y*w+x;
+                        out[k]=PhotoSunlight.pixel(pixels[k],(x+.5f)/w,(y+.5f)/h);
+                    }
+                    sunlight=Bitmap.createBitmap(out,w,h,Bitmap.Config.ARGB_8888);
+                }catch(OutOfMemoryError unavailable){
+                    if(sunlight!=null)sunlight.recycle();
+                    sunlight=null;
+                }
+            }
             ticket.check();
             int[] selected=PhotoLeafSelection.select(pixels,weak?5:12);
             float[] xx=new float[selected.length],yy=new float[selected.length];
@@ -67,15 +83,18 @@ final class PhotoNatureLayers {
                 int v=selected[i];
                 xx[i]=(v%w+.5f)/w;yy[i]=(v/w+.5f)/h;
             }
-            return new PhotoNatureLayers(sky,shadows,xx,yy);
+            return new PhotoNatureLayers(sky,shadows,sunlight,xx,yy);
         }catch(RuntimeException|OutOfMemoryError ex){
-            recycle(sky);recycle(shadows);
+            recycle(sky);recycle(shadows);if(sunlight!=null)sunlight.recycle();
             return null;
         }
     }
     private static void recycle(Bitmap[] frames){if(frames!=null)for(Bitmap b:frames)if(b!=null)b.recycle();}
-    void discard(){recycle(sky);recycle(shadows);}
+    void discard(){recycle(sky);recycle(shadows);if(sunlight!=null)sunlight.recycle();}
     void draw(Canvas c,float phase,float aspect,float cloud,float night,float wind,LandscapeSeason season){
+        draw(c,phase,aspect,cloud,night,wind,season,0);
+    }
+    void draw(Canvas c,float phase,float aspect,float cloud,float night,float wind,LandscapeSeason season,int sunAlpha){
         if(sky!=null){
             float frame=PhotoNatureMotion.framePosition(phase);
             int i=(int)frame%sky.length,j=(i+1)%sky.length;
@@ -93,6 +112,9 @@ final class PhotoNatureLayers {
                 p.setAlpha(Math.round(alpha*(1-blend)));c.drawBitmap(shadows[0],null,unit,p);
                 p.setAlpha(Math.round(alpha*blend));c.drawBitmap(shadows[1],null,unit,p);
             }
+        }
+        if(sunlight!=null&&sunAlpha>0){
+            p.setAlpha(Math.min(255,sunAlpha));c.drawBitmap(sunlight,null,unit,p);
         }
         if(season!=LandscapeSeason.AUTUMN){p.setAlpha(255);return;}
         for(int i=0;i<leafX.length;i++){

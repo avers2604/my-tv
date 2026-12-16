@@ -102,6 +102,7 @@ final class LiveWeatherView extends View {
             catch(RuntimeException ignored){availableKiB=-1;}
         }
         quality.conditions(thermalStatus,powerSave,lowMemory);
+        photoLandscape.setMemoryPressure(lowMemory);
         if(lowMemory)trimRendererCache(false);
         sampleBenchmarkMemory();
     }

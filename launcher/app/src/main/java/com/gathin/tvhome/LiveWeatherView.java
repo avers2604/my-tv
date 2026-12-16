@@ -335,6 +335,13 @@ final class LiveWeatherView extends View {
         WeatherMotion.Target nextTarget=WeatherMotion.target(fresh?r.weatherCode:-1,fresh?r.isDay:-1,
             fresh?r.cloudCover:Double.NaN,fresh?r.windSpeed:Double.NaN,fresh?r.windDirection:Double.NaN,
             fresh?r.rain:Double.NaN,fresh?r.snowfall:Double.NaN,fresh?r.showers:Double.NaN,hour<7||hour>=19);
+        // Cached city coordinates remain useful even if meteorological observations are stale.
+        if(r!=null&&(next==LiveSceneOptions.Scene.LAKE||next==LiveSceneOptions.Scene.CITY
+                ||next==LiveSceneOptions.Scene.COAST||next==LiveSceneOptions.Scene.WINDOW)){
+            float solarNight=PhotoTwilight.night(Instant.now().getEpochSecond(),r.latitude,r.longitude,nextTarget.night);
+            nextTarget=new WeatherMotion.Target(nextTarget.cloud,nextTarget.rain,nextTarget.snow,
+                nextTarget.fog,solarNight,nextTarget.wind);
+        }
         nextTarget=LiveSceneOptions.effects(nextTarget,weather,
             prefs.getBoolean(LiveSceneOptions.DAYLIGHT,true),prefs.getBoolean(LiveSceneOptions.WIND,true));
         requestedState=new SceneState(next,nextSeason,nextTarget);
@@ -472,6 +479,11 @@ final class LiveWeatherView extends View {
             int photoTint=PhotoWeatherLight.tint(cloud,rain,snow,night);
             if((photoTint>>>24)>0){
                 paint.setColor(photoTint);
+                canvas.drawRect(0,0,1,1,paint);
+            }
+            int twilightTint=PhotoTwilight.tint(night,cloud,rain,snow,fog);
+            if((twilightTint>>>24)>0){
+                paint.setColor(twilightTint);
                 canvas.drawRect(0,0,1,1,paint);
             }
             // The profile masks are in uncropped 16:9 master coordinates.

@@ -28,7 +28,7 @@ final class PhotoLandscapePilot {
     private Profile wanted;
     private LandscapeSeason wantedSeason=LandscapeSeason.NEUTRAL;
     private final RectF unitRect=new RectF(0,0,1,1);
-    private boolean visible,busy,attempted,loadDiagnostics;
+    private boolean visible,busy,attempted,loadDiagnostics,memoryPressure;
     void setLoadDiagnostics(boolean enabled){loadDiagnostics=enabled;}
     private int generation;
     private PhotoLoadTicket inFlight;
@@ -59,7 +59,7 @@ final class PhotoLandscapePilot {
     private static final class Loaded {
         final Bitmap base;
         final Bitmap[] lights,sprites;
-        final PhotoNatureLayers nature;
+        PhotoNatureLayers nature; // Main thread may drop this reference after publication.
         final boolean registeredV2;
         Loaded(Bitmap base,Bitmap[] lights){this(base,lights,null,null);}
         Loaded(Bitmap base,Bitmap[] lights,Bitmap[] sprites,PhotoNatureLayers nature){
@@ -68,12 +68,16 @@ final class PhotoLandscapePilot {
         Loaded(Bitmap base,Bitmap[] lights,Bitmap[] sprites,PhotoNatureLayers nature,boolean registeredV2){
             this.base=base;this.lights=lights;this.sprites=sprites;this.nature=nature;this.registeredV2=registeredV2;
         }
+        void dropNature(boolean unpublished){
+            if(unpublished&&nature!=null)nature.discard();
+            nature=null; // Never recycle a displayed bitmap; the renderer may still hold it.
+        }
         // Only called on a worker result that has never been displayed.
         void discard(){
             base.recycle();
             if(lights!=null)for(Bitmap layer:lights)if(layer!=null)layer.recycle();
             if(sprites!=null)for(Bitmap layer:sprites)if(layer!=null)layer.recycle();
-            if(nature!=null)nature.discard();
+            dropNature(true);
         }
     }
     // Main-thread only. Keep the current asset across short focus losses, but start no hidden decode.
@@ -91,6 +95,17 @@ final class PhotoLandscapePilot {
             default:return null;
         }
     }
+    void setMemoryPressure(boolean pressure){
+        if(memoryPressure==pressure)return;
+        memoryPressure=pressure;
+        if(!pressure)return; // Restore optional details on a later normal scene/season load.
+        if(inFlight!=null){
+            inFlight.reduceMemory();
+            if(wanted!=null&&PhotoSeasonPixels.supports(wanted.file))loaded=null;
+        }
+        if(loaded!=null)loaded.dropNature(false);
+        if(visible)redraw.run();
+    }
     void update(LiveSceneOptions.Scene scene,boolean active,LandscapeSeason season){
         if(!faults.baseAllowed())return;
         Profile next=profile(scene);
@@ -100,7 +115,8 @@ final class PhotoLandscapePilot {
             clear();
             wanted=next;wantedSeason=nextSeason;
         }else if(nextSeason!=wantedSeason){
-            // Preserve the last registered frame while the same master is decoded with the new grade.
+            // Keep the last frame unless the system is under memory pressure.
+            if(memoryPressure)loaded=null;
             cancelPending();wantedSeason=nextSeason;generation++;attempted=false;
         }
         if(!active)cancelPending();
@@ -118,6 +134,7 @@ final class PhotoLandscapePilot {
         Profile requested=wanted;
         LandscapeSeason requestedSeason=wantedSeason;
         PhotoLoadTicket ticket=new PhotoLoadTicket(loadDiagnostics);
+        if(memoryPressure)ticket.reduceMemory();
         inFlight=ticket;
         try{
         new Thread(()->{
@@ -130,7 +147,10 @@ final class PhotoLandscapePilot {
                 busy=false;inFlight=null;
                 if(!ticket.cancelled()&&token==generation&&wanted==requested&&visible){
                     // Preserve the last good frame after a failed same-scene seasonal reload.
-                    if(result!=null){loaded=result;redraw.run();}
+                    if(result!=null){
+                        if(memoryPressure||ticket.memoryReduced())result.dropNature(true);
+                        loaded=result;redraw.run();
+                    }
                 }else{
                     // A hidden window keeps only its already-displayed frame, not a fresh decode.
                     if(result!=null)result.discard();
@@ -489,11 +509,11 @@ final class PhotoLandscapePilot {
             " elapsedMs="+(android.os.SystemClock.elapsedRealtimeNanos()-started)/1_000_000L);
     }
     private PhotoNatureLayers loadNature(File directory,Profile profile,String digest,PhotoLoadTicket ticket){
-        if(!PhotoSeasonPixels.supports(profile.file))return null;
+        if(!PhotoSeasonPixels.supports(profile.file)||ticket.memoryReduced())return null;
         Bitmap mask=null;
         long natureStart=ticket.startStage();
         try{
-            ticket.check();
+            ticket.checkOptional();
             String relative="photo-nature-test/"+(weak?"lite":"full");
             mask=decodeMask(directory,relative,profile.file+"-"+digest+"-nature.webp",
                 weak?160:320,weak?90:180,256*1024);

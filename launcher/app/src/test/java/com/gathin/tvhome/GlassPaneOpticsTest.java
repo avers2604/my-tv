@@ -18,6 +18,12 @@ public class GlassPaneOpticsTest {
             }
         }
     }
+    @Test public void lateralDriftCannotSwitchPanes(){
+        for(int i=0;i<=1000;i++)for(boolean left:new boolean[]{false,true}){
+            float r=.004f,x=GlassPaneOptics.fitX(i/1000f,r,left);
+            assertTrue(x-r>=(left?.015f:.506f)&&x+r<=(left?.494f:.985f));
+        }
+    }
     @Test public void rejectsInvalidSamplesWithoutWritingOutput(){
         int[] out={1,2,3,4};
         assertFalse(GlassPaneOptics.source(1600,900,.5f,.5f,.002f,.004f,0,true,out));

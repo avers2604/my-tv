@@ -142,11 +142,15 @@ final class WaterAtmosphere {
         }
     }
     void photoWaterDetails(Canvas c,PhotoWaterMotion.Profile profile,float phase,float rain,float wind,float night,boolean registeredV2){
+        photoWaterDetails(c,profile,phase,rain,wind,night,registeredV2,weak||reducedDetail?8:24);
+    }
+    void photoWaterDetails(Canvas c,PhotoWaterMotion.Profile profile,float phase,float rain,float wind,float night,boolean registeredV2,int budget){
+        if(budget<=0)return;
         float wet=PhotoNatureMotion.unit(rain),dark=PhotoNatureMotion.unit(night);
         boolean coast=profile==PhotoWaterMotion.Profile.COAST;
         if(!coast&&wet<=0)return;
         float rough=AtmospherePolicy.roughness(wind,rain);
-        int n=weak||reducedDetail?8:24;
+        int n=Math.min(weak?8:24,budget);
         p.setStyle(Paint.Style.STROKE);
         for(int i=0;i<Math.min(n,xs.length);i++){
             float x=coast?.48f+xs[i]*.32f:

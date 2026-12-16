@@ -33,4 +33,39 @@ public class PhotoLoadTicketTest {
             frame->discarded.set(true),()->{if(ticket.cancelled())return null;throw new AssertionError();});
         assertNull(result);assertTrue(discarded.get());
     }
+    @Test public void natureFaultDoesNotCancelBaseOrChangeMemoryPolicy(){
+        PhotoLoadTicket ticket=new PhotoLoadTicket(true);
+        assertFalse(ticket.natureSuppressed());
+        ticket.disableNature();ticket.disableNature();
+        assertTrue(ticket.natureSuppressed());
+        assertFalse(ticket.memoryReduced());
+        assertFalse(ticket.cancelled());
+        ticket.check();
+        try{ticket.checkOptional();fail("nature preparation after fault");}
+        catch(CancellationException expected){}
+        assertTrue(ticket.timingSummary(true).contains("natureSuppressed=true"));
+        PhotoLoadTicket next=new PhotoLoadTicket();
+        next.checkOptional();
+        next.reduceMemory();
+        assertTrue(next.natureSuppressed());
+    }
+
+    @Test public void natureSuppressionIsVisibleToActiveWorker() throws Exception{
+        PhotoLoadTicket ticket=new PhotoLoadTicket();
+        java.util.concurrent.ExecutorService worker=java.util.concurrent.Executors.newSingleThreadExecutor();
+        CountDownLatch ready=new CountDownLatch(1);
+        try{
+            java.util.concurrent.Future<Boolean> result=worker.submit(()->{
+                ready.countDown();
+                long end=System.nanoTime()+TimeUnit.SECONDS.toNanos(5);
+                while(!ticket.natureSuppressed()&&System.nanoTime()<end)Thread.yield();
+                ticket.check();
+                try{ticket.checkOptional();return false;}
+                catch(CancellationException expected){return !ticket.memoryReduced()&&!ticket.cancelled();}
+            });
+            assertTrue(ready.await(5,TimeUnit.SECONDS));
+            ticket.disableNature();
+            assertTrue(result.get(5,TimeUnit.SECONDS));
+        }finally{worker.shutdownNow();}
+    }
 }

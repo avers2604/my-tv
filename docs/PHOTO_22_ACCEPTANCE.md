@@ -1,0 +1,39 @@
+# PHOTO-22 — reliability and physical acceptance preparation
+
+Date: 2026-12-16. Branch design/photo-rust-stability. Android 11+ (min 30, target 34), current Java implementation. My TV Launcher and Connect only; standalone Winter Cabin remains excluded from physical acceptance. No APK assembled or device accessed in this step.
+
+## PHOTO-22a — isolate optional nature renderer failure
+
+Previous PHOTO-21g CI 49900302344 completed successfully (selector, TV, Connect, standalone Winter build checks; acceptance APK job skipped). This confirms the previous revision, not the new changes below.
+
+Source audit: PhotoFaultPolicy already latched a nature rendering failure independently of base rendering, but PhotoLandscapePilot retained the failed optional texture set and continued to prepare new nature layers on later seasonal/scene loads. Existing procedural fallback for base failures and AmbientSafety static fallback remain unchanged.
+
+Added monotonic per-request nature suppression to PhotoLoadTicket, independent of memory pressure and cancellation. The main thread signals the active worker after a nature fault and drops the displayed nature reference without recycling it. Subsequent requests inherit the compositor's fault latch; loadNature exits before mask decoding, existing cooperative checkOptional checkpoints stop optional work in progress, and publication discards an unpublished nature result if suppression occurred late. Base image, seasonal grade, domestic sprites and the existing memory-pressure/native-grade policy are unaffected. The fault latch remains per compositor instance; recreation may retry. No global persistent disable, no new thread, dependency or asset. Opt-in timing adds natureSuppressed=true/false (also true under memory pressure).
+
+Tests first: 7c0574d3fa1415b8a0bf857b5dc72d944c7111a9 (two JUnit methods). Actual local RED: javac --release 17 failed missing natureSuppressed/disableNature. GREEN: 1000 cross-thread cycles passed, including idempotence, essential work, independent pressure/cancellation and fresh ticket behavior. Exact local ticket blob 0cd19c7d119e7f2758d866e984c1ba8d7dd30ac1, dependencies f5a1b41a213436f8968784790f87113240dbdd6c and abb02e65d8b995c0e49885fb679d86e8d1776cfb. Integration 8690f425eddaf0124b0840dcfd52347c32c455b5. This proves ticket behavior, not an injected Canvas/Bitmap failure on Android. A decoder already executing a platform call cannot be interrupted immediately. No claim that native/GPU resources are freed immediately after dropping references.
+
+## PHOTO-22b — prepare exact asset pack for reproducible test build
+
+Existing stage_registered_photo_pack.py and stage_photo_bundle.py intentionally pin older PHOTO-13b/14d packs and must not be used for PHOTO-19k. Added tools/stage_photo19k.py, standard-library-only host staging tool, exact archive SHA-256, 24 MiB archive cap, 92 asset/sidecar pairs, strict category/profile/path validation, per-entry size caps (1 MiB or 256 KiB for nature/sprites), sidecar SHA-256 and ZIP CRC via read, fresh destination, validate before writing, temporary staging directory. No generic ZIP extraction, no APK or device action. Use a private parent directory, no concurrent writers to the destination. It accepts only the pinned archive; not a general image validator and not an independent proof of image semantics.
+
+Archive: My-TV-PHOTO-19k-seasonal-boundaries-test.zip, 19,623,628 bytes, SHA-256 d8c4846a7a164ad459336432bdcf6793f460b03bb46767480ac611e079bddf84. Stored in the owner's My TV graphics library, not committed to public Git. Exact script blob 027f27223ce8545b0f60f17f7fed301c654775a8, tests 1200df56951a7862cb6d86c3d342eb2163645bfa. Test-first commit a477fe521f55ee9ec55b9cfa9fffac833b05b5ab, implementation 2a71def23556233eeda98c421fe0b43034314a5e. Local RED missing module, GREEN 5 unittest tests (0.035 s). Both local files match remote Git blobs. Actual staging of the pinned archive succeeded; independently compared all 184 staged files byte-for-byte to ZIP, verified CRC and decoded all 92 static WebPs with Pillow, 46 Full and 46 Lite, correct category dimensions. Pillow is not required by the staging tool. Tests are in tools, matching existing asset-tool convention; run explicitly, not assumed part of Android CI.
+
+From repo root, after obtaining the exact archive from the owner's library:
+```sh
+python3 -m unittest discover -s tools -p test_stage_photo19k.py
+python3 tools/stage_photo19k.py My-TV-PHOTO-19k-seasonal-boundaries-test.zip staged-photo19k
+```
+For a later explicitly authorized build, the existing Gradle property -PphotoAssetsDir must point to the absolute path of staged-photo19k (parent of mytv-photo), not the ZIP or the mytv-photo subdirectory. Existing external local-file override can take precedence over bundled assets; record/verify the actual active pack on the TV. Do not silently overwrite owner files or uninstall. No build command executed. Actual Android WebP decode and GPU output remain unverified.
+
+## PHOTO-22c — next physical readiness gate
+
+| Target | Current evidence | Next |
+|---|---|---|
+| T1 iFFALCON iFF65Q72 | NOT RUN | API/RAM/ABI, P0, ARC/CEC, Full, soak |
+| T2 iFFALCON iFF50Q72 | NOT RUN | API/RAM/ABI, P0, profile, soak |
+| T3 TCL 32S65A | NOT RUN | verify API >=30 first; if lower, unsupported; Lite if selected |
+| T4 TCL Smart TV Pro / BeyondTV4 / AR04 | prior owner-reported preliminary P0 7 PASS, 1 N/A, 1 PARTIAL; APK identity unresolved | confirm actual package/signature/version, factory Home and Connect; repeat UI and P0/P1 on new revision |
+
+Use existing JAVA_ACCEPTANCE_RU.md, PHYSICAL_ACCEPTANCE.md, AMBIENT_ACCEPTANCE.md and PHOTO_21_SOAK.md. Before any new APK: identify installed signer and package, retain known-good Java APK/settings and stock Home access; do not replace using mismatched test key. Prior T4 UI issues have code changes but not physical retest; new vs old style weather/cameras, dock visibility/blur, clock readability and Connect dashboard remain acceptance cases. Full static backdrop blur is not live-scene blur; Lite uses tint. Test malformed/missing local asset fallback and registered master mismatch on a separate test setup with reversible asset changes, never modify owner files without consent. Check nine scenes, geometry, visual residuals from PHOTO-19, 10 source transitions and 10 sleep/wake cycles, manual safe mode, hidden callback cessation, 30 min/8 h/24 h soak. Optional nature failure must keep the primary photo, base failure must keep procedural fallback, scene failure must keep static safe mode; actual fault injection requires isolated test harness/build and is not performed here.
+
+CI 49901254808 for PHOTO-22a integration cancelled by subsequent pushes. Latest combined revision CI 49901475241 pending at inspection. No physical test, signature verification of installed APK, release, version bump, Rust promotion, or Kotlin migration. Do not mark the project ready for production on this basis.

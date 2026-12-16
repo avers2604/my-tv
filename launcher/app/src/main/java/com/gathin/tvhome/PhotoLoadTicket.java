@@ -6,11 +6,14 @@ import java.util.concurrent.CancellationException;
 final class PhotoLoadTicket {
     private volatile boolean cancelled,memoryReduced;
     private final PhotoLoadTiming timing;
+    private final PhotoBackendStats backends;
     PhotoLoadTicket(){this(false);}
-    PhotoLoadTicket(boolean measure){timing=measure?new PhotoLoadTiming(System.nanoTime()):null;}
+    PhotoLoadTicket(boolean measure){timing=measure?new PhotoLoadTiming(System.nanoTime()):null;backends=measure?new PhotoBackendStats():null;}
     long startStage(){return timing==null?0:System.nanoTime();}
     void finishStage(PhotoLoadTiming.Stage stage,long start){if(timing!=null)timing.record(stage,System.nanoTime()-start);}
-    String timingSummary(boolean loaded){return timing==null?null:timing.summary(System.nanoTime(),loaded,cancelled())+" memoryReduced="+memoryReduced;}
+    void recordBackend(PhotoBackendStats.Kind kind,int units,int nativeUnits,boolean requested){if(backends!=null)backends.record(kind,units,nativeUnits,requested);}
+    void recordGradeRecovery(){if(backends!=null)backends.recovery();}
+    String timingSummary(boolean loaded){return timing==null?null:timing.summary(System.nanoTime(),loaded,cancelled())+" memoryReduced="+memoryReduced+backends.summary();}
     /** Pressure is monotonic for this request; essential decode/grade may still finish. */
     void reduceMemory(){memoryReduced=true;}
     boolean memoryReduced(){return memoryReduced;}

@@ -28,7 +28,8 @@ final class PhotoLandscapePilot {
     private Profile wanted;
     private LandscapeSeason wantedSeason=LandscapeSeason.NEUTRAL;
     private final RectF unitRect=new RectF(0,0,1,1);
-    private boolean visible,busy,attempted;
+    private boolean visible,busy,attempted,loadDiagnostics;
+    void setLoadDiagnostics(boolean enabled){loadDiagnostics=enabled;}
     private int generation;
     private PhotoLoadTicket inFlight;
 
@@ -116,11 +117,15 @@ final class PhotoLandscapePilot {
         attempted=true;busy=true;int token=generation;
         Profile requested=wanted;
         LandscapeSeason requestedSeason=wantedSeason;
-        PhotoLoadTicket ticket=new PhotoLoadTicket();
+        PhotoLoadTicket ticket=new PhotoLoadTicket(loadDiagnostics);
         inFlight=ticket;
         try{
         new Thread(()->{
             Loaded result=load(requested,requestedSeason,ticket);
+            try{
+                String timing=ticket.timingSummary(result!=null);
+                if(timing!=null)android.util.Log.i("MyTvPhotoLoad",requested.file+" "+requestedSeason.name()+" "+(weak?"Lite":"Full")+" "+timing);
+            }catch(RuntimeException|OutOfMemoryError ignored){}
             boolean posted=main.post(()->{
                 busy=false;inFlight=null;
                 if(!ticket.cancelled()&&token==generation&&wanted==requested&&visible){
@@ -203,13 +208,17 @@ final class PhotoLandscapePilot {
                 return loadDomestic(directory,profile,season,true,ticket);
             }
             byte[] data=null;
+            boolean registeredV2;
+            String digest;
+            long masterStart=ticket.startStage();
+            try{
             if(profile==Profile.LAKE||profile==Profile.CITY||profile==Profile.COAST||profile==Profile.AURORA||profile==Profile.SPACE||profile==Profile.ABSTRACT){
                 data=registeredV2Bytes(directory,profile,false);
                 ticket.check();
                 if(data==null)data=registeredV2Bytes(directory,profile,true);
                 ticket.check();
             }
-            boolean registeredV2=data!=null;
+            registeredV2=data!=null;
             if(!registeredV2){
             if(directory==null)return null;
             String relative="photo-pilot/"+(weak?"lite/":"full/")+profile.file+".webp";
@@ -228,8 +237,12 @@ final class PhotoLandscapePilot {
             }
             }
             ticket.check();
-            String digest=sha256(data);
+            digest=sha256(data);
             if(!registeredV2&&!expectedDigest(profile).equals(digest))return null;
+            }finally{ticket.finishStage(PhotoLoadTiming.Stage.MASTER,masterStart);}
+            Bitmap decoded;
+            long decodeStart=ticket.startStage();
+            try{
             BitmapFactory.Options options=new BitmapFactory.Options();
             options.inJustDecodeBounds=true;
             BitmapFactory.decodeByteArray(data,0,data.length,options);
@@ -239,7 +252,8 @@ final class PhotoLandscapePilot {
             options.inPreferredConfig=Bitmap.Config.ARGB_8888;
             options.inMutable=PhotoSeasonPixels.supports(profile.file)&&season!=LandscapeSeason.NEUTRAL;
             options.inPreferredColorSpace=android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB);
-            Bitmap decoded=BitmapFactory.decodeByteArray(data,0,data.length,options);
+            decoded=BitmapFactory.decodeByteArray(data,0,data.length,options);
+            }finally{ticket.finishStage(PhotoLoadTiming.Stage.DECODE,decodeStart);}
             if(decoded==null)return null;
             Bitmap[] lights=null;
             PhotoNatureLayers nature=null;
@@ -251,7 +265,11 @@ final class PhotoLandscapePilot {
                     if(decoded==null)return null;
                     ticket.check();
                     nature=loadNature(directory,profile,digest,ticket);
-                }else lights=lightLayers(decoded,profile.light,ticket,registeredV2);
+                }else{
+                    long detailStart=ticket.startStage();
+                    try{lights=lightLayers(decoded,profile.light,ticket,registeredV2);}
+                    finally{ticket.finishStage(PhotoLoadTiming.Stage.OTHER_DETAIL,detailStart);}
+                }
                 ticket.check();
                 Loaded result=new Loaded(decoded,lights,null,nature,registeredV2);
                 complete=true;return result;
@@ -273,18 +291,27 @@ final class PhotoLandscapePilot {
         boolean complete=false;
         try{
             ticket.check();
-            byte[] master=registeredV2Bytes(directory,profile,bundled);
-            boolean registeredDomestic=master!=null;
-            if(master==null)master=readPhoto(directory,relative,profile.file+".webp",LIMIT,bundled);
-            ticket.check();
-            base=decodeDomestic(master,weak?960:1600,weak?540:900,false,
-                profile==Profile.WINDOW&&season!=LandscapeSeason.NEUTRAL);
+            byte[] master;
+            boolean registeredDomestic;
+            long masterStart=ticket.startStage();
+            try{
+                master=registeredV2Bytes(directory,profile,bundled);
+                registeredDomestic=master!=null;
+                if(master==null)master=readPhoto(directory,relative,profile.file+".webp",LIMIT,bundled);
+                ticket.check();
+            }finally{ticket.finishStage(PhotoLoadTiming.Stage.MASTER,masterStart);}
+            long decodeStart=ticket.startStage();
+            try{base=decodeDomestic(master,weak?960:1600,weak?540:900,false,
+                profile==Profile.WINDOW&&season!=LandscapeSeason.NEUTRAL);}
+            finally{ticket.finishStage(PhotoLoadTiming.Stage.DECODE,decodeStart);}
             if(base==null)return null;
             if(profile==Profile.WINDOW){
                 base=applySeason(directory,profile,season,base,sha256(master),master,ticket);
                 if(base==null)return null;
             }
             if(profile==Profile.AQUARIUM){
+                long detailStart=ticket.startStage();
+                try{
                 sprites=new Bitmap[registeredDomestic?5:4];
                 // New fish are one optional set. Never mix individual new and old fish.
                 boolean newFish=registeredDomestic&&loadRegisteredFish(directory,bundled,ticket,sprites);
@@ -299,6 +326,7 @@ final class PhotoLandscapePilot {
                     weak?64:128,weak?128:256,true);
                 if(sprites[3]==null)return null;
                 if(registeredDomestic)sprites[4]=loadRegisteredPlant(directory,bundled,ticket);
+                }finally{ticket.finishStage(PhotoLoadTiming.Stage.OTHER_DETAIL,detailStart);}
             }
             ticket.check();
             if(profile==Profile.WINDOW)nature=loadNature(directory,profile,sha256(master),ticket);
@@ -394,27 +422,33 @@ final class PhotoLandscapePilot {
         if(season==LandscapeSeason.NEUTRAL||!PhotoSeasonPixels.supports(profile.file)||!base.isMutable())return base;
         int w=base.getWidth(),h=base.getHeight();
         final Bitmap mask;
+        long maskStart=ticket.startStage();
         try{
             String relative="photo-season-test/"+(weak?"lite":"full");
             mask=decodeMask(directory,relative,profile.file+"-"+digest+"-mask.webp",w,h,LIMIT);
         }catch(RuntimeException|OutOfMemoryError unavailable){return base;}
+        finally{ticket.finishStage(PhotoLoadTiming.Stage.MASK,maskStart);}
         if(mask==null)return base;
         Bitmap patch=null;
         try{
             ticket.check();
             // The authored layer is optional and tied to the exact encoded master and season.
+            long patchStart=ticket.startStage();
             try{
                 String relative="photo-season-layer/"+(weak?"lite":"full");
                 patch=decodeMask(directory,relative,profile.file+"-"+digest+"-"+season.name().toLowerCase(java.util.Locale.ROOT)+".webp",w,h,LIMIT);
             }catch(RuntimeException|OutOfMemoryError unavailable){}
+            finally{ticket.finishStage(PhotoLoadTiming.Stage.PATCH,patchStart);}
             final Bitmap layer=patch;
-            return PhotoGradeTransaction.apply(base,
+            long gradeStart=ticket.startStage();
+            try{return PhotoGradeTransaction.apply(base,
                 frame->{
                     if(layer==null)gradeSeason(frame,mask,profile,season,ticket);
                     else blendSeasonLayer(frame,mask,layer,profile,season,digest,ticket);
                 },
                 partial->{partial.recycle();mask.recycle();if(layer!=null)layer.recycle();},
-                ()->ticket.cancelled()?null:decodeDomestic(master,w,h,false));
+                ()->ticket.cancelled()?null:decodeDomestic(master,w,h,false));}
+            finally{ticket.finishStage(PhotoLoadTiming.Stage.GRADE,gradeStart);}
         }catch(java.util.concurrent.CancellationException cancelled){
             base.recycle();return null;
         }finally{
@@ -457,6 +491,7 @@ final class PhotoLandscapePilot {
     private PhotoNatureLayers loadNature(File directory,Profile profile,String digest,PhotoLoadTicket ticket){
         if(!PhotoSeasonPixels.supports(profile.file))return null;
         Bitmap mask=null;
+        long natureStart=ticket.startStage();
         try{
             ticket.check();
             String relative="photo-nature-test/"+(weak?"lite":"full");
@@ -464,7 +499,7 @@ final class PhotoLandscapePilot {
                 weak?160:320,weak?90:180,256*1024);
             return mask==null?null:PhotoNatureLayers.create(mask,weak,!weak&&context.getResources().getBoolean(R.bool.season_native_experiment),ticket);
         }catch(Exception|OutOfMemoryError unavailable){return null;}
-        finally{if(mask!=null)mask.recycle();}
+        finally{if(mask!=null)mask.recycle();ticket.finishStage(PhotoLoadTiming.Stage.NATURE,natureStart);}
     }
     void drawNature(Canvas c,float aspect,float phase,float cloud,float night,float wind,LandscapeSeason season){
         drawNature(c,aspect,phase,cloud,night,wind,season,0);

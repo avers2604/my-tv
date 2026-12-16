@@ -185,6 +185,8 @@ final class PhotoLandscapePilot {
             "012f5ee2b9184b5543fb440ebb7ecd06eab9924225699c8647b7ea01256e0ab5";
         else if(profile==Profile.AQUARIUM)expected=weak?"600421bd82bb43a9bfb33abf57fd54a8ecc5d4d9b01aeb5e1d11f90f3b8f83f6":
             "30af5e8c64e803da265ac1f1ebc714311cb8df534a0a323a522508d65c717d10";
+        else if(profile==Profile.WINDOW)expected=weak?"93a987e8bf25057f60f4536c818fad5879afcd09c1f0902d95c82115b1f84b76":
+            "267634e4419a2a66052522f23fe83f606d7118105da00e1576af3e642e248d2f";
         else return null;
         byte[] data=readPhoto(directory,relative,profile.file+".webp",LIMIT,bundled);
         return data!=null&&expected.equals(sha256(data))?data:null;
@@ -271,7 +273,7 @@ final class PhotoLandscapePilot {
         boolean complete=false;
         try{
             ticket.check();
-            byte[] master=(profile==Profile.FIREPLACE||profile==Profile.AQUARIUM)?registeredV2Bytes(directory,profile,bundled):null;
+            byte[] master=registeredV2Bytes(directory,profile,bundled);
             boolean registeredDomestic=master!=null;
             if(master==null)master=readPhoto(directory,relative,profile.file+".webp",LIMIT,bundled);
             ticket.check();

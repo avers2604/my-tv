@@ -165,15 +165,19 @@ final class AquariumScene {
         try{c.drawBitmapMesh(sprite,8,4,spriteMesh,0,null,0,spritePaint);}
         finally{spritePaint.setAlpha(255);spritePaint.setColorFilter(null);c.restoreToCount(saved);}
     }
-    private void photoPlants(Canvas c,float phase,float aspect,Bitmap sprite,boolean front,boolean registered){
+    private void photoPlants(Canvas c,float phase,float aspect,Bitmap[] sprites,boolean front,boolean registered){
         for(int i=0;i<(weak?3:6);i++){
-            int index=front?i:i+6;
-            float x=registered?RegisteredAquariumMotion.plantX(i,front):.08f+xs[index]*.84f,h=(front?.20f:.14f)*sizes[index],base=front?.99f:.87f;
+            int slot=registered?RegisteredPlantAssets.slot(weak,i):i;
+            int index=front?slot:slot+6;
+            boolean grass=registered&&sprites.length>4&&sprites[4]!=null&&(slot%2==1);
+            Bitmap sprite=grass?sprites[4]:sprites[3];
+            float x=registered?RegisteredAquariumMotion.plantX(slot,front):.08f+xs[index]*.84f;
+            float h=(front?.20f:.14f)*sizes[index]*(grass?1.12f:1f),base=front?.99f:.87f;
             int saved=c.save();c.translate(x,base);c.scale(AquariumBatch.plantWidth(h,aspect),h);
             // Deform the upper leaves progressively, keeping the entire root row fixed.
             NaturalMotion.plantMesh(plantMesh,4,8,phase,index,x,weak?.65f:1f);
-            c.drawBitmapMesh(sprite,4,8,plantMesh,0,null,0,spritePaint);
-            c.restoreToCount(saved);
+            try{c.drawBitmapMesh(sprite,4,8,plantMesh,0,null,0,spritePaint);}
+            finally{c.restoreToCount(saved);}
         }
     }
     void draw(Canvas c,float phase,float aspect){
@@ -187,12 +191,12 @@ final class AquariumScene {
         AquariumBatch.fish(xs,ys,fishFrame.length/5,phase,fishFrame);
         if(registered)RegisteredAquariumMotion.fish(fishFrame);
         light(c,phase);caustics(c,phase);
-        photoPlants(c,phase,aspect,sprites[3],false,registered);
+        photoPlants(c,phase,aspect,sprites,false,registered);
         for(int slot=0;slot<photoFishOrder.length;slot++){
             int i=registered?photoFishOrder[slot]:slot;
             photoFish(c,phase,aspect,i,sprites[i%3],registered);
         }
-        photoPlants(c,phase,aspect,sprites[3],true,registered);
+        photoPlants(c,phase,aspect,sprites,true,registered);
         bubbles(c,phase,aspect,registered);
     }
     private void bubbles(Canvas c,float phase,float aspect){bubbles(c,phase,aspect,false);}

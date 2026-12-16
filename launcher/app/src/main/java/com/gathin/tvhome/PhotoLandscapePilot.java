@@ -158,6 +158,7 @@ final class PhotoLandscapePilot {
         try{
             PhotoLoadTicket ticket=new PhotoLoadTicket(loadDiagnostics);
             if(memoryPressure)ticket.reduceMemory();
+            if(!faults.natureAllowed())ticket.disableNature();
             inFlight=ticket;
             new Thread(()->{
                 Loaded result=null;
@@ -174,7 +175,7 @@ final class PhotoLandscapePilot {
                             busy=false;inFlight=null;inFlightLease=null;
                             if(!ticket.cancelled()&&token==generation&&wanted==requested&&visible){
                                 if(prepared!=null){
-                                    if(memoryPressure||ticket.memoryReduced())prepared.dropNature(true);
+                                    if(memoryPressure||ticket.natureSuppressed()||!faults.natureAllowed())prepared.dropNature(true);
                                     loaded=prepared;redraw.run();
                                 }
                             }else{
@@ -547,7 +548,7 @@ final class PhotoLandscapePilot {
             " elapsedMs="+(android.os.SystemClock.elapsedRealtimeNanos()-started)/1_000_000L);
     }
     private PhotoNatureLayers loadNature(File directory,Profile profile,String digest,PhotoLoadTicket ticket){
-        if(!PhotoSeasonPixels.supports(profile.file)||ticket.memoryReduced())return null;
+        if(!PhotoSeasonPixels.supports(profile.file)||ticket.natureSuppressed())return null;
         Bitmap mask=null;
         long natureStart=ticket.startStage();
         try{
@@ -572,6 +573,9 @@ final class PhotoLandscapePilot {
         catch(RuntimeException|OutOfMemoryError failure){
             c.restoreToCount(depth);
             if(faults.failNature()){
+                // Stop optional preparation as well as drawing; keep the essential photo.
+                if(inFlight!=null)inFlight.disableNature();
+                if(loaded!=null)loaded.dropNature(false);
                 AmbientFaultReporter.report(context,AmbientFaultHistory.Component.PHOTO_NATURE,failure);
                 android.util.Log.w("MyTvAmbientSafe","Photo nature disabled: "+failure.getClass().getSimpleName());
             }

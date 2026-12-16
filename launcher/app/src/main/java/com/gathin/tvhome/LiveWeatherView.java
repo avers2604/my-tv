@@ -484,7 +484,8 @@ final class LiveWeatherView extends View {
                     if(quality.expensive())atmosphere.photoWaterDetails(canvas,water,landscapePhase,rain,wind,night,photoLandscape.registeredV2());
                 }
             }
-            if(quality.expensive())photoLandscape.drawNature(canvas,w/h,landscapePhase,cloud,night,wind,season);
+            if(quality.expensive())photoLandscape.drawNature(canvas,w/h,landscapePhase,cloud,night,wind,season,
+                PhotoSunlight.opacity(cloud,rain,snow,fog,night,landscapePhase));
             atmosphere.fog(canvas,fog,night,landscapePhase);
             drawPrecipitation(canvas,w/h);
             if(window&&indoor!=null)indoor.window(canvas,landscapePhase,rain,snow,night,w/h,quality.expensive()?photoLandscape.windowBase():null);

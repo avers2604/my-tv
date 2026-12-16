@@ -425,13 +425,14 @@ final class PhotoLandscapePilot {
     private void blendSeasonLayer(Bitmap frame,Bitmap mask,Bitmap layer,Profile profile,LandscapeSeason season,String digest,PhotoLoadTicket ticket){
         int w=frame.getWidth(),h=frame.getHeight(),capacity=w*Math.min(8,h);
         int[] pixels=new int[capacity],weights=new int[capacity],overlay=new int[capacity];
+        PhotoSeasonBand compositor=new PhotoSeasonBand(profile.file,season.ordinal(),w,h,digest);
         for(int y=0;y<h;y+=8){
             ticket.check();
             int rows=Math.min(8,h-y);
             frame.getPixels(pixels,0,w,0,y,w,rows);
             mask.getPixels(weights,0,w,0,y,w,rows);
             layer.getPixels(overlay,0,w,0,y,w,rows);
-            PhotoSeasonLayer.blendBand(profile.file,season.ordinal(),pixels,weights,overlay,w,h,y,rows,digest);
+            compositor.blend(pixels,weights,overlay,y,rows);
             frame.setPixels(pixels,0,w,0,y,w,rows);
         }
     }

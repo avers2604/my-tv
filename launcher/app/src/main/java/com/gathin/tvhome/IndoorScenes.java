@@ -31,6 +31,8 @@ final class IndoorScenes {
     private final Matrix transform=new Matrix();
     private final int flames;
     private final boolean weak;
+    private int pressureTier;
+    void setPressureTier(int tier){pressureTier=tier;}
     private final FlameNoise flameNoise;
     private final float[] emberX,emberY,emberR;
     private final float[] sparkFrame,glassFrame;
@@ -152,7 +154,7 @@ final class IndoorScenes {
             c.restoreToCount(saved);
         }
         FireParticleMotion.sparks(x,y,size,flames*2,phase,sparkFrame);
-        for(int i=0;i<flames*2;i++){
+        for(int i=0,count=AmbientPhotoDetail.secondary(flames*2,weak,pressureTier);i<count;i++){
             int k=4*i;float xx=sparkFrame[k],yy=sparkFrame[k+1],alpha=sparkFrame[k+2],radius=sparkFrame[k+3];
             if(alpha<=0)continue;
             p.setColor(0xffff7830);p.setAlpha(Math.round(75*alpha));
@@ -162,7 +164,7 @@ final class IndoorScenes {
         }
         // Overlapping charred logs and glowing ember bed within the firebox only.
         if(!photographic)rect(c,0xff30120b,0,.94f,1,1);
-        for(int i=0;i<emberX.length;i++){
+        for(int i=0,count=AmbientPhotoDetail.secondary(emberX.length,weak,pressureTier);i<count;i++){
             float r=emberR[i];
             float pulse=FireParticleMotion.ember(phase,i,emberX[i]);
             p.setColor(0xffd34d16);p.setAlpha(Math.round(45+100*pulse));
@@ -192,13 +194,15 @@ final class IndoorScenes {
         int glassSave=c.save();
         try{
         c.clipPath(glassPanes);
+        boolean richGlass=!weak&&pressureTier<2;
+        int lensBudget=AmbientPhotoDetail.glassLenses(weak,pressureTier);
         // Fixed drop slots fade individually with rain intensity; no abrupt count changes.
         // Snow controls a visual freezing cue, not measured glass temperature.
         float frost=DomesticMotion.frost(snow);
         if(frost>0){
             p.setStyle(Paint.Style.STROKE);
             int alpha=Math.round(150*frost*(1-.38f*DomesticMotion.frost(night)));
-            for(int i=0;i<(weak?12:32);i++){
+            for(int i=0,count=AmbientPhotoDetail.secondary(weak?12:32,weak,pressureTier);i<count;i++){
                 int count=GlassFrost.fill(frostSegments,i,x[i],y[i],frost,aspect,weak);
                 if(count==0)continue;
                 frostBranch.rewind();
@@ -206,7 +210,7 @@ final class IndoorScenes {
                     frostBranch.moveTo(frostSegments[k],frostSegments[k+1]);
                     frostBranch.lineTo(frostSegments[k+2],frostSegments[k+3]);
                 }
-                if(!weak){
+                if(richGlass){
                     p.setColor(0xff9ec6e0);p.setAlpha(alpha/3);
                     p.setStrokeWidth(.0015f);c.drawPath(frostBranch,p);
                 }
@@ -216,7 +220,7 @@ final class IndoorScenes {
             p.setStyle(Paint.Style.FILL);
         }
         GlassDropBatch.fill(x,y,size,x.length,phase,rain,aspect,glassFrame);
-        GlassRunoff.prepare(glassFrame,x,!weak,claimedBeads);
+        GlassRunoff.prepare(glassFrame,x,AmbientPhotoDetail.glassMerge(weak,pressureTier),claimedBeads);
         for(int i=0;i<x.length;i++){
             int k=i*8;
             float opacity=glassFrame[k+4];
@@ -227,7 +231,7 @@ final class IndoorScenes {
             boolean refracted=false;
             // Local optical approximation: sample the photographic outdoor view under a curved drop.
             // Full profile only, at most fourteen small lenses. No intermediate bitmap or readback.
-            if(view!=null&&!weak&&i<14&&opacity>.15f){
+            if(view!=null&&i<lensBudget&&opacity>.15f){
                 if(GlassPaneOptics.source(view.getWidth(),view.getHeight(),xx,yy,r,ry,glassFrame[k+7],bead,lensPixels)){
                     lensSource.set(lensPixels[0],lensPixels[1],lensPixels[2],lensPixels[3]);
                     lensTarget.set(xx-r,yy-ry,xx+r,yy+ry);
@@ -250,7 +254,7 @@ final class IndoorScenes {
             c.drawOval(xx-r*.65f,yy-ry*.68f,xx+r*.65f,yy+ry*.75f,p);
             p.setColor(0xfff0f8ff);p.setAlpha(Math.round(165*opacity));
             c.drawOval(xx-r*.55f,yy-ry*.65f,xx-r*.08f,yy-ry*.12f,p);
-            if(!weak){
+            if(richGlass){
                 p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.0005f);
                 p.setColor(0xffe6f5fb);p.setAlpha(Math.round(92*opacity));
                 c.drawArc(xx-r*.79f,yy-ry*.82f,xx+r*.79f,yy+ry*.82f,25,78,false,p);
@@ -261,7 +265,7 @@ final class IndoorScenes {
                 if(head-top>.001f){
                     runoffTrail.rewind();runoffTrail.moveTo(xx,head);
                     float midX=xx+curve*.6f,midY=(head+top)*.5f;
-                    if(weak)runoffTrail.quadTo(xx+curve,midY,xx+curve*.4f,top);
+                    if(!richGlass)runoffTrail.quadTo(xx+curve,midY,xx+curve*.4f,top);
                     else{
                         // Split one quadratic at t=.5, taper toward the older wet trace.
                         runoffTrail.quadTo(xx+curve*.5f,(head+midY)*.5f,midX,midY);
@@ -274,7 +278,7 @@ final class IndoorScenes {
                     p.setStrokeWidth(width);c.drawPath(runoffTrail,p);
                     p.setColor(0xffc7e2eb);p.setAlpha(Math.round(85*opacity));
                     p.setStrokeWidth(width*.47f);c.drawPath(runoffTrail,p);
-                    if(!weak){
+                    if(richGlass){
                         p.setColor(0xffc7e2eb);p.setAlpha(Math.round(45*opacity));
                         p.setStrokeWidth(width*.26f);c.drawPath(runoffTip,p);
                     }

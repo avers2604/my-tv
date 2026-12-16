@@ -106,6 +106,10 @@ final class PhotoNatureLayers {
         draw(c,phase,aspect,cloud,night,wind,season,0);
     }
     void draw(Canvas c,float phase,float aspect,float cloud,float night,float wind,LandscapeSeason season,int sunAlpha){
+        draw(c,phase,aspect,cloud,night,wind,season,sunAlpha,false,0);
+    }
+    void draw(Canvas c,float phase,float aspect,float cloud,float night,float wind,LandscapeSeason season,int sunAlpha,boolean weak,int tier){
+        if(!AmbientPhotoDetail.nature(tier))return;
         if(sky!=null){
             float frame=PhotoNatureMotion.framePosition(phase);
             int i=(int)frame%sky.length,j=(i+1)%sky.length;
@@ -116,7 +120,7 @@ final class PhotoNatureLayers {
                 drawLayer(c,sky[j],Math.round(alpha*blend));
             }
         }
-        if(shadows!=null){
+        if(shadows!=null&&AmbientPhotoDetail.cloudShadows(tier)){
             int alpha=PhotoCloudShadow.opacity(cloud,night);
             if(alpha>0){
                 float blend=PhotoCloudShadow.blend(phase);
@@ -128,7 +132,7 @@ final class PhotoNatureLayers {
             drawLayer(c,sunlight,Math.min(255,sunAlpha));
         }
         if(season!=LandscapeSeason.AUTUMN){p.setAlpha(255);return;}
-        for(int i=0;i<leafX.length;i++){
+        for(int i=0,count=AmbientPhotoDetail.leaves(leafX.length,weak,tier);i<count;i++){
             float t=PhotoNatureMotion.leafProgress(phase,i,leafX[i]);
             float x=leafX[i]+PhotoNatureMotion.leafDrift(t,i,wind);
             float y=leafY[i]+(.97f-leafY[i])*t;

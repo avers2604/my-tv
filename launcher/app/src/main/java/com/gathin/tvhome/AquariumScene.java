@@ -27,6 +27,7 @@ final class AquariumScene {
     private final PeriodicNoise noise;
     private final float[] xs,ys,sizes;
     private final float[] fishFrame,bubbleFrame;
+    private final int[] photoFishOrder;
     private final Shader water=new LinearGradient(0,0,0,1,
         new int[]{0xff27677b,0xff0c4055,0xff041f2d},null,Shader.TileMode.CLAMP);
     private final Shader light=new RadialGradient(0,0,1,
@@ -39,6 +40,7 @@ final class AquariumScene {
     AquariumScene(boolean weak){
         this.weak=weak;
         fishFrame=new float[5*AquariumMotion.fish(weak)];
+        photoFishOrder=new int[fishFrame.length/5];
         bubbleFrame=new float[4*(weak?18:48)];
         for(int i=0;i<fishLights.length;i++){
             int red=150+i*15,green=185+i*10,blue=205+i*7;
@@ -49,6 +51,7 @@ final class AquariumScene {
         xs=new float[n];ys=new float[n];sizes=new float[n];
         Random rng=new Random(7319);
         for(int i=0;i<n;i++){xs[i]=rng.nextFloat();ys[i]=rng.nextFloat();sizes[i]=.65f+rng.nextFloat()*.7f;}
+        AquariumDepth.order(ys,photoFishOrder.length,photoFishOrder);
     }
     private void rect(Canvas c,Shader shader,float left,float top,float right,float bottom){
         p.setShader(shader);p.setAlpha(255);c.drawRect(left,top,right,bottom,p);p.setShader(null);
@@ -141,12 +144,13 @@ final class AquariumScene {
         p.setColor(0xfff4ffff);c.drawCircle(.74f,-.15f,.022f,p);
         c.restoreToCount(saved);
     }
-    private void photoFish(Canvas c,float phase,float aspect,int i,Bitmap sprite){
+    private void photoFish(Canvas c,float phase,float aspect,int i,Bitmap sprite,boolean registered){
         int k=5*i;
         float xx=fishFrame[k],yy=fishFrame[k+1],facing=fishFrame[k+2];
-        if(Math.abs(facing)<.01f)return;
-        float r=.052f*sizes[i]*(.7f+ys[i]*.6f);
-        int saved=c.save();c.translate(xx,yy);c.scale(r*facing,r*aspect*.5f);
+        if(!registered&&Math.abs(facing)<.01f)return;
+        float r=.052f*sizes[i]*(registered?AquariumDepth.scale(ys[i]):.7f+ys[i]*.6f);
+        float width=registered?AquariumDepth.turnWidth(facing):facing;
+        int saved=c.save();c.translate(xx,yy);c.scale(r*width,r*aspect*.5f);
         // Right-facing fish. Only the rear third flexes; head remains registered.
         float beat=fishFrame[k+3];
         for(int y=0;y<=4;y++)for(int x=0;x<=8;x++){
@@ -157,9 +161,9 @@ final class AquariumScene {
         }
         int lightIndex=Math.round(7*fishFrame[k+4]);
         spritePaint.setColorFilter(fishLights[lightIndex]);
-        c.drawBitmapMesh(sprite,8,4,spriteMesh,0,null,0,spritePaint);
-        spritePaint.setColorFilter(null);
-        c.restoreToCount(saved);
+        spritePaint.setAlpha(registered?AquariumDepth.turnAlpha(facing):255);
+        try{c.drawBitmapMesh(sprite,8,4,spriteMesh,0,null,0,spritePaint);}
+        finally{spritePaint.setAlpha(255);spritePaint.setColorFilter(null);c.restoreToCount(saved);}
     }
     private void photoPlants(Canvas c,float phase,float aspect,Bitmap sprite,boolean front,boolean registered){
         for(int i=0;i<(weak?3:6);i++){
@@ -184,7 +188,10 @@ final class AquariumScene {
         if(registered)RegisteredAquariumMotion.fish(fishFrame);
         light(c,phase);caustics(c,phase);
         photoPlants(c,phase,aspect,sprites[3],false,registered);
-        for(int i=0;i<AquariumMotion.fish(weak);i++)photoFish(c,phase,aspect,i,sprites[i%3]);
+        for(int slot=0;slot<photoFishOrder.length;slot++){
+            int i=registered?photoFishOrder[slot]:slot;
+            photoFish(c,phase,aspect,i,sprites[i%3],registered);
+        }
         photoPlants(c,phase,aspect,sprites[3],true,registered);
         bubbles(c,phase,aspect,registered);
     }

@@ -463,6 +463,7 @@ final class LiveWeatherView extends View {
         float dt=adaptive&&interval>0?Math.min(.25f,interval/1000f):0;
         lastFrame=adaptive?now:0;if(dt>0)step(dt);
         if(atmosphere!=null)atmosphere.setReducedDetail(quality.reduced());
+        if(indoor!=null)indoor.setPressureTier(quality.tier());
         if(aquarium!=null)aquarium.setPressureTier(quality.tier());
         int saved=canvas.save();canvas.scale(w,h);
         boolean fire=selectedScene==LiveSceneOptions.Scene.FIREPLACE;
@@ -471,8 +472,10 @@ final class LiveWeatherView extends View {
         int shade=SceneFade.combinedAlpha(homeShade,sceneFade.opacity());
         boolean photo=false;
         if(AmbientCachePolicy.drawScene(shade)){
+        boolean waterScene=selectedScene==LiveSceneOptions.Scene.LAKE||selectedScene==LiveSceneOptions.Scene.CITY||selectedScene==LiveSceneOptions.Scene.COAST;
         photo=photoLandscape.draw(selectedScene,canvas,w/h,landscapePhase,
-                motionEnabled&&quality.expensive()?(selectedScene.artistic()||fire||tank?1:Math.min(1,.35f+Math.abs(wind)*.4f+rain*.25f)):0);
+                motionEnabled&&quality.expensive()&&(!waterScene||AmbientPhotoDetail.waterMesh(weak,quality.tier()))
+                    ?(selectedScene.artistic()||fire||tank?1:Math.min(1,.35f+Math.abs(wind)*.4f+rain*.25f)):0);
         if(photo&&fire){
             if(indoor!=null)indoor.fireOverlay(canvas,landscapePhase,true,photoLandscape.registeredFirebox());
         }else if(photo&&tank){
@@ -493,14 +496,15 @@ final class LiveWeatherView extends View {
                     selectedScene==LiveSceneOptions.Scene.COAST?PhotoWaterMotion.Profile.COAST:null;
                 if(water!=null){
                     atmosphere.photoGlints(canvas,water,landscapePhase,cloud,fog,night,wind,rain,photoLandscape.registeredV2());
-                    if(quality.expensive())atmosphere.photoWaterDetails(canvas,water,landscapePhase,rain,wind,night,photoLandscape.registeredV2());
+                    int waterBudget=AmbientPhotoDetail.waterDetails(weak,quality.tier());
+                    if(waterBudget>0)atmosphere.photoWaterDetails(canvas,water,landscapePhase,rain,wind,night,photoLandscape.registeredV2(),waterBudget);
                 }
             }
-            if(quality.expensive())photoLandscape.drawNature(canvas,w/h,landscapePhase,cloud,night,wind,season,
-                PhotoSunlight.opacity(cloud,rain,snow,fog,night,landscapePhase));
+            if(AmbientPhotoDetail.nature(quality.tier()))photoLandscape.drawNature(canvas,w/h,landscapePhase,cloud,night,wind,season,
+                PhotoSunlight.opacity(cloud,rain,snow,fog,night,landscapePhase),quality.tier());
             atmosphere.fog(canvas,fog,night,landscapePhase);
             drawPrecipitation(canvas,w/h);
-            if(window&&indoor!=null)indoor.window(canvas,landscapePhase,rain,snow,night,w/h,quality.expensive()?photoLandscape.windowBase():null);
+            if(window&&indoor!=null)indoor.window(canvas,landscapePhase,rain,snow,night,w/h,AmbientPhotoDetail.glassLenses(weak,quality.tier())>0?photoLandscape.windowBase():null);
         }else if(photo){
             // Artistic photo profiles have their own light animation; no terrestrial weather overlays.
         }else if(selectedScene==LiveSceneOptions.Scene.FIREPLACE&&indoor!=null){

@@ -21,6 +21,7 @@ final class IndoorScenes {
     private final int[] lensPixels=new int[4];
     private final boolean[] claimedBeads;
     private final Path runoffTip=new Path();
+    private final float[] frostSegments=new float[GlassFrost.SEGMENTS*4];
     private final Path glassPanes=new Path();
     private final RectF lensTarget=new RectF();
     private final Paint texturePaint=new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -192,35 +193,25 @@ final class IndoorScenes {
         try{
         c.clipPath(glassPanes);
         // Fixed drop slots fade individually with rain intensity; no abrupt count changes.
-        // Snow is an artistic frost cue, not measured glass temperature.
+        // Snow controls a visual freezing cue, not measured glass temperature.
         float frost=DomesticMotion.frost(snow);
         if(frost>0){
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.0008f);
-            p.setColor(0xffe3f5ff);p.setAlpha(Math.round(125*frost));
+            p.setStyle(Paint.Style.STROKE);
+            int alpha=Math.round(150*frost*(1-.38f*DomesticMotion.frost(night)));
             for(int i=0;i<(weak?12:32);i++){
-                float xx=.024f+x[i]*.075f,yy=.035f+y[i]*.93f;
-                boolean right=i%2==0;
-                if(right)xx=1-xx;
-                float sign=right?-1:1,len=.018f+.032f*x[i];
-                float reach=.4f+.6f*frost;len*=reach;
-                frostBranch.rewind();frostBranch.moveTo(xx,yy);
-                frostBranch.lineTo(xx+sign*len,yy-.016f);
-                for(int j=1;j<=3;j++){
-                    float a=j/4f,bx=xx+sign*len*a,by=yy-.016f*a;
-                    float twig=.012f*reach*(1-.18f*j);
-                    frostBranch.moveTo(bx,by);frostBranch.lineTo(bx+sign*twig,by-twig);
-                    frostBranch.moveTo(bx,by);frostBranch.lineTo(bx+sign*twig,by+twig);
-                    if(!weak){
-                        p.setAlpha(Math.round(125*frost));
-                        for(int side=-1;side<=1;side+=2){
-                            float tx=bx+sign*twig*.55f,ty=by+side*twig*.55f;
-                            float fine=twig*DomesticMotion.frost((frost-.25f)/.75f);
-                            frostBranch.moveTo(tx,ty);
-                            frostBranch.lineTo(tx+sign*fine*.37f,ty+side*fine*.45f);
-                        }
-                    }
+                int count=GlassFrost.fill(frostSegments,i,x[i],y[i],frost,aspect,weak);
+                if(count==0)continue;
+                frostBranch.rewind();
+                for(int k=0;k<count*4;k+=4){
+                    frostBranch.moveTo(frostSegments[k],frostSegments[k+1]);
+                    frostBranch.lineTo(frostSegments[k+2],frostSegments[k+3]);
                 }
-                c.drawPath(frostBranch,p);
+                if(!weak){
+                    p.setColor(0xff9ec6e0);p.setAlpha(alpha/3);
+                    p.setStrokeWidth(.0015f);c.drawPath(frostBranch,p);
+                }
+                p.setColor(0xffedf8ff);p.setAlpha(alpha);
+                p.setStrokeWidth(weak?.0009f:.0006f);c.drawPath(frostBranch,p);
             }
             p.setStyle(Paint.Style.FILL);
         }

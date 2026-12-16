@@ -19,6 +19,8 @@ final class IndoorScenes {
     private final Path flame=new Path(),frostBranch=new Path(),dropLens=new Path(),runoffTrail=new Path();
     private final Rect lensSource=new Rect();
     private final int[] lensPixels=new int[4];
+    private final boolean[] claimedBeads;
+    private final Path runoffTip=new Path();
     private final Path glassPanes=new Path();
     private final RectF lensTarget=new RectF();
     private final Paint texturePaint=new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -51,7 +53,7 @@ final class IndoorScenes {
         flameNoise=weak?null:new FlameNoise(129);
         flames=IndoorScenePolicy.flames(weak);
         sparkFrame=new float[flames*2*4];
-        int n=IndoorScenePolicy.drops(weak);x=new float[n];y=new float[n];size=new float[n];glassFrame=new float[8*n];
+        int n=IndoorScenePolicy.drops(weak);x=new float[n];y=new float[n];size=new float[n];glassFrame=new float[8*n];claimedBeads=new boolean[n];
         Random rng=new Random(129);
         for(int i=0;i<n;i++){x[i]=rng.nextFloat();y[i]=rng.nextFloat();size[i]=.6f+rng.nextFloat();}
         int embers=weak?24:72;
@@ -223,13 +225,14 @@ final class IndoorScenes {
             p.setStyle(Paint.Style.FILL);
         }
         GlassDropBatch.fill(x,y,size,x.length,phase,rain,aspect,glassFrame);
+        GlassRunoff.prepare(glassFrame,x,!weak,claimedBeads);
         for(int i=0;i<x.length;i++){
             int k=i*8;
             float opacity=glassFrame[k+4];
             if(opacity<=0)continue;
             boolean bead=i%3==0;
             float yy=glassFrame[k+1],r=glassFrame[k+2],ry=glassFrame[k+3];
-            float xx=GlassPaneOptics.fitX(glassFrame[k],r,x[i]<.5f);
+            float xx=glassFrame[k];
             boolean refracted=false;
             // Local optical approximation: sample the photographic outdoor view under a curved drop.
             // Full profile only, at most fourteen small lenses. No intermediate bitmap or readback.
@@ -263,14 +266,29 @@ final class IndoorScenes {
                 p.setStyle(Paint.Style.FILL);
             }
             if(!bead&&(!weak||i%2==0)){
-                float top=glassFrame[k+5],curve=glassFrame[k+6];
-                runoffTrail.rewind();runoffTrail.moveTo(xx,yy-ry);
-                runoffTrail.quadTo(xx+curve,(yy-ry+top)*.5f,xx+curve*.4f,top);
-                p.setStyle(Paint.Style.STROKE);
-                p.setColor(0xff263c49);p.setAlpha(Math.round(70*opacity));
-                p.setStrokeWidth(.0015f);c.drawPath(runoffTrail,p);
-                p.setColor(0xffc7e2eb);p.setAlpha(Math.round(85*opacity));
-                p.setStrokeWidth(.0007f);c.drawPath(runoffTrail,p);p.setStyle(Paint.Style.FILL);
+                float head=yy-ry,top=Math.min(head,glassFrame[k+5]),curve=glassFrame[k+6];
+                if(head-top>.001f){
+                    runoffTrail.rewind();runoffTrail.moveTo(xx,head);
+                    float midX=xx+curve*.6f,midY=(head+top)*.5f;
+                    if(weak)runoffTrail.quadTo(xx+curve,midY,xx+curve*.4f,top);
+                    else{
+                        // Split one quadratic at t=.5, taper toward the older wet trace.
+                        runoffTrail.quadTo(xx+curve*.5f,(head+midY)*.5f,midX,midY);
+                        runoffTip.rewind();runoffTip.moveTo(midX,midY);
+                        runoffTip.quadTo(xx+curve*.7f,(midY+top)*.5f,xx+curve*.4f,top);
+                    }
+                    p.setStyle(Paint.Style.STROKE);
+                    float width=weak?.0015f:Math.max(.0008f,Math.min(.0022f,r*.65f));
+                    p.setColor(0xff263c49);p.setAlpha(Math.round(70*opacity));
+                    p.setStrokeWidth(width);c.drawPath(runoffTrail,p);
+                    p.setColor(0xffc7e2eb);p.setAlpha(Math.round(85*opacity));
+                    p.setStrokeWidth(width*.47f);c.drawPath(runoffTrail,p);
+                    if(!weak){
+                        p.setColor(0xffc7e2eb);p.setAlpha(Math.round(45*opacity));
+                        p.setStrokeWidth(width*.26f);c.drawPath(runoffTip,p);
+                    }
+                    p.setStyle(Paint.Style.FILL);
+                }
             }
         }
         }finally{p.setStyle(Paint.Style.FILL);c.restoreToCount(glassSave);}

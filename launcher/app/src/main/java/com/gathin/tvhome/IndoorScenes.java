@@ -229,7 +229,7 @@ final class IndoorScenes {
             if(opacity<=0)continue;
             boolean bead=i%3==0;
             float yy=glassFrame[k+1],r=glassFrame[k+2],ry=glassFrame[k+3];
-            float xx=GlassPaneOptics.fitX(glassFrame[k],r);
+            float xx=GlassPaneOptics.fitX(glassFrame[k],r,x[i]<.5f);
             boolean refracted=false;
             // Local optical approximation: sample the photographic outdoor view under a curved drop.
             // Full profile only, at most fourteen small lenses. No intermediate bitmap or readback.

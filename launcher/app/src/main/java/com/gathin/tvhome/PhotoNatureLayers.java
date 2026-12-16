@@ -20,6 +20,7 @@ final class PhotoNatureLayers {
         leaf.quadTo(.2f,.9f,-1,0);leaf.close();
     }
     static PhotoNatureLayers create(Bitmap mask,boolean weak,boolean experimental,PhotoLoadTicket ticket){
+        ticket.checkOptional();
         int w=mask.getWidth(),h=mask.getHeight();
         int[] pixels=new int[w*h];
         mask.getPixels(pixels,0,w,0,0,w,h);
@@ -39,7 +40,7 @@ final class PhotoNatureLayers {
                 long started=experimental?android.os.SystemClock.elapsedRealtimeNanos():0;
                 int nativeFrames=0;
                 for(int f=0;f<sky.length;f++){
-                    ticket.check();
+                    ticket.checkOptional();
                     if(session.fill(out,f))nativeFrames++;
                     sky[f]=Bitmap.createBitmap(out,w,h,Bitmap.Config.ARGB_8888);
                 }
@@ -53,7 +54,7 @@ final class PhotoNatureLayers {
                     lightingScratch=new int[w*h];
                     int[] out=lightingScratch;
                     for(int f=0;f<shadows.length;f++){
-                        ticket.check();
+                        ticket.checkOptional();
                         for(int y=0;y<h;y++)for(int x=0;x<w;x++){
                             int k=y*w+x;
                             out[k]=PhotoCloudShadow.pixel(pixels[k],(x+.5f)/w,(y+.5f)/h,f);
@@ -66,7 +67,7 @@ final class PhotoNatureLayers {
             }
             if(!weak&&hasShadow){
                 try{
-                    ticket.check();
+                    ticket.checkOptional();
                     int[] out=lightingScratch!=null?lightingScratch:new int[w*h];
                     for(int y=0;y<h;y++)for(int x=0;x<w;x++){
                         int k=y*w+x;
@@ -78,7 +79,7 @@ final class PhotoNatureLayers {
                     sunlight=null;
                 }
             }
-            ticket.check();
+            ticket.checkOptional();
             int[] selected=PhotoLeafSelection.select(pixels,weak?5:12);
             float[] xx=new float[selected.length],yy=new float[selected.length];
             for(int i=0;i<selected.length;i++){

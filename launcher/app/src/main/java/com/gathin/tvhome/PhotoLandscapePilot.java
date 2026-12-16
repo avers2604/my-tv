@@ -411,7 +411,7 @@ final class PhotoLandscapePilot {
             return PhotoGradeTransaction.apply(base,
                 frame->{
                     if(layer==null)gradeSeason(frame,mask,profile,season,ticket);
-                    else blendSeasonLayer(frame,mask,layer,profile,season,ticket);
+                    else blendSeasonLayer(frame,mask,layer,profile,season,digest,ticket);
                 },
                 partial->{partial.recycle();mask.recycle();if(layer!=null)layer.recycle();},
                 ()->ticket.cancelled()?null:decodeDomestic(master,w,h,false));
@@ -422,7 +422,7 @@ final class PhotoLandscapePilot {
             if(!mask.isRecycled())mask.recycle();
         }
     }
-    private void blendSeasonLayer(Bitmap frame,Bitmap mask,Bitmap layer,Profile profile,LandscapeSeason season,PhotoLoadTicket ticket){
+    private void blendSeasonLayer(Bitmap frame,Bitmap mask,Bitmap layer,Profile profile,LandscapeSeason season,String digest,PhotoLoadTicket ticket){
         int w=frame.getWidth(),h=frame.getHeight(),capacity=w*Math.min(8,h);
         int[] pixels=new int[capacity],weights=new int[capacity],overlay=new int[capacity];
         for(int y=0;y<h;y+=8){
@@ -431,7 +431,7 @@ final class PhotoLandscapePilot {
             frame.getPixels(pixels,0,w,0,y,w,rows);
             mask.getPixels(weights,0,w,0,y,w,rows);
             layer.getPixels(overlay,0,w,0,y,w,rows);
-            PhotoSeasonLayer.blendBand(profile.file,season.ordinal(),pixels,weights,overlay,w,h,y,rows);
+            PhotoSeasonLayer.blendBand(profile.file,season.ordinal(),pixels,weights,overlay,w,h,y,rows,digest);
             frame.setPixels(pixels,0,w,0,y,w,rows);
         }
     }

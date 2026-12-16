@@ -475,15 +475,12 @@ final class LiveWeatherView extends View {
         }else if(photo&&tank){
             if(aquarium!=null)aquarium.drawPhotoOverlay(canvas,landscapePhase,w/h,photoLandscape.aquariumSprites(),photoLandscape.registeredAquarium());
         }else if(photo&&!selectedScene.artistic()){
-            // Weather-specific photographic tint, not physical relighting.
-            int photoTint=PhotoWeatherLight.tint(cloud,rain,snow,night);
+            // Composite the two uniform grades before recording a single source-over draw.
+            int photoTint=PhotoOverlayComposite.over(
+                PhotoWeatherLight.tint(cloud,rain,snow,night),
+                PhotoTwilight.tint(night,cloud,rain,snow,fog));
             if((photoTint>>>24)>0){
                 paint.setColor(photoTint);
-                canvas.drawRect(0,0,1,1,paint);
-            }
-            int twilightTint=PhotoTwilight.tint(night,cloud,rain,snow,fog);
-            if((twilightTint>>>24)>0){
-                paint.setColor(twilightTint);
                 canvas.drawRect(0,0,1,1,paint);
             }
             // The profile masks are in uncropped 16:9 master coordinates.

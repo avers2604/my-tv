@@ -60,6 +60,7 @@ final class LiveWeatherView extends View {
     private LandscapeSeason season=LandscapeSeason.NEUTRAL;
     private float landscapePhase;
     private final float[] px,py,speed,rainX,rainY,snowX,snowY,cloudX,fogX;
+    private final float[] snowAppearance=new float[3];
     private Shader daySky,greySky,nightSky;
     private boolean active,initialized,motionEnabled=true;
     private boolean lifecycleKnown,lastLifecycleRunning;
@@ -413,9 +414,12 @@ final class LiveWeatherView extends View {
             paint.setColor(0xffffffff);
             for(int layer=0;layer<3;layer++){
                 for(int i=layer;i<count;i+=3){
-                    float radius=NaturalMotion.snowRadius(layer)*(.75f+.35f*speed[i]);
-                    float ry=radius*aspect,x=snowX[i],y=snowY[i];
-                    paint.setAlpha(NaturalMotion.snowAlpha(layer,snow));
+                    float x=snowX[i],y=snowY[i];
+                    SnowAppearance.fill(snowAppearance,i,px.length,speed[i],x,y,snow,aspect,landscapePhase);
+                    int alpha=(int)snowAppearance[2];
+                    if(alpha==0)continue;
+                    float radius=snowAppearance[0],ry=snowAppearance[1];
+                    paint.setAlpha(alpha);
                     c.drawOval(x-radius,y-ry,x+radius,y+ry,paint);
                 }
             }

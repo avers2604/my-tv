@@ -97,3 +97,24 @@ Use the same source revision, same debug build type, verified PHOTO-19k archive 
 - Report median, worst/p95 where sample count supports it, copy-inclusive stage time, total request time separately, peak/retained memory and stability. Native promotion requires the previously proposed >=20% median complete-stage improvement without material regression, verified actual device output and fallback on relevant ABI. No current device speedup or SIMD claim.
 
 Next PHOTO-21e: tier-specific progressive rendering budgets, preserve primary scene motion and avoid per-frame JNI. Keep PHOTO-21c concurrent-view budget and physical memory evidence open; keep PHOTO-19 visual defects open.
+
+
+## PHOTO-21e — progressive secondary rendering budgets
+
+PHOTO-21d Android verification (rerun of 49897336761, verify(tv)) completed successfully; acceptance APK job skipped. Added allocation-free AmbientPhotoDetail policy (blob 2a164490eea4d51fcebd6543913a7020430a6fe4). Keep the existing adaptive controller, thermal/power/low-memory floors, 12-sample degradation and 120-sample/20-second recovery unchanged. No new polling, dependency, native call or per-frame allocation introduced by the policy. Full tier 0 and Lite baseline tier 2 retain previous rendering budgets. Full tier 1/2 now selectively reduce expensive secondary effects rather than wait until tier 3.
+
+| Full budget (maximum slots/iterations, not measured draw calls) | T0 | T1 | T2 | T3 | T4 |
+|---|---:|---:|---:|---:|---:|
+| Nominal period ms (unchanged) | 33 | 50 | 66 | 100 | 200 |
+| Window refractive lens slots | 14 | 7 | 0 | 0 | 0 |
+| Water foam/rain ring loop slots | 24 | 16 | 8 | 0 | 0 |
+| Photo water mesh (when motion enabled) | yes | yes | no | no | no |
+| Nature cloud/shadow/sun bitmap passes, maximum | 5 | 5 | 3 | 0 | 0 |
+| Autumn leaf slots (max) | 12 | 9 | 6 | 0 | 0 |
+| Fire spark draw slots | 18 | 14 | 9 | 6 | 6 |
+| Ember draw slots | 72 | 54 | 36 | 24 | 24 |
+| Glass frost branch slots | 32 | 24 | 16 | 11 | 11 |
+
+Keep two-frame sky interpolation at tier 2; drop only the two local shadow passes, preserve sunlight when present. Water mesh is replaced by a plain registered bitmap at Full tier 2, while glints, foam/rain rings, fog and precipitation still animate. Lite keeps its existing smaller water mesh at tier 2, eight water detail slots, five autumn leaves, 24 ember and eight spark draw slots; no glass refraction/merge. At Lite tiers 3/4 secondary fire/frost slots reduce to ceil(3n/4), ceil(n/2). At Full tier 2+ glass coalescence search and secondary arc, frost halo and tapered runoff-tip passes are skipped; basic droplets, single-curve runoff, pane clipping, frame and frost remain. Full primary flames/logs and aquarium fish counts unchanged. Fire spark batch and glass drop batch still compute their full fixed buffers; spark draw budget reduces only the draw loop, not batch computation. No modification to existing assets, camera geometry, frame periods, artistic scene path or native preparation. Optional textures already loaded remain retained for quality recovery (except PHOTO-21c memory-pressure policy); this is a draw-work budget, not a memory reduction. Tier changes can visibly remove/refill details; no cross-fade implemented. Actual GPU/ART timings, visual transitions and stability require physical acceptance.
+
+Integration commits: LiveWeatherView 60492a0b690a4e433070b3950ff36cd740e24027, WaterAtmosphere 1e4dd410c6f3a0f016c124510a2c650548f40def, PhotoLandscapePilot 3cb3484ece344e65657dd06fb163fb4dde4f51c1, PhotoNatureLayers 9bdbabf13b92d71972ad5ff3954f1c61af9e25c5, IndoorScenes 59d64a4c85fc53c865c5123c0e9804cb4c89fb21. Three JUnit methods specified before policy implementation (6001179c8887a9749f0868fa3c9f0ce2d61f973e). Actual standalone javac --release 17 local RED compiled the probe without new policy (missing symbol; retrospective local baseline after Git commits), GREEN compiled policy matching exact Git blob and passed 200,060 assertions across Full/Lite budgets, all five tiers, monotonic positive secondary counts for n=0..10000, edge values and Lite baseline. This tests the pure policy, not Canvas output. Android CI at inspection: [{"id":49898732729,"status":"in_progress","conclusion":null}]. No local Android SDK, no physical TV, no APK manually assembled. Next PHOTO-21f: review frame lifecycle, repeated scene changes, concurrent worker/view lifetime and long-run reliability; keep physical visual/performance gates open.

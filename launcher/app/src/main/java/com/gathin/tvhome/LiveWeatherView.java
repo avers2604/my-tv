@@ -162,6 +162,7 @@ final class LiveWeatherView extends View {
     void enableBenchmark(){
         AmbientBenchmark.last=null; // Do not display a stale result after an aborted test.
         benchmark=new AmbientFrameStats();diagnostics=new AmbientDiagnostics();
+        photoLandscape.setLoadDiagnostics(true);
         benchmarkGpuUsed=false;benchmarkPhotoUsed=false;benchmarkScheduledPeriod=0;
         sampleConditions();
         scheduleQualityTick();
@@ -178,6 +179,7 @@ final class LiveWeatherView extends View {
             if(session!=null)android.util.Log.i("MyTvAmbientBench",session.summary());
         }
         benchmark=null;diagnostics=null;benchmarkScheduledPeriod=0;
+        photoLandscape.setLoadDiagnostics(false);
         scheduleQualityTick();
     }
     void setScene(String id){explicitScene=LiveSceneOptions.scene(id);sync();}

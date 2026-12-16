@@ -527,9 +527,12 @@ final class PhotoLandscapePilot {
         drawNature(c,aspect,phase,cloud,night,wind,season,0);
     }
     void drawNature(Canvas c,float aspect,float phase,float cloud,float night,float wind,LandscapeSeason season,int sunAlpha){
-        if(!faults.natureAllowed()||loaded==null||loaded.nature==null||Math.abs(aspect-ASPECT)>=.015f)return;
+        drawNature(c,aspect,phase,cloud,night,wind,season,sunAlpha,weak?2:0);
+    }
+    void drawNature(Canvas c,float aspect,float phase,float cloud,float night,float wind,LandscapeSeason season,int sunAlpha,int tier){
+        if(!AmbientPhotoDetail.nature(tier)||!faults.natureAllowed()||loaded==null||loaded.nature==null||Math.abs(aspect-ASPECT)>=.015f)return;
         int depth=c.getSaveCount();
-        try{loaded.nature.draw(c,phase,aspect,cloud,night,wind,season,sunAlpha);}
+        try{loaded.nature.draw(c,phase,aspect,cloud,night,wind,season,sunAlpha,weak,tier);}
         catch(RuntimeException|OutOfMemoryError failure){
             c.restoreToCount(depth);
             if(faults.failNature()){

@@ -284,7 +284,9 @@ final class PhotoLandscapePilot {
             }
             if(profile==Profile.AQUARIUM){
                 sprites=new Bitmap[4];
-                for(int i=0;i<3;i++){
+                // New fish are one optional set. Never mix individual new and old fish.
+                boolean newFish=registeredDomestic&&loadRegisteredFish(directory,bundled,ticket,sprites);
+                if(!newFish)for(int i=0;i<3;i++){
                     ticket.check();
                     sprites[i]=decodeDomestic(readPhoto(directory,relative,"fish-"+(i+1)+".webp",256*1024,bundled),
                         weak?128:256,weak?64:128,true);
@@ -306,6 +308,29 @@ final class PhotoLandscapePilot {
                 if(base!=null&&!base.isRecycled())base.recycle();
                 if(sprites!=null)for(Bitmap sprite:sprites)if(sprite!=null)sprite.recycle();
                 if(nature!=null)nature.discard();
+            }
+        }
+    }
+    private boolean loadRegisteredFish(File directory,boolean bundled,PhotoLoadTicket ticket,Bitmap[] sprites){
+        boolean complete=false;
+        try{
+            String relative="photo-registered-v2/"+(weak?"lite":"full");
+            for(int i=0;i<3;i++){
+                ticket.check();
+                byte[] data=readPhoto(directory,relative,"fish-"+(i+1)+".webp",256*1024,bundled);
+                if(!RegisteredFishAssets.accepts(weak,i,data))return false;
+                sprites[i]=decodeDomestic(data,weak?128:256,weak?64:128,true);
+                if(sprites[i]==null)return false;
+            }
+            ticket.check();
+            complete=true;
+            return true;
+        }catch(RuntimeException|OutOfMemoryError unavailable){
+            ticket.check();
+            return false;
+        }finally{
+            if(!complete)for(int i=0;i<3;i++){
+                if(sprites[i]!=null){sprites[i].recycle();sprites[i]=null;}
             }
         }
     }

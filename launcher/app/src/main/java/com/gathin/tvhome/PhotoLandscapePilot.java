@@ -283,7 +283,7 @@ final class PhotoLandscapePilot {
                 if(base==null)return null;
             }
             if(profile==Profile.AQUARIUM){
-                sprites=new Bitmap[4];
+                sprites=new Bitmap[registeredDomestic?5:4];
                 // New fish are one optional set. Never mix individual new and old fish.
                 boolean newFish=registeredDomestic&&loadRegisteredFish(directory,bundled,ticket,sprites);
                 if(!newFish)for(int i=0;i<3;i++){
@@ -296,6 +296,7 @@ final class PhotoLandscapePilot {
                 sprites[3]=decodeDomestic(readPhoto(directory,relative,"plant.webp",256*1024,bundled),
                     weak?64:128,weak?128:256,true);
                 if(sprites[3]==null)return null;
+                if(registeredDomestic)sprites[4]=loadRegisteredPlant(directory,bundled,ticket);
             }
             ticket.check();
             if(profile==Profile.WINDOW)nature=loadNature(directory,profile,sha256(master),ticket);
@@ -309,6 +310,25 @@ final class PhotoLandscapePilot {
                 if(sprites!=null)for(Bitmap sprite:sprites)if(sprite!=null)sprite.recycle();
                 if(nature!=null)nature.discard();
             }
+        }
+    }
+    private Bitmap loadRegisteredPlant(File directory,boolean bundled,PhotoLoadTicket ticket){
+        Bitmap result=null;
+        boolean complete=false;
+        try{
+            ticket.check();
+            String relative="photo-registered-v2/"+(weak?"lite":"full");
+            byte[] data=readPhoto(directory,relative,"plant-grass.webp",256*1024,bundled);
+            if(!RegisteredPlantAssets.accepts(weak,data))return null;
+            result=decodeDomestic(data,weak?64:128,weak?128:256,true);
+            ticket.check();
+            complete=true;
+            return result;
+        }catch(RuntimeException|OutOfMemoryError unavailable){
+            ticket.check();
+            return null;
+        }finally{
+            if(!complete&&result!=null)result.recycle();
         }
     }
     private boolean loadRegisteredFish(File directory,boolean bundled,PhotoLoadTicket ticket,Bitmap[] sprites){

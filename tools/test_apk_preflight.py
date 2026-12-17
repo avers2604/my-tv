@@ -24,6 +24,13 @@ class PreflightTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 p.parse_badging(raw)
 
+    def test_min_sdk_label_from_newer_aapt2(self):
+        legacy = badging()
+        current = legacy.replace("sdkVersion:'30'", "minSdkVersion:'30'")
+        self.assertEqual(p.parse_badging(current), (PACKAGE, 25, 30, 34))
+        with self.assertRaises(ValueError):
+            p.parse_badging(current + "sdkVersion:'31'\n")
+
     def test_strict_signer(self):
         self.assertEqual(p.parse_signer(signature(CERT.upper())), CERT)
         for raw in (signature(count=2), signature('bad'), signature()+signature(),

@@ -61,3 +61,29 @@ Current TV versionName 4.4/versionCode 25, unchanged from prior acceptance. Conn
 Before any installation: record installed package, version, signer, API and reference APK hash; retain known-good APK and existing settings export if supported, confirm factory Home and settings access, HDMI source and ARC baseline. Preserve user data; rollback to an older version is not generally guaranteed by Android and may require a separately agreed recovery plan. Do not select default Home until launch and remote/HDMI checks pass. On persistent black screen, blocked input, wake failure or ANR, stop testing, use the already verified stock Home/settings recovery path, record the defect and do not proceed to the next device. No disabling stock launcher, force-stop, uninstall, clear-data, reset or firmware changes without explicit owner approval.
 
 Next PHOTO-22d: close source-only checks and record a single control-build manifest (revision, exact asset archive SHA, signing identity, package/version, min/target, dependency/CI evidence). Actual device signature/API data and approved build/signing decision are blockers for an in-place upgrade test. Physical P0/P1 and soak remain open; Kotlin and Rust promotion remain gated.
+
+
+## PHOTO-22d — Java control baseline (2026-12-18)
+
+Source anchor: `d65eda4a8c8ba608417d7962b5370e9641cb41d8` on `design/photo-rust-stability`. The subsequent changes here are limited to the host APK checker and acceptance evidence. The separate Connect Kotlin branch is outside this baseline. Launcher (`launcher/app`), Connect (`launcher/connect`) and shared Java (`launcher/connect-common`) define the scope.
+
+| Contract | Baseline |
+|---|---|
+| Launcher | `io.github.avers2604.mytv` 4.4 / 25, existing manifest entry points and XML UI |
+| Connect | `io.github.avers2604.mytv.connect` 0.1-dev / 1, existing manifest, pairing and remote-control behavior |
+| Settings and interchange | Launcher backup format 1 with optional Ambient fields (`AmbientBackup`), stable scene IDs (`LiveSceneOptions`) and existing Connect preference/identity stores and protobuf schema |
+| Photo assets | Existing `mytv-photo` Full/Lite layout and SHA-256 sidecars. Expected PHOTO-19k ZIP SHA-256: `d8c4846a7a164ad459336432bdcf6793f460b03bb46767480ac611e079bddf84` |
+| Build and dependencies | Java 17, Gradle 8.9, AGP 8.7.3, SDK 35, min/target 30/34, catalog `gradle/libs.versions.toml` and strict release compile/runtime lockfiles in both app modules |
+
+### Evidence
+
+- Local Windows release checks completed for both modules: AAR metadata, Android lint, 712 Launcher and 48 Connect JVM tests, zero failures or skips. The existing CI inventory tasks independently resolved locked compile and runtime graphs. Main Android CI [49902285757](https://github.com/avers2604/my-tv/actions/runs/49902285757) passed for the preceding code revision. Host tools: 13 tests passed and six fixture-dependent tests skipped because their separate historical archives were unavailable. The CI tooling suite also passed 53 tests.
+- Real SDK testing exposed a difference in aapt2 badging output: Build Tools 35 supplies `minSdkVersion` while older output uses `sdkVersion`. The checker accepts either output label and rejects a report containing both. Running the corrected CLI against the installed and reference copies yielded `version_not_newer` as the sole upgrade blocker for the identical APKs. The change preserves the strictly newer version and same-package/same-signer gates.
+- The exact PHOTO-19k archive was recovered from the original project conversation. Its SHA-256 matched the pinned value. Staging verified all 184 entries. An independent Pillow run decoded all 92 static WebP images (46 Full, 46 Lite).
+- The authorized read-only T4 session verified Android 11/API 30, 2 GiB and 32-bit ARM. Both installed APKs matched the SHA-256 and signing certificate of CI acceptance pair #114 byte-for-byte; see the [T4 record](acceptance/T4-2026-12-14.md). This resolves the installed identity discrepancy. It does not rerun P0/P1. The #114 signer is a disposable CI test key, so its APKs are useful as reference files only for the current upgrade investigation.
+
+### Remaining acceptance
+
+The Windows build uses release variants for both APKs and the verified PHOTO-19k directory as the Launcher asset input. Both APKs are unsigned. Signing an installable acceptance candidate and proving an in-place upgrade remain open. Connect uses no PHOTO-19k assets. Keep the approved #114 pair for comparison. An in-place update must pass the APK gate with the installed signer and a higher version code for each package. Arrange a controlled test install before any activity switches, sleep/wake cycles or other interactive runs.
+
+Run the existing [physical](PHYSICAL_ACCEPTANCE.md), [Ambient](AMBIENT_ACCEPTANCE.md) and [soak](PHOTO_21_SOAK.md) protocols on the resulting acceptance candidate. In addition, track 100 scene switches and 100 Full/Lite switches on a supported test setup, including hidden/resumed and recreated views, callbacks and worker counts, memory trend, and visible stale layers. Verify Connect disconnect/reconnect, camera teardown, input/HDMI and recovery on the eligible TVs. No runtime resource or GPU stability verdict follows from host lint and unit tests. Kotlin proceeds after Java device acceptance and fixes. Rust promotion requires measured on-device benefit and a separate parity check.

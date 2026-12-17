@@ -28,7 +28,8 @@ def parse_badging(text):
         raise ValueError('unsupported package or version code')
     if re.search(r'(?:^| )(?:split|versionCodeMajor)=', line):
         raise ValueError('split or extended version code not supported')
-    minimum = int(one(r"^sdkVersion:'([0-9]{1,3})'$", text))
+    # Older aapt2 prints sdkVersion; newer versions call it minSdkVersion.
+    minimum = int(one(r"^(?:sdkVersion|minSdkVersion):'([0-9]{1,3})'$", text))
     target = int(one(r"^targetSdkVersion:'([0-9]{1,3})'$", text))
     if not 0 < minimum <= target:
         raise ValueError('invalid SDK metadata')
